@@ -72,11 +72,28 @@ The command below rebuilds the 12 files with fresh Gurobi results in about six h
 python -m qkp.multigroup_qkp_generation --solve 1800
 ```
 
+## Do the hard instances fit on quantum hardware?
+
+`quantum_hardware_fit.py` checks this for the instance with pair strength 0.01 and seed 0, without using any quantum hardware time. The report in `reports/quantum_hardware_fit.pdf` explains the results, and `results/quantum_hardware_fit.json` holds the numbers.
+
+It writes the instance as a QUBO in two ways. The slack penalty needs 20 extra binary variables to hold the unused capacity, 170 in all. The unbalanced penalty of Montanez-Barrera et al. (2022) needs none, but it does not guarantee a feasible minimum. Both couple every pair of variables.
+
+For IBM it builds a one-layer QAOA circuit from the unbalanced QUBO and maps it onto the 156-qubit Heron r2 layout of `FakeMarrakesh`. The 150-item circuit needs 49,143 two-qubit gates, so at the backend's median CZ error of 0.33% a run almost never finishes without a gate error. The same recipe with 20 items needs 755, and Gurobi proves that instance optimal in a few hundredths of a second.
+
+For D-Wave it finds the largest fully connected problem that embeds on the Advantage and Advantage2 layouts. With every qubit working that is 180 and 184 variables, but removing 5% of the qubits at random drops it to 102 and 119. The instance's item values also run from 8 to 500,301, and 59 of the 150 items are worth less than 1% of the largest, which is finer than the roughly 1% precision an annealer sets its coefficients to.
+
+The command below rewrites the results in under a minute. It needs `qiskit`, `qiskit-ibm-runtime`, `dwave-networkx` and `minorminer`, and `--gurobi` also needs `gurobipy`.
+
+```bash
+python -m qkp.quantum_hardware_fit --gurobi 120
+```
+
 ## Tests
 
 ```bash
 python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py \
-    tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py
+    tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py \
+    tests/test_quantum_hardware_fit.py
 ```
 
-The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance.
+The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, and check the largest embeddable problem on small Pegasus and Zephyr layouts against its known size. The tests that need `qiskit`, `dwave-networkx` or `gurobipy` are skipped when it is missing.
