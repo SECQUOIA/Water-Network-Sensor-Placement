@@ -192,15 +192,17 @@ def test_read_wdn_network_strips_whitespace_and_keeps_file_order(tmp_path: Path)
 
 
 @pytest.mark.parametrize("path", INSTANCE_FILES, ids=lambda p: p.stem)
-def test_committed_qkp_instances_reach_their_recorded_optima(path: Path) -> None:
+def test_committed_qkp_instances_reach_their_recorded_objectives(path: Path) -> None:
     raw = _load(path)
-    solution = raw["optimal_solution"]
+    # Files without a proven optimum record Gurobi's best solution instead.
+    kind = "optimal" if "optimal_solution" in raw else "best_known"
+    solution = raw[f"{kind}_solution"]
 
     assert raw["num_items"] == len(raw["values"]) == len(raw["weights"])
     assert len(set(solution)) == len(solution)
     assert all(0 <= i < raw["num_items"] for i in solution)
     assert _fits(raw, solution)
-    assert qkp_objective(raw, solution) == pytest.approx(raw["optimal_objective"], abs=1e-9)
+    assert qkp_objective(raw, solution) == pytest.approx(raw[f"{kind}_objective"], abs=1e-9)
 
 
 @pytest.mark.parametrize("path", WDN_FILES, ids=lambda p: p.stem)
