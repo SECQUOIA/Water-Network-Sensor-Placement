@@ -47,10 +47,36 @@ python -m qkp.random_qkp_generation --sizes 60 80 --densities 25 --seeds 0 1 --s
 
 Rerunning `python -m qkp.synthetic_wdn_generation` and `python -m qkp.random_qkp_generation --solve` with Gurobi 13.0.2 reproduces the committed files byte for byte.
 
+## Hard instances from the Jooken knapsack recipe
+
+Gurobi proves every optimum above within seconds. `multigroup_qkp_generation.py` builds harder instances from the 0-1 knapsack generator of Jooken, Leyman and De Causmaecker (2022) and adds a bonus for pairs of items.
+
+Most items come in size groups. An item in group 1 weighs a little over half the capacity, an item in group 2 a little over a quarter, and so on, halving each time. Every item is worth about what it weighs. The last fifth of the items are small, with a weight and a value from 1 to 300. Since value tracks weight, almost every full knapsack scores close to the best one, so a solver has little it can rule out.
+
+Each pair of items gets a bonus with probability `density / 100`. The bonus is a random whole number up to `pair_strength` times the smaller of the two item values, so no bonus is worth more than `pair_strength` times either item alone and a small item never becomes worth much more than it weighs. With `pair_strength = 0` the instance is Jooken's knapsack instance unchanged.
+
+`instances/` has 12 of them. All have 150 items, a capacity of 1,000,000, 10 groups and a density of 100%, and six use a pair strength of 0.01 and six use 0.001, with seeds 0 to 5. Pairs whose bonus rounds down to zero are left out, which leaves 5,516 to 8,052 bonuses out of 11,175 pairs. These two settings were the hardest in a sweep over 50 to 150 items, capacities of 1 million and 10 billion, 10 or 14 groups, pair strengths from 0 to 1 and densities of 25% and 100%. Larger bonuses made the instances easier.
+
+Gurobi 13.0.2 on one thread did not prove any of the 12 optimal within 30 minutes. Each file records its best solution in `best_known_objective` and `best_known_solution`, with `proven_optimal` set to false. The `gurobi` entry holds the upper bound, the relative gap and every improved solution Gurobi found, with the time it found it, so another method's result can be scored by how long Gurobi took to match it.
+
+| Pair strength | Gap after 30 minutes | Gurobi finds its final answer |
+|---|---|---|
+| 0.01 | 0.84% to 1.14% | 2.4 s to 20 minutes |
+| 0.001 | 0.05% to 0.09% | 0.2 to 56 s |
+
+The gap is how far the upper bound sits above Gurobi's answer, so the optimum may be higher by up to that much. The times depend on the machine.
+
+The command below rebuilds the 12 files with fresh Gurobi results in about six hours. Without `--solve` it writes the instances without the `gurobi` entries, and `--out` writes them somewhere other than `qkp/instances`.
+
+```bash
+python -m qkp.multigroup_qkp_generation --solve 1800
+```
+
 ## Tests
 
 ```bash
-python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py tests/test_random_qkp_generation.py
+python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py \
+    tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py
 ```
 
-The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force.
+The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance.
