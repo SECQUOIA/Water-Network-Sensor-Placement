@@ -88,12 +88,36 @@ The command below rewrites the results in under a minute. It needs `qiskit`, `qi
 python -m qkp.quantum_hardware_fit --gurobi 120
 ```
 
+## How simple heuristics compare
+
+`classical_baselines.py` runs three classical methods on each of the 12 hard instances and compares them with Gurobi's 30-minute answer. A swap search works on the constrained problem. It adds the best item or swaps one packed item for one unpacked item until neither helps, then drops one to three random items, refills the knapsack and climbs again, for 60 seconds. Simulated annealing and tabu search from `dwave-samplers` sample the slack and unbalanced QUBOs that `quantum_hardware_fit.py` builds, with both unbalanced strengths set to 1 as in the hardware check. Each answer keeps only the items and counts only if it fits. `results/classical_baselines.json` keeps every answer with its items and the time Gurobi took to match it.
+
+| Method | Time per instance | Below Gurobi, pair strength 0.01 | Below Gurobi, pair strength 0.001 | Samples that fit |
+| --- | --- | --- | --- | --- |
+| Swap search | best found after 1.6 to 45 s of 60 s | 0.19% to 0.32% | 0.08% to 0.17% | |
+| Simulated annealing, slack QUBO | 24 to 26 s | 3.1% to 5.1% | 0.80% to 1.2% | all 100 |
+| Tabu search, slack QUBO | 30 s | 25.7% to 25.9% | 23.6% to 23.8% | all 10 |
+| Simulated annealing, unbalanced QUBO | 18 to 26 s | 3.1% to 3.8% | 0.49% to 0.65% | 30 to 50 of 100 |
+| Tabu search, unbalanced QUBO | 30 s | 2.5% to 3.5% | 0.47% to 0.70% | 2 to 8 of 10 |
+
+No method reached Gurobi's 30-minute answer on any instance, and Gurobi had matched every answer they found within 1.3 seconds. These instances are hard for simple heuristics too, not only for Gurobi's proof of optimality.
+
+The slack penalty has to outweigh the whole objective, so the slack QUBO's coefficients reach about 1e19, where neighbouring float64 numbers are 2,048 apart. Every sample fits, but the objective is lost in the rounding. On the instance with pair strength 0.001 and seed 0 the samplers report a lowest energy of -4,980,736, although no packing scores more than its upper bound of 1,011,008. Tabu search stalls even on a 12-item instance with 22 QUBO variables, at 626 against an optimum of 1,136.
+
+The unbalanced penalty `-h + h**2` is small only when the load is within a few units of the capacity, on either side, so the samples land just under or just over it. On the two seed 0 instances, simulated annealing's samples ended between 20 units under and 19 units over the capacity of 1,000,000. Half or more of them do not fit, and the lowest-energy sample fits on only 4 of the 12 instances for simulated annealing and 5 of 12 for tabu search. Other strengths would change this, which is not explored here.
+
+The command below rewrites the results in about six minutes with six worker processes. It needs `numpy` and `dwave-samplers`. The swap search and tabu search stop on the clock, so their answers can change from run to run.
+
+```bash
+python -m qkp.classical_baselines
+```
+
 ## Tests
 
 ```bash
 python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py \
     tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py \
-    tests/test_quantum_hardware_fit.py
+    tests/test_quantum_hardware_fit.py tests/test_qkp_classical_baselines.py
 ```
 
-The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, and check the largest embeddable problem on small Pegasus and Zephyr layouts against its known size. The tests that need `qiskit`, `dwave-networkx` or `gurobipy` are skipped when it is missing.
+The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, and check the largest embeddable problem on small Pegasus and Zephyr layouts against its known size. For the baselines they check that the swap search and simulated annealing reach the brute-force optimum of a 12-item instance, that sampled answers fit and are scored correctly, that simulated annealing reaches the brute-force lowest energy of a small unbalanced QUBO from the hardware check, and that every stored answer fits and recomputes to its stored objective and Gurobi time. The tests that need `qiskit`, `dwave-networkx`, `dwave-samplers` or `gurobipy` are skipped when it is missing.
