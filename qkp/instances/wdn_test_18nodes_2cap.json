@@ -1,0 +1,203 @@
+{
+  "Description": "Sensor placement on the Test water distribution network (18 junctions, 18 pipes) as a quadratic knapsack problem. Minimize sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j) with at most 2 sensors, where c_i is normalized demand plus degree centrality and w_ij is the pipe's edge betweenness. The unbudgeted optimum places 5 sensors, so this budget binds.",
+  "source": "Sensor-placement QKP instances by Anurag Ramesh, built with qkp/qkp_generation.py.",
+  "family": "wdn_sensor_placement",
+  "network": "Test",
+  "sense": "minimize",
+  "values": [
+    -0.024827878072636533,
+    0.8823529411764706,
+    0.18653855239653833,
+    0.18528250714473118,
+    -0.03106538170405987,
+    -0.0035776430981846463,
+    -0.03977225321148503,
+    -0.027844095582078232,
+    0.1629129393268321,
+    0.006923578768965072,
+    0.13578407079290178,
+    -0.05292227799060906,
+    0.012229729118436172,
+    0.174601850241609,
+    0.13765532188232882,
+    -0.021948372971554775,
+    -0.019649895606002887,
+    -0.025212381721148924
+  ],
+  "quadratic_values": [
+    {
+      "items": [
+        0,
+        7
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        0,
+        12
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        1,
+        9
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        1,
+        16
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        2,
+        10
+      ],
+      "value": 0.029411764705882353
+    },
+    {
+      "items": [
+        2,
+        14
+      ],
+      "value": 0.029411764705882353
+    },
+    {
+      "items": [
+        3,
+        13
+      ],
+      "value": 0.029411764705882353
+    },
+    {
+      "items": [
+        3,
+        14
+      ],
+      "value": 0.029411764705882353
+    },
+    {
+      "items": [
+        4,
+        15
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        4,
+        17
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        5,
+        11
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        5,
+        16
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        6,
+        11
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        6,
+        12
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        7,
+        15
+      ],
+      "value": 0.11764705882352941
+    },
+    {
+      "items": [
+        8,
+        10
+      ],
+      "value": 0.029411764705882353
+    },
+    {
+      "items": [
+        8,
+        13
+      ],
+      "value": 0.029411764705882353
+    },
+    {
+      "items": [
+        9,
+        17
+      ],
+      "value": 0.11764705882352941
+    }
+  ],
+  "constant": 1.588235294117647,
+  "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "capacity": 2,
+  "num_items": 18,
+  "items": [
+    "J-1",
+    "J-2",
+    "J-3",
+    "J-4",
+    "J-5",
+    "J-6",
+    "J-7",
+    "J-8",
+    "J-9",
+    "J-10",
+    "J-11",
+    "J-12",
+    "J-13",
+    "J-14",
+    "J-15",
+    "J-16",
+    "J-17",
+    "J-18"
+  ],
+  "optimal_objective": 1.504247634422978,
+  "optimal_solution": [
+    4,
+    11
+  ]
+}

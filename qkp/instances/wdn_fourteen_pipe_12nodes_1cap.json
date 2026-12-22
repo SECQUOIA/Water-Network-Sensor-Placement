@@ -1,23 +1,23 @@
 {
-  "Description": "Sensor placement on the Fourteen_Pipe water distribution network (12 junctions, 14 pipes) as a quadratic knapsack problem. Minimize sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j) with at most 1 sensors, where c_i is normalized demand plus a degree term and w_ij is the pipe's edge betweenness. The unbudgeted optimum places 2 sensors, so this budget binds.",
+  "Description": "Sensor placement on the Fourteen_Pipe water distribution network (12 junctions, 14 pipes) as a quadratic knapsack problem. Minimize sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j) with at most 1 sensors, where c_i is normalized demand plus degree centrality and w_ij is the pipe's edge betweenness. The unbudgeted optimum places 2 sensors, so this budget binds.",
   "source": "Sensor-placement QKP instances by Anurag Ramesh, built with qkp/qkp_generation.py.",
   "network_source": "Hall, Ashley, \"06 Fourteen Pipe\" (2021). Historic Literature Systems. 9. https://uknowledge.uky.edu/wdst_systems/9",
   "family": "wdn_sensor_placement",
   "network": "Fourteen_Pipe",
   "sense": "minimize",
   "values": [
-    0.08539944903581265,
-    0.2892561983471075,
-    -0.6267217630853995,
-    0.4389348025711661,
-    0.5096418732782368,
-    0.33792470156106513,
-    0.4129935720844812,
-    0.6005509641873277,
-    0.4768135904499539,
-    0.5082644628099173,
-    -0.15840220385674933,
-    -0.15840220385674933
+    0.33333333333333326,
+    0.45454545454545436,
+    -0.3787878787878789,
+    0.6868686868686869,
+    0.7575757575757576,
+    0.5858585858585859,
+    0.5782828282828282,
+    0.8484848484848486,
+    0.7247474747474747,
+    0.5909090909090908,
+    -0.07575757575757577,
+    -0.07575757575757577
   ],
   "quadratic_values": [
     {
@@ -150,7 +150,7 @@
     "T-1",
     "T-5"
   ],
-  "optimal_objective": 1.9641873278236912,
+  "optimal_objective": 2.212121212121212,
   "optimal_solution": [
     2
   ]

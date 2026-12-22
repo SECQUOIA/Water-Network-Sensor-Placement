@@ -9,7 +9,7 @@ min  sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)
 s.t. sum_i x_i <= s,   x in {0, 1}^n
 ```
 
-`c_i` is the junction's normalized demand plus a degree term, and `w_ij` is the pipe's edge betweenness, as in the notebooks.
+`c_i` is the junction's demand divided by the largest demand, plus its degree divided by `n - 1` (networkx's degree centrality), and `w_ij` is the pipe's edge betweenness. Before #9 the degree term was divided by `n - 1` twice, as `WDN_Sensor_Placement_Latest.ipynb` still does, which left it at most `1 / (n - 1)`.
 
 ## Instances
 
@@ -31,7 +31,7 @@ It rewrites `qkp/instances` from `Data/WDN_Data` in about 15 seconds and reprodu
 
 ## Synthetic networks
 
-`synthetic_wdn_generation.py` builds the same sensor-placement problem on random networks of any size. Junctions are placed at random in the unit square and joined by their Euclidean minimum spanning tree, and random Delaunay edges then close loops. The networks are planar with an average degree of about 2.6, close to the real ones, and demands are lognormal with a similar spread. `instances/` has 100 of them, with 10 to 100 junctions in steps of 10 and five seeds per size. Budgets and recorded optima follow the same rules as the real instances, and each file keeps the generator arguments that rebuild it. The command below writes other sizes or seeds, and it needs `gurobipy` to find the unbudgeted optimum.
+`synthetic_wdn_generation.py` builds the same sensor-placement problem on random networks of any size. Junctions are placed at random in the unit square and joined by their Euclidean minimum spanning tree, and random Delaunay edges then close loops. The networks are planar with an average degree of about 2.6, close to the real ones, and demands are lognormal with a similar spread. `instances/` has 98 of them, from 50 networks with 10 to 100 junctions in steps of 10 and five seeds per size. Budgets and recorded optima follow the same rules as the real instances, except that a network whose unbudgeted optimum places one sensor gets only that budget, as two of the 10-junction networks do. Each file keeps the generator arguments that rebuild it. The command below writes other sizes or seeds, and it needs `gurobipy` to find the unbudgeted optimum.
 
 ```bash
 python -m qkp.synthetic_wdn_generation --sizes 120 150 --seeds 5 6
