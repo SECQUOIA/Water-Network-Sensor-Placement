@@ -147,7 +147,9 @@ def centrality(G, water_consumption):
     Returns:
         tuple: A tuple containing two elements:
             - vertex_cost (dict): Dictionary where keys are node names and values are the computed costs
-              for each vertex based on normalized demand and degree centrality.
+              for each vertex, c_i = q_i / max_j q_j + deg(i) / (n - 1). The first term is the demand
+              divided by the largest demand and the second is networkx's degree centrality, so with
+              nonnegative demands each lies in [0, 1].
             - edge_betweenness (dict): Dictionary of edge betweenness centrality values, where keys are
               tuples representing edges and values are the betweenness centrality scores for those edges.
     Raises:
@@ -180,6 +182,6 @@ def centrality(G, water_consumption):
         f_i = normalized_demand.get(node, None)   # function of the water need at each node i
         if f_i is None:
             continue
-        g_i = degree_centrality[node] / (len(G.nodes()) - 1)    # node weights
+        g_i = degree_centrality[node]   # deg(i) / (n - 1); networkx already divides by n - 1
         vertex_cost[node] = C * f_i + D * g_i
     return vertex_cost, edge_betweenness

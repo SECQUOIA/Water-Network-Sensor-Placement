@@ -6,7 +6,7 @@ These tests are slower than the unit tests and are marked "integration"; run the
 `pytest -m integration`, or skip them with `pytest -m "not integration"`.
 
 The last test checks the JSON logs committed under logs/ against the current code and the network data
-in Data/WDN_Data. Set the WDN_BASE_DIR environment variable to read Data/ from another folder; the test is
+in Data/WDN_Data, with the vertex costs the logged runs used (see logged_run_vertex_costs). Set the WDN_BASE_DIR environment variable to read Data/ from another folder; the test is
 skipped only if no Data/WDN_Data folder is found.
 """
 
@@ -118,6 +118,19 @@ def test__pipeline__given_a_sampler_run_saved_to_json__reloads_it_and_finds_the_
     assert (tmp_path / "boundary.png").exists()
 
 
+def logged_run_vertex_costs(graph, vertex_cost: dict) -> dict:
+    """The vertex costs the runs in logs/ were made with, from the costs centrality returns now.
+
+    The logged runs predate the fix of SUSPECT-1 (issue #9), when centrality divided the degree centrality
+    deg(i) / (n - 1) by n - 1 a second time. Their degree term was therefore deg(i) / (n - 1)**2.
+    """
+    n = graph.number_of_nodes()
+    return {
+        node: cost - graph.degree(node) / (n - 1) + graph.degree(node) / (n - 1) ** 2
+        for node, cost in vertex_cost.items()
+    }
+
+
 def logged_runs() -> list:
     """Every JSON log under logs/ that records samples and QUBO parameters, as (city, path) pairs."""
     runs = []
@@ -133,8 +146,9 @@ def logged_runs() -> list:
 def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(city: str, log_path: Path) -> None:
     """Regression oracle: the published results must still follow from the current code and data.
 
-    If centrality or build_Q_matrix changes, or the data files change, the energies in logs/ no longer
-    describe the model the code builds, and this test says so.
+    If build_Q_matrix or the data files change, the energies in logs/ no longer describe the model the
+    code builds, and this test says so. The logs use the vertex costs from before issue #9, which
+    logged_run_vertex_costs rebuilds, so they remain historical results until the runs are redone.
     """
     # Arrange
     run = json.loads(log_path.read_text())
@@ -142,6 +156,7 @@ def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(cit
         coords, edges, water_consumption = network.WDN_network_data(city, base_dir=str(DATA_BASE_DIR))
     graph = network.Construct_Graph(city, coords, edges)
     vertex_cost, edge_weight = network.centrality(graph, water_consumption)
+    vertex_cost = logged_run_vertex_costs(graph, vertex_cost)
     parameters = run["qubo_parameters"]
 
     # Act

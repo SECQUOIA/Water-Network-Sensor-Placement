@@ -44,9 +44,10 @@ move changes the objective only through its own neighborhood. Both thresholds ar
 sharp for every instance, because the exact critical penalty attains them at the
 extreme budgets $s\in\{0,n\}$. For the costs and edge-betweenness weights built
 by the repository's \texttt{centrality} from nonnegative demands, every network
-with $n\ge3$ satisfies $\bar\rho_{=}<2$, so $\rho=2$ is exact for every network
-and every budget, while the rule $\rho=\sum_i|c_i|+1$ used in the notebook grows
-from $3.8$ to $110$ across the networks in the repository. Finally, the exact per-instance critical penalty is
+with $n\ge3$ in which no vertex is adjacent to all others satisfies
+$\bar\rho_{=}<2$, so $\rho=2$ is exact for every network in the repository and
+every budget, while the rule $\rho=\sum_i|c_i|+1$ used in the notebook grows
+from $5.8$ to $112$ across those networks. Finally, the exact per-instance critical penalty is
 an explicit function of the coverage curve, and it vanishes at the budget the
 notebook selects: there the penalty enforces nothing and only rescales the energy
 landscape.
@@ -423,69 +424,75 @@ remains a complete graph on $n+K$ variables.
 \label{sec:wdn}
 
 The repository builds $c$ and $w$ with \texttt{centrality} in
-\texttt{src/network.py}: $c_i=q_i/\max_jq_j+\deg(i)/(n-1)^2$, where $q_i\ge0$ is
+\texttt{src/network.py}: $c_i=q_i/\max_jq_j+\deg(i)/(n-1)$, where $q_i\ge0$ is
 the water demand at $i$ and $\deg(i)/(n-1)$ is \texttt{networkx}'s degree
-centrality divided by $n-1$ once more, and $w_{ij}$ is the normalized edge
-betweenness of Lemma~\ref{lem:betweenness}.
+centrality, and $w_{ij}$ is the normalized edge betweenness of
+Lemma~\ref{lem:betweenness}. Write $\Delta=\max_i\deg(i)$ for the largest
+degree.
 
 \begin{corollary}[A size-independent exact penalty]
 \label{cor:wdn}
-Assume $q_i\ge0$ for all $i$ and $\max_jq_j>0$. Then $0\le c_i\le1+\frac1{n-1}$ and
-$W_i\le\frac{2(n-1)}{n}$, so
+Assume $q_i\ge0$ for all $i$ and $\max_jq_j>0$. Then
+$0\le c_i\le1+\frac{\Delta}{n-1}$ and $W_i\le\frac{2(n-1)}{n}$, so
 \[
-\rbeq\le\max\Bigl\{1+\tfrac1{n-1},\;\tfrac{2(n-1)}{n}\Bigr\},
+\rbeq\le\max\Bigl\{1+\tfrac{\Delta}{n-1},\;\tfrac{2(n-1)}{n}\Bigr\}\le2,
 \qquad
 \rble\le\tfrac{2(n-1)}{n}.
 \]
-In particular, for $n\ge3$ the penalty $\rho=2$ is strictly exact for every
-network, every budget $s$, and both the equality and the inequality budget. The
-notebook's rule $\rho_{\rm nb}:=\sum_i|c_i|+1$ satisfies $\rho_{\rm nb}\ge2$ and is
-therefore also exact for $n\ge3$, but
+In particular, every $\rho>2$ is exact, and if $n\ge3$ and no vertex is adjacent
+to all others ($\Delta\le n-2$), the penalty $\rho=2$ is strictly exact for every
+budget $s$ and both the equality and the inequality budget. The notebook's rule
+$\rho_{\rm nb}:=\sum_i|c_i|+1$ satisfies $\rho_{\rm nb}\ge2$ and
+$\rho_{\rm nb}>\max_ic_i$, and is therefore also exact, but
 $\rho_{\rm nb}\ge1+\sum_iq_i/\max_jq_j$ grows linearly in $n$ for comparable
 demands.
 \end{corollary}
 
 \begin{proof}
-The demand term lies in $[0,1]$ and the degree term in $[0,\frac1{n-1}]$, since
-$\deg(i)\le n-1$. Lemma~\ref{lem:betweenness} bounds $W_i$, and
-$W_i-c_i\le W_i$. For $n\ge3$, $1+\frac1{n-1}\le\frac32<2$ and
+The demand term lies in $[0,1]$ and the degree term in $[0,\frac{\Delta}{n-1}]$,
+and $\Delta\le n-1$. Lemma~\ref{lem:betweenness} bounds $W_i$, and
+$W_i-c_i\le W_i$. If $\Delta\le n-2$ then $1+\frac{\Delta}{n-1}<2$, and
 $\frac{2(n-1)}n<2$, so Theorems~\ref{thm:eq} and~\ref{thm:le} apply at $\rho=2$.
 If $i^\ast$ has the largest demand then $c_{i^\ast}\ge1$, so
-$\rho_{\rm nb}\ge c_{i^\ast}+1\ge2$.
+$\rho_{\rm nb}\ge c_{i^\ast}+1\ge2>W_i-c_i$, and $\rho_{\rm nb}>\max_ic_i$ because
+every $c_i\ge0$.
 \end{proof}
 
 \begin{remark}[Degree term]
 \label{rem:degree}
-If the second division by $n-1$ is removed, so that the degree term is
-\texttt{networkx}'s degree centrality in $[0,1]$ (SUSPECT-1 in
-\texttt{docs/code\_review.md}), the same argument gives $c_i\le2$ and $\rbeq\le2$,
-so every $\rho>2$ is exact.
+Before issue \#9 (SUSPECT-1 in \texttt{docs/code\_review.md}),
+\texttt{centrality} divided the degree centrality by $n-1$ a second time, so the
+degree term was at most $\frac1{n-1}$ and $\rho=2$ was exact for every $n\ge3$
+without the condition on $\Delta$. The runs stored in \texttt{logs/} use those
+costs. The condition $\Delta\le n-2$ only excludes a vertex joined to every
+other one, and the largest degree in the repository's networks is $5$.
 \end{remark}
 
 Table~\ref{tab:networks} evaluates the thresholds on every network in
-\texttt{Data/WDN\_Data}. In every network $\rbeq=\max_ic_i\approx1$, set by the
-vertex with the largest demand, regardless of size, while $\rho_{\rm nb}$ is $4$ to
-$110$ times larger.
+\texttt{Data/WDN\_Data}. In every network $\rbeq=\max_ic_i$, between $1.002$
+and $1.130$ regardless of size, while $\rho_{\rm nb}$ is $5$ to $112$ times
+larger.
 
 \begin{table}[h]
 \centering
-\begin{tabular}{lrrcccccc}
+\begin{tabular}{lrrrcccccc}
 \toprule
-Network & $n$ & $|E|$ & $\max_ic_i$ & $\max_iW_i$ & $\frac{2(n-1)}{n}$ & $\rho_{\rm nb}$ & $\rbeq$ & $\rble$\\
+Network & $n$ & $|E|$ & $\Delta$ & $\max_ic_i$ & $\max_iW_i$ & $\frac{2(n-1)}{n}$ & $\rho_{\rm nb}$ & $\rbeq$ & $\rble$\\
 \midrule
-Test     & 18  & 18  & 1.0069 & 0.2353 & 1.8889 & 3.821   & 1.0069 & 0.1636\\
-Apulia   & 24  & 34  & 1.0057 & 0.5709 & 1.9167 & 4.473   & 1.0057 & 0.4493\\
-Fossolo  & 37  & 58  & 1.0023 & 0.4205 & 1.9459 & 5.581   & 1.0023 & 0.3386\\
-ZJ       & 114 & 162 & 1.0002 & 1.0506 & 1.9825 & 23.659  & 1.0002 & 0.9130\\
-Modena   & 272 & 317 & 1.0000 & 0.6186 & 1.9926 & 43.980  & 1.0000 & 0.4311\\
-Kentucky & 856 & 982 & 1.0000 & 0.5498 & 1.9977 & 109.987 & 1.0000 & 0.4944\\
+Test     & 18  & 18  & 2 & 1.1176 & 0.2353 & 1.8889 & 5.814   & 1.1176 & 0.0529\\
+Apulia   & 24  & 34  & 4 & 1.1304 & 0.5709 & 1.9167 & 7.301   & 1.1304 & 0.2829\\
+Fossolo  & 37  & 58  & 4 & 1.0833 & 0.4205 & 1.9459 & 8.713   & 1.0833 & 0.2305\\
+ZJ       & 114 & 162 & 4 & 1.0177 & 1.0506 & 1.9825 & 26.501  & 1.0177 & 0.8779\\
+Modena   & 272 & 317 & 5 & 1.0074 & 0.6186 & 1.9926 & 46.311  & 1.0074 & 0.4200\\
+Kentucky & 856 & 982 & 4 & 1.0023 & 0.5498 & 1.9977 & 112.281 & 1.0023 & 0.4909\\
 \bottomrule
 \end{tabular}
 \caption{Penalty thresholds for the networks in \texttt{Data/WDN\_Data}, with costs
-and weights from \texttt{centrality}. $\rho_{\rm nb}=\sum_i|c_i|+1$ is the value
-used in the notebook and stored in \texttt{logs/}. Values are rounded to four
+and weights from \texttt{centrality}, and $\Delta$ the largest degree.
+$\rho_{\rm nb}=\sum_i|c_i|+1$ is the notebook's rule; the runs in \texttt{logs/}
+used it with the costs from before issue \#9. Values are rounded to four
 decimals; $\max_ic_i$ exceeds $1$ only through the degree term, which is at most
-$1/(n-1)$.}
+$\Delta/(n-1)$.}
 \label{tab:networks}
 \end{table}
 
@@ -550,9 +557,11 @@ and the annealer.
 For the two networks small enough to enumerate, Table~\ref{tab:rhostar} reports
 the exact critical penalties over all budgets, computed from \eqref{eq:rhostar-eq}
 and \eqref{eq:rhostar-le} with the coverage curves obtained by evaluating all
-$2^n$ placements. For Apulia, $s^\ast=11$ is the budget stored in
-\texttt{logs/Apulia}, and $m_{11}=1.300182$ equals, to ten digits, the best tabu
-search energy in \texttt{Apulia\_TabuSearch.json}.
+$2^n$ placements. Here $s^\ast$ is the first minimizer of the coverage curve,
+the budget the notebook selects. With the costs from before issue \#9, Apulia had
+$s^\ast=11$, the budget stored in \texttt{logs/Apulia}, and $m_{11}=1.300182$
+equalled, to ten digits, the best tabu search energy in
+\texttt{Apulia\_TabuSearch.json}. With the current costs $s^\ast=6$.
 
 \begin{table}[h]
 \centering
@@ -560,12 +569,12 @@ search energy in \texttt{Apulia\_TabuSearch.json}.
 \toprule
 Network & $n$ & $s^\ast$ & $m_{s^\ast}$ & $\rseq(s^\ast)$ & $\max_{0<s<n}\rseq(s)$ & $\operatorname{med}_s\rseq(s)$ & $\rseq(n)=\rbeq$ & $\rsle(0)=\rble$\\
 \midrule
-Test   & 18 & 6  & 0.8115 & 0 & 0.1418 & 0.1210 & 1.0069 & 0.1636\\
-Apulia & 24 & 11 & 1.3002 & 0 & 0.3546 & 0.1109 & 1.0057 & 0.4493\\
+Test   & 18 & 5 & 1.4437 & 0 & 0.2475 & 0.1585 & 1.1176 & 0.0529\\
+Apulia & 24 & 6 & 2.4777 & 0 & 0.2880 & 0.1859 & 1.1304 & 0.2829\\
 \bottomrule
 \end{tabular}
 \caption{Exact critical penalties by enumeration of all $2^n$ placements. The
-maximum over intermediate budgets is attained at $s=1$ in both networks, and
+maximum over intermediate budgets is attained at $s=n-1$ in both networks, and
 $\rsle(s)=0$ for every $s\ge s^\ast$.}
 \label{tab:rhostar}
 \end{table}
@@ -595,20 +604,21 @@ vertex, and for the repository's networks they are below $2$ independently of $n
 \item \textbf{Per-instance critical penalty.} $\rho^\star(s)$ is an explicit
 function of the coverage curve (Proposition~\ref{prop:rhostar}); it vanishes at
 the budget the notebook selects (Proposition~\ref{prop:sstar}) and stays below
-$0.36$ at every intermediate budget of the enumerated networks.
+$0.29$ at every intermediate budget of the enumerated networks.
 \item \textbf{Notebook rule.} $\rho_{\rm nb}=\sum_i|c_i|+1$ is exact but grows
-linearly in $n$, reaching $110$ on Kentucky.
+linearly in $n$, reaching $112$ on Kentucky.
 \end{itemize}
 There is no conflict between these values: $\rho_{\rm nb}$ is exact because it
 exceeds $\rbeq$, and $\rbeq$ is the worst case of $\rho^\star(s)$ over budgets.
 
-\paragraph{Practical guidance.} Use $\rho=2$ for every network with $n\ge3$, or
+\paragraph{Practical guidance.} Use $\rho=2$ for every network with $n\ge3$ and
+no vertex adjacent to all others, or
 $\rbeq(s)(1+\varepsilon)$ from Corollary~\ref{cor:eq-budget} when a smaller value is
 wanted for a fixed budget. At $s^\ast$, any small $\rho>0$ is exact. The penalty
 sets the scale of $Q$: the diagonal entries are
-$c_i-W_i+\rho(1-2s)$, which for Modena ($s=87$) is about $-7608$ at
-$\rho_{\rm nb}=43.98$, the value printed in the notebook, against about $-346$ at
-$\rho=2$, a dynamic range $22$ times smaller. Whether this improves the samplers is
+$c_i-W_i+\rho(1-2s)$, which for Modena ($s=87$) is about $-8012$ at
+$\rho_{\rm nb}=46.31$ against about $-346$ at $\rho=2$, a dynamic range $23$ times
+smaller. Whether this improves the samplers is
 an empirical question that the logs cannot answer, since every run used
 $\rho_{\rm nb}$; it is most pressing for quantum annealing, which found no feasible
 sample on ZJ.

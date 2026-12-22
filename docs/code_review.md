@@ -80,10 +80,11 @@ breaks reproducibility. **L** is an edge case.
 
 ### Suspected issues (confirm intent)
 
-- **SUSPECT-1, `centrality` degree term (`src/network.py:183`).** `nx.degree_centrality` is already divided by
-  *n − 1*, and the code divides by *n − 1* again. The degree term is therefore at most 1/(n−1), about 0.004
-  for Modena, so the vertex cost is effectively demand alone. A characterization test pins the current
-  behaviour.
+- **SUSPECT-1, `centrality` degree term (`src/network.py:185`). Resolved in #9.** `nx.degree_centrality` is
+  already divided by *n − 1*, and the code divided by *n − 1* again, so the degree term was at most 1/(n−1),
+  about 0.004 for Modena, and the vertex cost was effectively demand alone. It now divides once, so the
+  degree term is deg(i)/(n−1) in [0, 1]. Regression tests in `tests/test_network.py` check the costs by
+  hand. The runs in `logs/` predate the fix, so the logged-energy test rebuilds the costs they used.
 - **SUSPECT-2, quantum annealing results.** QA feasibility falls from 32.5% (Fossolo) to 3.8% (Apulia) to
   0% (ZJ), and the Modena embedding never finished. The penalty `ρ(Σx − s)²` adds ρ to every off-diagonal
   entry, so the QUBO is a complete graph. That forces long qubit chains, and the large ρ swamps the

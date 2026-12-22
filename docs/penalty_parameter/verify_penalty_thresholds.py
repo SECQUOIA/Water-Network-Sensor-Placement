@@ -372,11 +372,14 @@ def network_tables() -> list[dict]:
         row = {
             "network": city, "n": n, "edges": int(len(w)),
             "max_c": float(c.max()), "max_W": float(W.max()), "lemma3_bound": 2 * (n - 1) / n,
+            "max_degree": int(max(d for _, d in G.degree())),
             "rho_notebook": float(np.sum(np.abs(c)) + 1),
             "rho_bar_eq": rho_bar_eq(c, W), "rho_bar_le": rho_bar_le(c, W),
             "logged_s": LOGGED_BUDGET.get(city),
         }
         check(row["max_W"] < 2 * (n - 1) / n + 1e-12, f"Lemma 3 fails on {city}")
+        check(row["max_c"] <= 1 + row["max_degree"] / (n - 1) + 1e-12, f"Corollary 13 cost bound fails on {city}")
+        check(row["max_degree"] <= n - 2, f"Corollary 13 needs a vertex of degree n - 1 on {city}")
         check(row["rho_bar_eq"] < 2, f"Corollary 13 fails on {city}")
         # Cross-check the objective against build_Q_matrix at rho = 0 on a few random placements.
         Q, cQ = build_Q_matrix(G, VC, EB, 0, 0.0)
@@ -420,7 +423,7 @@ def main() -> int:
 
     print(f"random instances: {stats}")
     print(f"Lemma 3: worst max_i W_i / (2(n-1)/n) on random graphs = {worst_ratio:.4f} (star attains 1)")
-    header = f"{'network':9s} {'n':>4s} {'max c':>7s} {'max W':>7s} {'rho_nb':>8s} {'bar_eq':>7s} {'bar_le':>7s}"
+    header = f"{'network':9s} {'n':>4s} {'Delta':>5s} {'max c':>7s} {'max W':>7s} {'rho_nb':>8s} {'bar_eq':>7s} {'bar_le':>7s}"
     print(header + f" {'*eq max':>8s} {'*le max':>8s} {'s_log':>5s} {'*eq(s)':>7s} {'*le(s)':>7s}")
     for r in rows:
         extra = ""
@@ -428,7 +431,7 @@ def main() -> int:
             extra = f" {r['rho_star_eq_max']:8.4f} {r['rho_star_le_max']:8.4f}"
             if r["logged_s"] is not None:
                 extra += f" {r['logged_s']:5d} {r['rho_star_eq_at_logged_s']:7.4f} {r['rho_star_le_at_logged_s']:7.4f}"
-        print(f"{r['network']:9s} {r['n']:4d} {r['max_c']:7.4f} {r['max_W']:7.4f} {r['rho_notebook']:8.3f} "
+        print(f"{r['network']:9s} {r['n']:4d} {r['max_degree']:5d} {r['max_c']:7.4f} {r['max_W']:7.4f} {r['rho_notebook']:8.3f} "
               f"{r['rho_bar_eq']:7.4f} {r['rho_bar_le']:7.4f}" + extra)
     print(f"wrote {out.relative_to(REPO_ROOT)}")
     if FAILURES:
