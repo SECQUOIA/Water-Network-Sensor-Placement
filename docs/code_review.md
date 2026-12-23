@@ -82,6 +82,7 @@ breaks reproducibility. **L** is an edge case.
 | BUG-12 | L | `src/formulations.py:45-50` `build_Q_matrix` | For a self-loop `(i, i)` the linear term is subtracted twice (−2w instead of −w). | `test_formulations.py` |
 | BUG-13 | L | Notebook cell 24 | `G = nx.from_numpy_array(Q)` overwrites the network graph. Later uses of `G` for plotting or sensor results would be wrong. | none (notebook) |
 | BUG-14 | L | Docstrings | Several docstrings contradict the code. `calculate_approximation_ratio` claims (150, 100) → 1.5 but returns −0.5. The `QUBO_dimod` example output is wrong. `build_Q_matrix` omits `rho`. `coverage` documents a `rho` argument it does not take. `WDN_network_data` says it raises, but it returns `(None, None, None)`. The `Construct_Graph` example uses the wrong signature. | characterization tests |
+| BUG-15 | M | `src/analysis.py` `calculate_tts` | The TTS formula multiplies the run time of all reads by `log(0.01)/log(1-p)`, where `p` is the success probability of one read. Cell 47 defines TTS with the time of a single run, so every TTS was too large by the number of reads, 4000 in the logs. | `test_analysis.py` |
 
 **Fixed in #10: BUG-01, BUG-02, BUG-03, BUG-06 and BUG-07.** Their tests are now regression tests, and
 BUG-07 has new ones in `test_analysis.py`.
@@ -99,9 +100,14 @@ BUG-07 has new ones in `test_analysis.py`.
 - **BUG-06.** `calculate_tts` counts the sensors of dict, array, list and tuple samples. Its `budget` and
   `num_nodes` arguments handle the inequality QUBO's slack bits.
 - **BUG-07.** `run_time_seconds` converts each solver's logged run time to seconds in one place, and
-  `calculate_tts_seconds` returns TTS in seconds. Cells 50 and 51 use it. Their hard-coded `s` and
-  thresholds from other networks are unchanged.
+  `calculate_tts_seconds` returns TTS in seconds. Cells 50 and 51 use it. #13 replaced their hard-coded
+  `s` and thresholds from other networks with the network's `s` and Gurobi optimum.
 - The `build_Q_matrix` docstring now documents `rho` (part of BUG-14).
+
+**Fixed in #13: BUG-15.** `calculate_tts` divides the run time by the number of reads, and `tts_99` holds
+the formula. Cells 23 and 48 to 51 use the network's `s` and Gurobi optimum, and cell 52 reads the TTS
+table from `logs/reruns` instead of typing it by hand. The TTS values of the earlier runs, including cell
+52's table before #13, used the time of all reads.
 
 ### Suspected issues (confirm intent)
 
@@ -114,7 +120,9 @@ BUG-07 has new ones in `test_analysis.py`.
   0% (ZJ), and the Modena embedding never finished. The penalty `ρ(Σx − s)²` adds ρ to every off-diagonal
   entry, so the QUBO is a complete graph. That forces long qubit chains, and the large ρ swamps the
   objective. The logs do not record chain-break fraction or chain strength, so this cannot be diagnosed
-  from the saved data.
+  from the saved data. The reruns in #13 replace quantum annealing with simulated quantum annealing, which
+  needs no embedding. It kept every read feasible on all five networks at both penalties, which points to
+  the embedding rather than the QUBO.
 
 ## 4. Improvements (in priority order)
 

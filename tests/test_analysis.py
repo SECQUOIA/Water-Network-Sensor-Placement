@@ -154,8 +154,8 @@ def test__bin_energy_levels__given_an_energy_on_a_bin_edge__keeps_it_in_its_own_
 # =============================================================================
 
 
-def test__calculate_tts__given_half_the_reads_optimal__scales_the_run_time_to_99_percent_confidence() -> None:
-    """Known oracle: TTS = t * log(1 - 0.99) / log(1 - p) = 2 * log(0.01) / log(0.5) for p = 0.5."""
+def test__calculate_tts__given_half_the_reads_optimal__scales_the_time_of_one_read_to_99_percent_confidence() -> None:
+    """Known oracle: 10 reads in 2 s take t = 0.2 s each, so TTS = 0.2 log(1 - 0.99) / log(1 - 0.5)."""
     # Arrange
     samples = [({"a": 1, "b": 0}, 1.0, 5), ({"a": 0, "b": 1}, 3.0, 5)]
 
@@ -165,8 +165,36 @@ def test__calculate_tts__given_half_the_reads_optimal__scales_the_run_time_to_99
     # Assert
     assert p_opt == pytest.approx(0.5)
     assert p_fea == pytest.approx(1.0)
-    assert tts_opt == pytest.approx(2.0 * math.log(0.01) / math.log(0.5))
-    assert tts_fea == pytest.approx(2.0)  # every read is feasible: one run is enough
+    assert tts_opt == pytest.approx(0.2 * math.log(0.01) / math.log(0.5))
+    assert tts_fea == pytest.approx(0.2)  # every read is feasible: one read is enough
+
+
+def test__calculate_tts__given_one_optimal_read_in_a_thousand__uses_the_time_of_one_read_not_of_all() -> None:
+    """Regression (#13): 1000 reads in 1000 s with one optimal read give t = 1 s and p = 0.001, so
+    TTS = log(0.01) / log(0.999), about 4603 s. With the time of all reads it was 1000 times larger."""
+    # Arrange
+    samples = [({"a": 1, "b": 0}, 1.0, 1), ({"a": 1, "b": 0}, 3.0, 999)]
+
+    # Act
+    tts_opt, _, p_opt, _ = analysis.calculate_tts(samples, s=1, energy_threshold=1.0, exec_time=1000.0)
+
+    # Assert
+    assert p_opt == pytest.approx(0.001)
+    assert tts_opt == pytest.approx(math.log(0.01) / math.log(0.999))
+    assert tts_opt == pytest.approx(4602.87, rel=1e-5)
+
+
+@pytest.mark.parametrize(
+    ("p", "expected"),
+    [(1.0, 3.0), (0.0, math.inf), (0.5, 3.0 * math.log(0.01) / math.log(0.5)), (0.99, 3.0)],
+)
+def test__tts_99__given_a_success_probability__returns_the_time_for_99_percent_confidence(p, expected) -> None:
+    """Known oracle: one read of 3 s; at p = 0.99 a single read already reaches 99% confidence."""
+    # Act
+    tts = analysis.tts_99(3.0, p)
+
+    # Assert
+    assert tts == pytest.approx(expected)
 
 
 def test__calculate_tts__given_no_read_reaches_the_threshold__returns_infinite_time() -> None:
@@ -322,7 +350,7 @@ def test__run_time_seconds__given_a_record_without_the_solver_field__raises_key_
 
 
 def test__calculate_tts_seconds__given_a_leap_run__returns_seconds_not_microseconds() -> None:
-    """Known oracle: half the reads optimal, run time 2,000,000 us = 2 s, so TTS = 2 log(0.01) / log(0.5) s."""
+    """Known oracle: half of 10 reads optimal in 2,000,000 us = 2 s, so t = 0.2 s and TTS = 0.2 log(0.01) / log(0.5) s."""
     # Arrange
     samples = [({"a": 1, "b": 0}, 1.0, 5), ({"a": 0, "b": 1}, 3.0, 5)]
     timing = {"run_time_microseconds": 2_000_000}
@@ -331,8 +359,8 @@ def test__calculate_tts_seconds__given_a_leap_run__returns_seconds_not_microseco
     tts_opt, tts_fea, p_opt, p_fea = analysis.calculate_tts_seconds(samples, 1, 1.0, "LeapHybrid", timing)
 
     # Assert
-    assert tts_opt == pytest.approx(2.0 * math.log(0.01) / math.log(0.5))
-    assert tts_fea == pytest.approx(2.0)
+    assert tts_opt == pytest.approx(0.2 * math.log(0.01) / math.log(0.5))
+    assert tts_fea == pytest.approx(0.2)
     assert (p_opt, p_fea) == pytest.approx((0.5, 1.0))
 
 

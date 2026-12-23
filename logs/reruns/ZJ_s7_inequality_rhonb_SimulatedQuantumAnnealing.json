@@ -1,0 +1,50 @@
+{
+ "run": "ZJ_s7_inequality_rhonb_SimulatedQuantumAnnealing",
+ "city": "ZJ",
+ "s": 7,
+ "budget": "inequality",
+ "penalty": "nb",
+ "rho": 26.536371061456702,
+ "solver": "SimulatedQuantumAnnealing",
+ "seed": 1724424203,
+ "settings": {
+  "num_reads": 1000,
+  "num_sweeps": 1000,
+  "trotter": 8,
+  "schedule": "geometric_sqa_schedule",
+  "num_threads": 1
+ },
+ "num_variables": 117,
+ "slack_coefficients": [
+  1,
+  2,
+  4
+ ],
+ "f_star": 6.011699016519248,
+ "run_time_seconds": 76.52147555351257,
+ "best_energy": 7.175326357180893,
+ "best_feasible_sensors": [
+  "J-19",
+  "J-26",
+  "J-32",
+  "J-46",
+  "J-59",
+  "J-64",
+  "J-69"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 7.175326357221492,
+ "gap_percent": 19.356047891033292,
+ "time_per_read_seconds": 0.07652147555351257,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.07652147555351257,
+ "sensor_count_distribution": {
+  "3": 2,
+  "4": 1,
+  "6": 76,
+  "7": 921
+ },
+ "timestamp": "2026-12-23T05:57:06+00:00"
+}

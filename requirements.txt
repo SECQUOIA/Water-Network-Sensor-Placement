@@ -16,5 +16,6 @@ pytest-cov==7.1.0
 
 # The notebook additionally needs, for the cells that use them:
 #   dwave-system   (QPU and Leap hybrid samplers, needs a D-Wave API token)
-#   gurobipy       (Gurobi solver behind pyo.SolverFactory('gurobi'), needs a license)
+#   gurobipy       (Gurobi solver behind pyo.SolverFactory('gurobi'), needs a license; also rerun_baselines.py)
+#   openjij        (simulated quantum annealing in rerun_baselines.py; verified with 0.13.0)
 #   scipy

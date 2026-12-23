@@ -7,11 +7,13 @@ import pandas as pd
 
 # Where each solver's run time is in the timing record saved with a run (the "timing" field of its JSON
 # log, written by notebook cells 27, 29, 36 and 40), and how many seconds one unit of it is. Simulated
-# annealing and tabu search are timed with time.time() around the sample call, in seconds. D-Wave reports
-# the Leap hybrid run_time and the quantum annealer's QPU access time in microseconds.
+# annealing, tabu search and simulated quantum annealing (OpenJij) are timed with time.time() around the
+# sample call, in seconds. D-Wave reports the Leap hybrid run_time and the quantum annealer's QPU access
+# time in microseconds.
 RUN_TIME_FIELDS = {
     "SimulatedAnnealing": ("total_time_seconds", 1.0),
     "TabuSearch": ("total_time_seconds", 1.0),
+    "SimulatedQuantumAnnealing": ("total_time_seconds", 1.0),
     "LeapHybrid": ("run_time_microseconds", 1e-6),
     "QuantumAnnealing": ("qpu_access_time_microseconds", 1e-6),
 }
@@ -161,6 +163,29 @@ def _sensor_count(sample, num_nodes=None):
     return values.sum() if num_nodes is None else values[:num_nodes].sum()
 
 
+def tts_99(single_run_time, p):
+    """
+    Return the time to solution at 99% confidence, TTS = t * log(1 - 0.99) / log(1 - p).
+
+    Parameters
+    ----------
+    single_run_time : float
+        The time t of one run, that is one read (anneal, tabu restart or hybrid call), in any unit.
+    p : float
+        The probability that one run succeeds, between 0 and 1.
+
+    Returns
+    -------
+    float
+        The TTS, in the unit of single_run_time: t when p = 1, infinity when p = 0.
+    """
+    if p >= 1:
+        return single_run_time
+    if p <= 0:
+        return np.inf
+    return single_run_time * np.log(1 - 0.99) / np.log(1 - p)
+
+
 def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):
     """
     Calculate the time to solution (optimality or feasibility) for the simulated annealing solver.
@@ -175,8 +200,10 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality",
     energy_threshold : float
         The energy threshold for the optimal or feasible solution.
     exec_time : float
-        The execution time of the simulated or quantum annealing solver. The TTS values are in the same
-        unit; calculate_tts_seconds converts each solver's timing record to seconds first.
+        The run time of the whole sample set, all reads together. One run of the TTS formula is one read,
+        so the TTS uses exec_time divided by the number of reads (issue #13: before, it used the time of
+        all reads, which made every TTS too large by the number of reads). The TTS values are in the
+        unit of exec_time; calculate_tts_seconds converts each solver's timing record to seconds first.
     budget : str, optional
         "equality" (default) counts a read as feasible when it places exactly s sensors, "inequality"
         when it places at most s.
@@ -194,7 +221,6 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality",
         samples_data = list(sample_set.data(['sample', 'energy', 'num_occurrences']))
     else:
         samples_data = list(sample_set)
-    tts = exec_time
     p_opt = 0
     p_fea = 0
     n = 0
@@ -208,18 +234,9 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality",
         n += num_ocu
     p_opt = p_opt/n if n else 0
     p_fea = p_fea/n if n else 0
-    if p_opt == 1:
-        TTS_opt = tts
-    elif p_opt == 0:
-        TTS_opt = np.inf
-    else:
-        TTS_opt = tts * np.log(1 - 0.99) / np.log(1 - p_opt)
-    if p_fea == 1:
-        TTS_fea = tts
-    elif p_fea == 0:
-        TTS_fea = np.inf
-    else:
-        TTS_fea = tts * np.log(1 - 0.99) / np.log(1 - p_fea)
+    single_run_time = exec_time / n if n else exec_time
+    TTS_opt = tts_99(single_run_time, p_opt)
+    TTS_fea = tts_99(single_run_time, p_fea)
     print(f'Probability of optimal solution <= {energy_threshold} : {p_opt}')
     print(f'Probability of feasible solution satisfying constraints : {p_fea}')
     print(f'Time to solution for optimal solution : {TTS_opt}')
@@ -232,13 +249,15 @@ def run_time_seconds(solver_name, timing):
     Return the run time, in seconds, that the time to solution of one solver run is based on.
 
     This is the only place where solver time units are converted (see RUN_TIME_FIELDS): wall-clock
-    seconds for simulated annealing and tabu search, the run_time of the Leap hybrid solver and the QPU
-    access time of quantum annealing, both reported by D-Wave in microseconds.
+    seconds for simulated annealing, tabu search and simulated quantum annealing, the run_time of the
+    Leap hybrid solver and the QPU access time of quantum annealing, both reported by D-Wave in
+    microseconds.
 
     Parameters
     ----------
     solver_name : str
-        'SimulatedAnnealing', 'TabuSearch', 'LeapHybrid' or 'QuantumAnnealing', as in the log file names.
+        'SimulatedAnnealing', 'TabuSearch', 'SimulatedQuantumAnnealing', 'LeapHybrid' or 'QuantumAnnealing',
+        as in the log file names.
     timing : dict
         The timing record saved with the run, e.g. {'total_time_seconds': 1.76} or
         {'run_time_microseconds': 2995764, 'run_time_seconds': 2.995764}.
@@ -251,7 +270,7 @@ def run_time_seconds(solver_name, timing):
     Raises
     ------
     ValueError
-        If solver_name is not one of the four solvers above.
+        If solver_name is not one of the five solvers above.
     KeyError
         If the timing record does not hold the field this solver's time is read from.
     """
