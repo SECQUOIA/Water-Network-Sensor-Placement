@@ -483,7 +483,7 @@ larger.
 Network & $n$ & $|E|$ & $\Delta$ & $\max_ic_i$ & $\max_iW_i$ & $\frac{2(n-1)}{n}$ & $\rho_{\rm nb}$ & $\rbeq$ & $\rble$\\
 \midrule
 Test     & 18  & 18  & 2 & 1.1176 & 0.2353 & 1.8889 & 5.814   & 1.1176 & 0.0529\\
-Apulia   & 24  & 34  & 4 & 1.1304 & 0.5709 & 1.9167 & 7.301   & 1.1304 & 0.2829\\
+Apulia   & 24  & 34  & 4 & 1.1304 & 0.5709 & 1.9167 & 7.208   & 1.1304 & 0.2829\\
 Fossolo  & 37  & 58  & 4 & 1.0833 & 0.4205 & 1.9459 & 21.009  & 1.0833 & 0.0263\\
 ZJ       & 114 & 164 & 4 & 1.0177 & 0.8967 & 1.9825 & 26.536  & 1.0177 & 0.6946\\
 Modena   & 272 & 317 & 5 & 1.0074 & 0.6186 & 1.9926 & 46.311  & 1.0074 & 0.4200\\
@@ -493,7 +493,7 @@ Kentucky & 859 & 985 & 4 & 1.0023 & 0.5498 & 1.9977 & 112.280 & 1.0023 & 0.4912\
 \caption{Penalty thresholds for the networks in \texttt{Data/WDN\_Data}, with costs
 and weights from \texttt{centrality}, and $\Delta$ the largest degree.
 $\rho_{\rm nb}=\sum_i|c_i|+1$ is the notebook's rule; the runs in \texttt{logs/}
-used it with the costs from before issue \#9 and, for Fossolo and ZJ, with the
+used it with the costs from before issue \#9 and, for Apulia, Fossolo and ZJ, with the
 network files kept in \texttt{logs/run\_inputs}, which were corrected since. Values are rounded to four
 decimals; $\max_ic_i$ exceeds $1$ only through the degree term, which is at most
 $\Delta/(n-1)$.}
@@ -562,10 +562,11 @@ For the two networks small enough to enumerate, Table~\ref{tab:rhostar} reports
 the exact critical penalties over all budgets, computed from \eqref{eq:rhostar-eq}
 and \eqref{eq:rhostar-le} with the coverage curves obtained by evaluating all
 $2^n$ placements. Here $s^\ast$ is the first minimizer of the coverage curve,
-the budget the notebook selects. With the costs from before issue \#9, Apulia had
+the budget the notebook selects. With the costs from before issue \#9 and the old
+demand of Apulia's reservoir (\texttt{logs/run\_inputs}), Apulia had
 $s^\ast=11$, the budget stored in \texttt{logs/Apulia}, and $m_{11}=1.300182$
 equalled, to ten digits, the best tabu search energy in
-\texttt{Apulia\_TabuSearch.json}. With the current costs $s^\ast=6$.
+\texttt{Apulia\_TabuSearch.json}. With the current costs and data $s^\ast=6$.
 
 \begin{table}[h]
 \centering

@@ -25,7 +25,7 @@ classical and quantum solvers on that problem.
 
 | Network | Nodes | SA | Tabu | QA (feasible reads) | Leap | Feasibility plot | Notes |
 |---|---:|:-:|:-:|:-:|:-:|:-:|---|
-| Apulia | 24 | ✓ | ✓ | ✓ (3.8%) | ✓ | ✓ | 4 stale duplicate JSONs in the old format, without samples |
+| Apulia | 24 | ✓ | ✓ | ✓ (3.8%) | ✓ | ✓ | 4 stale duplicate JSONs in the old format, without samples. Run with the reservoir's old demand (see below) |
 | Fossolo | 37 | ✓ | ✓ | ✓ (32.5%) | ✓ | ✓* | *Plot predates the migration. The files can no longer be loaded (BUG-02). Run with Apulia's demands (see below) |
 | ZJ | 114 | ✓ | ✓ | ✓ (**0.0%**) | ✓ | ✓ | QA best energy is 10,444, against 4.87 for Tabu. Run with the old edge list (see below) |
 | Modena | 272 | ✓ | ✓ | ✗ | ✗ | ✗ | QA embedding was interrupted. `s = 87` is hard-coded (cell 23) |
@@ -44,14 +44,14 @@ gaps and the TTS table in cell 52 are typed by hand, so they cannot be traced ba
 | ZJ | 6.851 / **4.871** / 6.463 / no feasible sample |
 | Modena | 15.51 / **8.008** / not run / not run |
 
-Tabu search wins on every network. The Fossolo and ZJ runs read network files that were corrected
-against their EPANET sources afterwards. Fossolo's consumption file held Apulia's demands, and ZJ's edge
-file lacked 10 of its 164 pipes and had 8 edges that are not in the network. Their logged energies
-describe that old data, which `logs/run_inputs` keeps.
+Tabu search wins on every network. The Apulia, Fossolo and ZJ runs read network files that were
+corrected against their EPANET sources afterwards. Apulia's reservoir had a demand of 10.863, Fossolo's
+consumption file held Apulia's demands, and ZJ's edge file lacked 10 of its 164 pipes and had 8 edges
+that are not in the network. Their logged energies describe that old data, which `logs/run_inputs` keeps.
 
 **Integrity check.** All 19,367 energies logged in the 14 complete JSON files are reproduced, to a relative
 1e-7, by today's `build_Q_matrix` with the inputs those runs used, which are the vertex costs from before issue #9
-(SUSPECT-1) and, for Fossolo and ZJ, the network files kept in `logs/run_inputs`. The logs are therefore
+(SUSPECT-1) and, for Apulia, Fossolo and ZJ, the network files kept in `logs/run_inputs`. The logs are therefore
 consistent historical results, but they do not describe today's model, and the runs have to be redone
 for results under the corrected costs and data. This is now an integration test (section 6).
 

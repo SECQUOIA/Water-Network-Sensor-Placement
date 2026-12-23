@@ -140,8 +140,8 @@ def logged_run_vertex_costs(graph, vertex_cost: dict) -> dict:
 def logged_run_base_dir(city: str) -> Path:
     """The folder whose Data/WDN_Data holds the network files the logged runs of city read.
 
-    The Fossolo and ZJ runs read files that were later corrected against their EPANET sources, and
-    logs/run_inputs keeps those files; the other cities' runs read the files in DATA_BASE_DIR.
+    The Apulia, Fossolo and ZJ runs read files that were later corrected against their EPANET sources,
+    and logs/run_inputs keeps those files; the Modena runs read the files in DATA_BASE_DIR.
     """
     if (RUN_INPUTS_DIR / "Data" / "WDN_Data" / f"{city}_WDN").is_dir():
         return RUN_INPUTS_DIR
@@ -165,7 +165,7 @@ def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(cit
 
     If build_Q_matrix changes, the energies in logs/ no longer describe the model the code builds, and
     this test says so. The logs use the vertex costs from before issue #9, which logged_run_vertex_costs
-    rebuilds, and the Fossolo and ZJ logs use the network files kept in logs/run_inputs, so they remain
+    rebuilds, and the Apulia, Fossolo and ZJ logs use the network files kept in logs/run_inputs, so they remain
     historical results until the runs are redone.
     """
     # Arrange
