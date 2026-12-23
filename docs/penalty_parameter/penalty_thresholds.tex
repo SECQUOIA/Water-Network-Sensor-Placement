@@ -43,10 +43,10 @@ balanced minimum-cut threshold, these values do not grow with $n$: a single sens
 move changes the objective only through its own neighborhood. Both thresholds are
 sharp for every instance, because the exact critical penalty attains them at the
 extreme budgets $s\in\{0,n\}$. For the costs and edge-betweenness weights built
-by the repository's \texttt{centrality} from nonnegative demands, every network
-with $n\ge3$ in which no vertex is adjacent to all others satisfies
-$\bar\rho_{=}<2$, so $\rho=2$ is exact for every network in the repository and
-every budget, while the rule $\rho=\sum_i|c_i|+1$ used in the notebook grows
+by the repository's \texttt{centrality} from nonnegative demands, $\rho=2$ is
+strictly exact on every graph, for every equality budget $s\le n-1$ and every
+inequality budget, and for every weighted sum of the two parts of the objective other
+than the cost part alone, while the rule $\rho=\sum_i|c_i|+1$ used in the notebook grows
 from $5.8$ to $112$ across those networks. Finally, the exact per-instance critical penalty is
 an explicit function of the coverage curve, and it vanishes at the budget the
 notebook selects: there the penalty enforces nothing and only rescales the energy
@@ -63,7 +63,8 @@ Every main theorem depends only on Lean's standard axioms, a CI job checks this 
 every change, and the README of that folder maps each result to its Lean theorem. The
 formalization also shows that the hypothesis $\rble>0$ of
 Theorem~\ref{thm:le-boundary} is not needed, that $n\ge2$ suffices in
-Corollary~\ref{cor:wdn}, and that Proposition~\ref{prop:le-sharp}(b) needs a separate
+Corollary~\ref{cor:wdn}, that the corollary holds on every graph for $s\le n-1$ and
+not only when no vertex is adjacent to all others, and that Proposition~\ref{prop:le-sharp}(b) needs a separate
 argument for $\rho<0$, which its proof below now gives.
 
 \section{Setup}
@@ -449,16 +450,18 @@ degree.
 
 \begin{corollary}[A size-independent exact penalty]
 \label{cor:wdn}
-Assume $q_i\ge0$ for all $i$ and $\max_jq_j>0$. Then
-$0\le c_i\le1+\frac{\Delta}{n-1}$ and $W_i\le\frac{2(n-1)}{n}$, so
+Assume $n\ge2$, $q_i\ge0$ for all $i$ and $\max_jq_j>0$. Then
+$0\le c_i\le1+\frac{\Delta}{n-1}\le2$ and $W_i\le\frac{2(n-1)}{n}$, so
 \[
 \rbeq\le\max\Bigl\{1+\tfrac{\Delta}{n-1},\;\tfrac{2(n-1)}{n}\Bigr\}\le2,
 \qquad
 \rble\le\tfrac{2(n-1)}{n}.
 \]
-In particular, every $\rho>2$ is exact, and if $n\ge3$ and no vertex is adjacent
-to all others ($\Delta\le n-2$), the penalty $\rho=2$ is strictly exact for every
-budget $s$ and both the equality and the inequality budget. The notebook's rule
+In particular, every $\rho>2$ is exact for every budget. The penalty $\rho=2$ is
+strictly exact on every graph for every equality budget $s\le n-1$ and for every
+inequality budget. At $s=n$ it is strictly exact when no vertex is adjacent to all
+others ($\Delta\le n-2$), and it is not when a vertex of largest demand is adjacent to
+all others, since that vertex has $c_i=2$. The notebook's rule
 $\rho_{\rm nb}:=\sum_i|c_i|+1$ satisfies $\rho_{\rm nb}\ge2$ and
 $\rho_{\rm nb}>\max_ic_i$, and is therefore also exact, but
 $\rho_{\rm nb}\ge1+\sum_iq_i/\max_jq_j$ grows linearly in $n$ for comparable
@@ -468,8 +471,25 @@ demands.
 \begin{proof}
 The demand term lies in $[0,1]$ and the degree term in $[0,\frac{\Delta}{n-1}]$,
 and $\Delta\le n-1$ because $G$ is simple. Lemma~\ref{lem:betweenness} bounds $W_i$, and
-$W_i-c_i\le W_i$. If $\Delta\le n-2$ then $1+\frac{\Delta}{n-1}<2$, and
-$\frac{2(n-1)}n<2$, so Theorems~\ref{thm:eq} and~\ref{thm:le} apply at $\rho=2$.
+$W_i-c_i\le W_i$. This gives both bounds. Since $\frac{2(n-1)}n<2$,
+Theorem~\ref{thm:le} applies at $\rho=2$, and Theorem~\ref{thm:eq} applies at every
+$\rho>2$, and at $\rho=2$ when $\Delta\le n-2$ because then $1+\frac{\Delta}{n-1}<2$.
+
+For the equality budget at $\rho=2$ and $s\le n-1$ with no condition on $\Delta$, repeat
+the descent of Theorem~\ref{thm:eq}, using the exact change \eqref{eq:flip-add} for an
+added sensor instead of its upper bound $c_i$. Let $\x$ be infeasible. If
+$\sum_jx_j=s+r$ with $r\ge1$, removing any sensor $i$ changes $F_2$ by at most
+$a_i-2(2r-1)\le W_i-2<0$. If $\sum_jx_j=s-r$ with $r\ge1$, then
+$\sum_jx_j\le n-2$, so two vertices $i\ne j$ have $x_i=x_j=0$. Adding a sensor at $i$
+changes $F_2$ by $c_i-\sum_{k\in N(i):\,x_k=0}w_{ik}-2(2r-1)$. This is negative when
+$c_i<2$. Otherwise $c_i=2$, so both terms of $c_i$ equal $1$ and $\deg(i)=n-1$; then
+$j\in N(i)$ with $x_j=0$, and $w_{ij}>0$ because the edge $\{i,j\}$ is the only
+shortest $i$--$j$ path, so the change is again negative. Each step strictly lowers
+$F_2$ and moves $\sum_jx_j$ one step toward $s$, so $F_2(\x)>m_s$ for every infeasible
+$\x$, which is strict exactness. At $s=n$, removing a vertex with $c_i=2$ from
+$\mathbf1$ leaves every pipe monitored, so the infeasible point
+$\mathbf1-\mathbf e_i$ has $F_2=f(\mathbf1)-c_i+2=m_n$.
+
 If $i^\ast$ has the largest demand then $c_{i^\ast}\ge1$, so
 $\rho_{\rm nb}\ge c_{i^\ast}+1\ge2>W_i-c_i$, and $\rho_{\rm nb}>\max_ic_i$ because
 every $c_i\ge0$.
@@ -480,9 +500,10 @@ every $c_i\ge0$.
 Before issue \#9 (SUSPECT-1 in \texttt{docs/code\_review.md}),
 \texttt{centrality} divided the degree centrality by $n-1$ a second time, so the
 degree term was at most $\frac1{n-1}$ and $\rho=2$ was exact for every $n\ge3$
-without the condition on $\Delta$. The runs stored in \texttt{logs/} use those
-costs. The condition $\Delta\le n-2$ only excludes a vertex joined to every
-other one, and the largest degree in the repository's networks is $5$.
+without a condition on $\Delta$. The runs stored in \texttt{logs/} use those
+costs. With the corrected costs a vertex of largest demand adjacent to every other one
+has $c_i=2$, which matters only for the budget $s=n$ and for the cost-only weighting
+below. The largest degree in the repository's networks is $5$.
 \texttt{Construct\_Graph} would keep a self-loop listed in an edge file, and a
 loop adds $2$ to a degree, so the bound on $c_i$ needs a simple graph; the
 verifier checks that no network has a loop.
@@ -496,8 +517,16 @@ the objective $f$ with costs $\lambda_1c_i$ and weights $\lambda_2w_{ij}$, whose
 thresholds are built from $\lambda_1c_i\in[0,c_i]$ and $\lambda_2W_i\le W_i$. Each
 weighted threshold is therefore at most the corresponding bound of
 Corollary~\ref{cor:wdn}, so every $\rho>2$ is exact for every weighting, and $\rho=2$
-is strictly exact for every weighting and every budget when $\Delta\le n-2$. One
-penalty serves every weighted sum of the two objectives.
+is strictly exact for every weighting and every budget when $\Delta\le n-2$. The proof
+of Corollary~\ref{cor:wdn} at $\rho=2$ also carries over to every weighting with
+$\lambda_1<1$ or $\lambda_2>0$. If $\lambda_1<1$ every cost satisfies
+$\lambda_1c_i\le2\lambda_1<2$, and if $\lambda_2>0$ the pipe $\{i,j\}$ in that proof
+still has weight $\lambda_2w_{ij}>0$. So $\rho=2$ is strictly exact on every graph for
+every weighting other than $\lambda=(1,0)$, every equality budget $s\le n-1$ and every
+inequality budget. The cost-only weighting $\lambda=(1,0)$ does need $\Delta\le n-2$.
+On the complete graph with equal demands every cost is $2$ and every pipe weight is
+multiplied by $0$, so removing a sensor from an optimal placement gives a tie for every
+budget $1\le s\le n$. One penalty serves every weighted sum of the two objectives.
 
 Table~\ref{tab:networks} evaluates the thresholds on every network in
 \texttt{Data/WDN\_Data}. In every network $\rbeq=\max_ic_i$, between $1.002$
@@ -644,8 +673,8 @@ linearly in $n$, reaching $112$ on Kentucky.
 There is no conflict between these values: $\rho_{\rm nb}$ is exact because it
 exceeds $\rbeq$, and $\rbeq$ is the worst case of $\rho^\star(s)$ over budgets.
 
-\paragraph{Practical guidance.} Use $\rho=2$ for every network with $n\ge3$ and
-no vertex adjacent to all others, or
+\paragraph{Practical guidance.} Use $\rho=2$ for every network and every budget
+$s\le n-1$, or
 $\rbeq(s)(1+\varepsilon)$ from Corollary~\ref{cor:eq-budget} when a smaller value is
 wanted for a fixed budget. At $s^\ast$, any small $\rho>0$ is exact. The penalty
 sets the scale of $Q$: the diagonal entries are

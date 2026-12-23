@@ -83,3 +83,16 @@ open Penalty
 #print axioms f_weighted
 #print axioms corollary13_weighted_rho_two_exact
 #print axioms corollary13_weighted_exact_of_gt_two
+-- Corollary 13 on every graph
+#print axioms F_insert_le_gain
+#print axioms infeasible_gt_of_repairable_gain
+#print axioms strictlyExactEq_of_repairable_gain
+#print axioms not_strictlyExactEq_n_of_le_cost
+#print axioms not_strictlyExactEq_of_zero_weights
+#print axioms edgeBetweenness_pos_of_adj
+#print axioms adj_of_two_le_repoCost
+#print axioms weighted_gain_lt_two
+#print axioms corollary13_weighted_rho_two_exact_all_graphs
+#print axioms corollary13_rho_two_exact_all_graphs
+#print axioms corollary13_rho_two_not_exact_n
+#print axioms corollary13_weighted_rho_two_not_exact_cost_only

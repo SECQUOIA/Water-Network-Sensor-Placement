@@ -12,7 +12,8 @@ reported in its tables:
      below the threshold the families of 7(b), 7(c) and 11(b) have only infeasible minimizers.
   4. Proposition 15 (critical penalty from the coverage curve), against a direct check of the
      definition on either side of rho_star, and Proposition 16 (rho_star = 0 at the notebook's s*).
-  5. Corollary 13 and Tables 1-2: thresholds for every network in Data/WDN_Data, and the exact
+  5. Corollary 13 and Tables 1-2: rho = 2 on every graph with 2 to 6 nodes that has a vertex
+     adjacent to all others, thresholds for every network in Data/WDN_Data, and the exact
      rho_star for the networks small enough to enumerate (n <= 24).
 
 Instances are random connected graphs scored two ways: with the repository's `centrality` (vertex
@@ -348,6 +349,50 @@ def check_sharpness() -> None:
         check(counts == {s - 1}, f"isolated (=): minimizers not all infeasible at rho < c, s={s}")
 
 
+def check_corollary13_all_graphs() -> dict:
+    """Corollary 13 on every graph, with the repository's `centrality`.
+
+    Every graph with 2 to 6 nodes that has a vertex adjacent to all others, so that the old
+    condition Delta <= n - 2 fails, with the largest demand at that vertex and with equal demands.
+    rho = 2 must be strictly exact for every equality budget s <= n - 1 and every inequality
+    budget, for the weightings (1, 1), (1, 0.5) and (0.9, 0). At s = n the weighting (1, 1) must
+    tie, and the cost-only weighting (1, 0) must tie at every 1 <= s <= n on the complete graph
+    with equal demands.
+    """
+    checked = 0
+    for G0 in nx.graph_atlas_g():
+        n = G0.number_of_nodes()
+        if not 2 <= n <= 6 or max((d for _, d in G0.degree()), default=0) != n - 1:
+            continue
+        G = nx.relabel_nodes(G0, {i: f"J-{i}" for i in G0})
+        nodes = list(G.nodes())
+        pos = {v: i for i, v in enumerate(nodes)}
+        hub = max(nodes, key=G.degree)
+        for demand in ({v: (100.0 if v == hub else 10.0 + pos[v]) for v in nodes}, {v: 50.0 for v in nodes}):
+            VC, EB = centrality(G, demand)
+            c = np.array([VC[v] for v in nodes])
+            edges = np.array([(pos[u], pos[v]) for u, v in EB], dtype=np.int64).reshape(-1, 2)
+            w = np.array(list(EB.values()))
+            check(abs(c.max() - 2) < 1e-12, f"all graphs: the hub should cost 2, n={n}")
+            for l1, l2 in ((1.0, 1.0), (1.0, 0.5), (0.9, 0.0)):
+                for s in range(n):
+                    _, counts = penalized_equality(l1 * c, edges, l2 * w, n, s, 2.0)
+                    check(counts == {s}, f"all graphs (=): rho = 2 not exact, n={n}, s={s}, l=({l1}, {l2})")
+                    checked += 1
+                for s in range(n + 1):
+                    _, pairs = penalized_inequality(l1 * c, edges, l2 * w, n, s, 2.0)
+                    check(all(d == 0 and k <= s for k, d in pairs),
+                          f"all graphs (<=): rho = 2 not exact, n={n}, s={s}, l=({l1}, {l2})")
+                    checked += 1
+            _, counts = penalized_equality(c, edges, w, n, n, 2.0)
+            check(counts == {n - 1, n}, f"all graphs: no tie at s = n, n={n}")
+            if G.number_of_edges() == n * (n - 1) // 2 and len(set(demand.values())) == 1:
+                for s in range(1, n + 1):
+                    _, counts = penalized_equality(c, edges, 0.0 * w, n, s, 2.0)
+                    check(s - 1 in counts and s in counts, f"cost only: no tie on the complete graph, n={n}, s={s}")
+    return {"budgets_checked": checked}
+
+
 # =============================================================================
 # The networks in Data/WDN_Data
 # =============================================================================
@@ -380,7 +425,6 @@ def network_tables() -> list[dict]:
         check(row["max_W"] < 2 * (n - 1) / n + 1e-12, f"Lemma 3 fails on {city}")
         check(row["max_c"] <= 1 + row["max_degree"] / (n - 1) + 1e-12, f"Corollary 13 cost bound fails on {city}")
         check(nx.number_of_selfloops(G) == 0, f"{city} has a self-loop, which Corollary 13 excludes")
-        check(row["max_degree"] <= n - 2, f"Corollary 13 needs every degree at most n - 2, but {city} has a vertex adjacent to all others")
         check(row["rho_bar_eq"] < 2, f"Corollary 13 fails on {city}")
         # Cross-check the objective against build_Q_matrix at rho = 0 on a few random placements.
         Q, cQ = build_Q_matrix(G, VC, EB, 0, 0.0)
@@ -415,15 +459,18 @@ def main() -> int:
     worst_ratio = check_lemma_edge_betweenness(rng)
     stats = check_theorems_on_random_instances(rng)
     check_sharpness()
+    all_graphs = check_corollary13_all_graphs()
     rows = network_tables()
 
     results = {"seed": SEED, "random_instance_checks": stats, "lemma3_worst_ratio_random": worst_ratio,
+               "corollary13_all_graphs": all_graphs,
                "networks": rows, "failures": FAILURES}
     out = Path(__file__).with_name("penalty_thresholds_results.json")
     out.write_text(json.dumps(results, indent=2) + "\n")
 
     print(f"random instances: {stats}")
     print(f"Lemma 3: worst max_i W_i / (2(n-1)/n) on random graphs = {worst_ratio:.4f} (star attains 1)")
+    print(f"Corollary 13 on graphs with a vertex adjacent to all others: {all_graphs}")
     header = f"{'network':9s} {'n':>4s} {'Delta':>5s} {'max c':>7s} {'max W':>7s} {'rho_nb':>8s} {'bar_eq':>7s} {'bar_le':>7s}"
     print(header + f" {'*eq max':>8s} {'*le max':>8s} {'s_log':>5s} {'*eq(s)':>7s} {'*le(s)':>7s}")
     for r in rows:

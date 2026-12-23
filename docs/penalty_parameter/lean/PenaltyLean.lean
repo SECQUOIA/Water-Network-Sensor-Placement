@@ -9,3 +9,4 @@ import PenaltyLean.WDN
 import PenaltyLean.Sharpness
 import PenaltyLean.Remarks
 import PenaltyLean.Weighted
+import PenaltyLean.AllGraphs

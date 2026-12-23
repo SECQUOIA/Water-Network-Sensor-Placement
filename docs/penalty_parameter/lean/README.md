@@ -46,6 +46,7 @@ library depends on an axiom other than these three. That covers `sorry`, `admit`
 | `PenaltyLean/Sharpness.lean` | Propositions 7 and 11, the pipe and isolated-vertex instances |
 | `PenaltyLean/Remarks.lean` | Eq. (3), Remark 1, Remark 14 |
 | `PenaltyLean/Weighted.lean` | Corollary 13 for the weighted objective `λ₁ f₁ + λ₂ f₂` (the note's paragraph after Remark 14) |
+| `PenaltyLean/AllGraphs.lean` | Corollary 13 on every graph, unweighted and weighted, and the two instances that show its limits are needed |
 | `PenaltyLean/Axioms.lean` | `#print axioms` for every main theorem |
 
 ## How the note's objects are encoded
@@ -129,6 +130,13 @@ note (`sigma_eq_zero_of_not_reachable`). Shortest walks are paths by Mathlib's
 | Weighted objectives (after Remark 14) | the objective with costs `λ₁ c` and weights `λ₂ w` is `λ₁ f₁ + λ₂ f₂` | `f_weighted`, `f_eq_f1_add_f2` | `Weighted.lean` |
 | Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]` and `Δ ≤ n - 2`, `ρ = 2` is strictly exact for `λ₁ f₁ + λ₂ f₂`, both budgets, every `s` | `corollary13_weighted_rho_two_exact` | `Weighted.lean` |
 | Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]`, every `ρ > 2` is exact for `λ₁ f₁ + λ₂ f₂`, both budgets, every `s`, no condition on `Δ` | `corollary13_weighted_exact_of_gt_two` | `Weighted.lean` |
+| Corollary 13, proof | every pipe has positive normalized betweenness | `edgeBetweenness_pos_of_adj` | `AllGraphs.lean` |
+| Corollary 13, proof | every `c_i ≤ 2`, and a vertex with `c_i ≥ 2` is adjacent to all others | `repoCost_le_two`, `adj_of_two_le_repoCost` | `AllGraphs.lean` |
+| Corollary 13, proof | the descent of Theorem 4 with the exact change (8) for an added sensor | `F_insert_le_gain`, `infeasible_gt_of_repairable_gain`, `strictlyExactEq_of_repairable_gain` | `AllGraphs.lean` |
+| Corollary 13 | `ρ = 2` is strictly exact on every graph, for every equality budget `s ≤ n - 1` and every inequality budget | `corollary13_rho_two_exact_all_graphs` | `AllGraphs.lean` |
+| Corollary 13 | at `s = n`, `ρ = 2` is not strictly exact when a vertex of largest demand is adjacent to all others (and `ρ ≤ c_i` breaks `s = n` for any costs) | `corollary13_rho_two_not_exact_n`, `not_strictlyExactEq_n_of_le_cost` | `AllGraphs.lean` |
+| Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]` with `λ₁ < 1` or `λ₂ > 0`, `ρ = 2` is strictly exact on every graph, for every equality budget `s ≤ n - 1` and every inequality budget | `corollary13_weighted_rho_two_exact_all_graphs`, `weighted_gain_lt_two` | `AllGraphs.lean` |
+| Weighted objectives (after Remark 14) | for `λ = (1, 0)`, the complete graph with equal demands ties at every budget `1 ≤ s ≤ n` (and zero weights with every `c_i ≥ ρ` tie for any costs) | `corollary13_weighted_rho_two_not_exact_cost_only`, `not_strictlyExactEq_of_zero_weights` | `AllGraphs.lean` |
 
 The weighted rows cover the note's paragraph on weighted objectives after Remark 14, which
 says `ρ = 2` stays exact when `f` is replaced by `λ₁ f₁ + λ₂ f₂` with `λ₁, λ₂ ∈ [0, 1]`. Here
@@ -137,6 +145,16 @@ pipes. Since `λ` is a reserved word in Lean, the factors are named `l₁` and `
 The proof bounds the weighted thresholds by the unweighted ones, using `0 ≤ λ₁ c_i ≤ c_i` and
 `λ₂ W_i ≤ W_i`. The hypothesis `λ₂ ≥ 0` keeps the weights nonnegative, which Theorems 4 and 8
 need.
+
+The `AllGraphs.lean` rows drop the condition `Δ ≤ n - 2` for every equality budget `s ≤ n - 1`.
+Bounding `ρ̄_=` by the largest cost cannot do this, because a vertex of largest demand adjacent
+to all others has `c_i = 2`. The proof instead repeats the descent of Theorem 4 with the exact
+change of eq. (8) for an added sensor. When a set has fewer than `s ≤ n - 1` sensors, two
+vertices `i ≠ j` lack one. If `c_i = 2` then `i` is adjacent to `j`, and adding a sensor at `i`
+also monitors the pipe `{i, j}`, whose betweenness is positive, so the step lowers `F_2`
+strictly. In the weighted case the same holds when `λ₂ > 0`, and when `λ₁ < 1` every weighted
+cost is below `2`. The last two rows show that both remaining exceptions, `s = n` and
+`λ = (1, 0)`, are needed.
 
 "Exact" for a penalty means the corresponding strict exactness structure. For the equality
 budget the Lean statements cover every `s ≤ n`, and for the inequality budget every `s` and
@@ -189,6 +207,10 @@ No statement of the note was found to be false. The differences are the followin
    `prop7a_no_uniform_below` proves it for every real `ρ < ρ̄_=`, including `ρ ≤ 0`.
 7. Theorem 5's proof only follows one repair sequence. `theorem5_boundary_eq` shows that every
    sequence of the allowed repairs is nonworsening.
+8. Corollary 13 assumed `Δ ≤ n - 2` for `ρ = 2`. That condition is sufficient but not
+   needed for any equality budget `s ≤ n - 1` or any inequality budget
+   (`corollary13_rho_two_exact_all_graphs`), and the note now states the corollary that way.
+   It is needed at `s = n` (`corollary13_rho_two_not_exact_n`).
 
 Some statements of the note are not formalized, because they are not claims about the
 optimization problems. These are the statements about code (`build_Q_matrix`, `coverage`,
