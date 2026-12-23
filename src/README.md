@@ -68,4 +68,5 @@ should never import from one further down the pipeline.
 ## Known issues
 
 Confirmed bugs are listed in `docs/code_review.md` and pinned by tests marked `xfail` in `tests/`. The split
-moved the code without changing behaviour, so every bug listed there is still present.
+moved the code without changing behaviour. Since then, SUSPECT-1 was resolved in #9 and BUG-01, BUG-02,
+BUG-03, BUG-06 and BUG-07 were fixed in #10; the other bugs listed there are still present.
