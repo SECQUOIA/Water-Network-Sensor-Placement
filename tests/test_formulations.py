@@ -10,12 +10,73 @@ confirmed bug listed in docs/code_review.md; delete the marker when the bug is f
 
 from __future__ import annotations
 
+import itertools
+import math
+
 import networkx as nx
 import numpy as np
 import pyomo.environ as pyo
 import pytest
 
 from src import formulations
+
+
+# =============================================================================
+# slack_coefficients
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    "s,expected",
+    [
+        (0, []),  # K = 0: no slack bits
+        (1, [1]),  # K = 1: beta_1 = 1 - 1 + 1
+        (2, [1, 1]),  # K = 2: beta_2 = 2 - 2 + 1
+        (3, [1, 2]),
+        (4, [1, 2, 1]),  # K = 3: beta_3 = 4 - 4 + 1
+        (5, [1, 2, 2]),
+        (7, [1, 2, 4]),
+        (8, [1, 2, 4, 1]),  # K = 4: beta_4 = 8 - 8 + 1
+        (87, [1, 2, 4, 8, 16, 32, 24]),  # Modena's budget: K = 7, beta_7 = 87 - 64 + 1
+    ],
+)
+def test__slack_coefficients__given_a_budget__returns_the_bounded_binary_encoding_of_the_penalty_note(
+    s: int, expected: list
+) -> None:
+    """Known oracle: K = floor(log2 s) + 1, beta_l = 2^(l-1) for l < K, beta_K = s - 2^(K-1) + 1, worked out by hand."""
+    # Act
+    coefficients = formulations.slack_coefficients(s)
+
+    # Assert
+    assert coefficients == expected
+
+
+def test__slack_coefficients__given_budgets_0_to_129__have_floor_log2_s_plus_one_bits_whose_sums_are_exactly_0_to_s() -> None:
+    """The property that Theorems 8, 9 and Corollary 10 of the penalty note need.
+
+    B(y) takes every value 0, ..., s and no other, with K = floor(log2 s) + 1 bits.
+    """
+    for s in range(130):
+        # Act
+        coefficients = formulations.slack_coefficients(s)
+
+        # Assert
+        assert len(coefficients) == (math.floor(math.log2(s)) + 1 if s > 0 else 0), f"s={s}"
+        all_slack = itertools.product((0, 1), repeat=len(coefficients))
+        sums = {sum(c * y for c, y in zip(coefficients, bits)) for bits in all_slack}
+        assert sums == set(range(s + 1)), f"s={s}"
+
+
+def test__slack_coefficients__given_a_negative_budget__raises_value_error() -> None:
+    # Act / Assert
+    with pytest.raises(ValueError):
+        formulations.slack_coefficients(-1)
+
+
+def test__slack_coefficients__given_a_fractional_budget__raises_type_error() -> None:
+    # Act / Assert
+    with pytest.raises(TypeError):
+        formulations.slack_coefficients(2.5)
 
 
 # =============================================================================
@@ -33,6 +94,22 @@ def test__build_Q_matrix__given_a_network__returns_a_symmetric_matrix_with_one_r
 
     # Assert
     assert Q.shape == (3, 3)
+    assert Q == pytest.approx(Q.T)
+
+
+@pytest.mark.parametrize("s,slack_bits", [(0, 0), (1, 1), (2, 2), (3, 2)])
+def test__build_Q_matrix__given_an_inequality_budget__adds_one_row_per_slack_bit(
+    path_graph_abc, s: int, slack_bits: int
+) -> None:
+    # Arrange
+    vertex_cost = {"a": 1.0, "b": 2.0, "c": 3.0}
+    edge_weight = {("a", "b"): 0.4, ("b", "c"): 0.6}
+
+    # Act
+    Q, _ = formulations.build_Q_matrix(path_graph_abc, vertex_cost, edge_weight, s=s, rho=5.0, budget="inequality")
+
+    # Assert
+    assert Q.shape == (3 + slack_bits, 3 + slack_bits)
     assert Q == pytest.approx(Q.T)
 
 
@@ -104,7 +181,16 @@ def test__create_pyomo_model__given_no_graph__returns_none() -> None:
     assert model is None
 
 
-@pytest.mark.parametrize("build", [lambda g, m: formulations.MIQP(g, m, 1), lambda g, m: formulations.QUBO(g, m, 1, 2.0)])
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda g, m: formulations.MIQP(g, m, 1, budget="equality"),
+        lambda g, m: formulations.MIQP(g, m, 1, budget="inequality"),
+        lambda g, m: formulations.QUBO(g, m, 1, 2.0),
+        lambda g, m: formulations.QUBO(g, m, 1, 2.0, budget="inequality"),
+    ],
+    ids=["MIQP_equality", "MIQP_inequality", "QUBO_equality", "QUBO_inequality"],
+)
 def test__MIQP_and_QUBO__given_a_base_model__leave_the_base_model_unchanged(path_graph_abc, build) -> None:
     """Both functions clone the base model, so the notebook can reuse it for every s (cell 12)."""
     # Arrange
@@ -117,12 +203,73 @@ def test__MIQP_and_QUBO__given_a_base_model__leave_the_base_model_unchanged(path
     # Assert
     assert hasattr(built, "obj")
     assert not hasattr(base, "obj")
+    assert not hasattr(base, "y")
 
 
-@pytest.mark.parametrize("build", [lambda m: formulations.MIQP(None, m, 1), lambda m: formulations.QUBO(None, m, 1, 2.0)])
+@pytest.mark.parametrize(
+    "build",
+    [lambda m: formulations.MIQP(None, m, 1, budget="equality"), lambda m: formulations.QUBO(None, m, 1, 2.0)],
+    ids=["MIQP", "QUBO"],
+)
 def test__MIQP_and_QUBO__given_no_base_model__return_none(build) -> None:
     # Act
     result = build(None)
 
     # Assert
     assert result is None
+
+
+def test__MIQP__given_no_budget__raises_type_error(path_graph_abc) -> None:
+    """MIQP used sum x <= s while the QUBO used = s (BUG-03), so it has no default: an old call fails loudly."""
+    # Arrange
+    base = formulations.create_pyomo_model(path_graph_abc, {n: 1.0 for n in "abc"}, {n: 1.0 for n in "abc"}, {}, "x")
+
+    # Act / Assert
+    with pytest.raises(TypeError, match="budget"):
+        formulations.MIQP(path_graph_abc, base, 1)
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda g, m: formulations.MIQP(g, m, 1, budget="<="),
+        lambda g, m: formulations.QUBO(g, m, 1, 2.0, budget="<="),
+        lambda g, m: formulations.build_Q_matrix(g, {n: 1.0 for n in "abc"}, {}, 1, 2.0, budget="<="),
+    ],
+    ids=["MIQP", "QUBO", "build_Q_matrix"],
+)
+def test__MIQP_QUBO_and_build_Q_matrix__given_an_unknown_budget__raise_value_error(path_graph_abc, build) -> None:
+    # Arrange
+    base = formulations.create_pyomo_model(path_graph_abc, {n: 1.0 for n in "abc"}, {n: 1.0 for n in "abc"}, {}, "x")
+
+    # Act / Assert
+    with pytest.raises(ValueError, match="budget"):
+        build(path_graph_abc, base)
+
+
+@pytest.mark.parametrize("s,slack_bits", [(0, 0), (1, 1), (5, 3)])
+def test__QUBO__given_an_inequality_budget__adds_one_binary_slack_variable_per_slack_coefficient(
+    path_graph_abc, s: int, slack_bits: int
+) -> None:
+    # Arrange
+    base = formulations.create_pyomo_model(path_graph_abc, {n: 1.0 for n in "abc"}, {n: 1.0 for n in "abc"}, {}, "x")
+
+    # Act
+    model = formulations.QUBO(path_graph_abc, base, s, 2.0, budget="inequality")
+
+    # Assert
+    assert len(model.y) == slack_bits
+    assert all(model.y[index].domain is pyo.Binary for index in model.y)
+    coefficients = [pyo.value(model.slack_coefficient[index]) for index in model.slack_bits]
+    assert coefficients == formulations.slack_coefficients(s)
+
+
+def test__QUBO__given_the_default_budget__adds_no_slack_variables(path_graph_abc) -> None:
+    # Arrange
+    base = formulations.create_pyomo_model(path_graph_abc, {n: 1.0 for n in "abc"}, {n: 1.0 for n in "abc"}, {}, "x")
+
+    # Act
+    model = formulations.QUBO(path_graph_abc, base, 2, 2.0)
+
+    # Assert
+    assert not hasattr(model, "y")

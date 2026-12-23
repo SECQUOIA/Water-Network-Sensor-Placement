@@ -2,45 +2,103 @@
 Pyomo MIQP / QUBO models solved by Gurobi.
 
 All formulations share the objective
-``sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)``; the QUBO adds the penalty
-``rho * (sum_i x_i - s)^2`` in place of the sensor-count constraint.
+``f(x) = sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)``. The sensor budget is either an equality,
+``sum_i x_i = s`` (the model documented in the README and the notebook), or an inequality,
+``sum_i x_i <= s``. The MIQP states the budget as a constraint. The QUBO moves it into a penalty:
+``rho * (sum_i x_i - s)^2`` for the equality, and ``rho * (sum_i x_i + B(y) - s)^2`` with binary slack
+bits ``y`` for the inequality, where ``B(y) = sum_l beta_l y_l`` uses the bounded binary encoding of
+``slack_coefficients``. These are the penalized problems F and G of
+docs/penalty_parameter/penalty_thresholds.tex, so its thresholds on rho apply to this code.
+
+``MIQP`` has no default budget: it used ``<= s`` while the QUBO used ``= s``, so every caller has to say
+which problem it solves. ``QUBO`` and ``build_Q_matrix`` default to the equality budget they always
+encoded.
 """
+
+import operator
 
 import dimod
 import numpy as np
 import pyomo.environ as pyo
 
+EQUALITY = "equality"
+INEQUALITY = "inequality"
+BUDGETS = (EQUALITY, INEQUALITY)
 
-def build_Q_matrix(G, VC, EB, s, rho):
+
+def _check_budget(budget):
+    """Raises ValueError unless budget is EQUALITY or INEQUALITY."""
+    if budget not in BUDGETS:
+        raise ValueError(f"budget must be {EQUALITY!r} or {INEQUALITY!r}, got {budget!r}")
+
+
+def slack_coefficients(s):
+    """Returns the coefficients beta_1, ..., beta_K of the slack bits that encode the budget sum x <= s.
+
+    This is the bounded binary encoding of docs/penalty_parameter/penalty_thresholds.tex (equation
+    (slack)): K = floor(log2 s) + 1, beta_l = 2^(l-1) for l < K, beta_K = s - 2^(K-1) + 1, and K = 0 (no
+    slack bits) for s = 0. The sums B(y) = sum_l beta_l y_l over y in {0, 1}^K are exactly 0, 1, ..., s,
+    which is what Theorems 8 and 9 and Corollary 10 of the note require.
+    Args:
+        s (int): The sensor budget, a nonnegative integer.
+    Returns:
+        list of int: [beta_1, ..., beta_K], empty for s = 0.
+    Raises:
+        TypeError: If s is not an integer.
+        ValueError: If s is negative.
+    Examples:
+        >>> slack_coefficients(5)
+        [1, 2, 2]
+        >>> slack_coefficients(0)
+        []
+    """
+    s = operator.index(s)
+    if s < 0:
+        raise ValueError(f"the sensor budget s must be nonnegative, got {s}")
+    if s == 0:
+        return []
+    K = s.bit_length()  # floor(log2 s) + 1 for s >= 1
+    return [2 ** (l - 1) for l in range(1, K)] + [s - 2 ** (K - 1) + 1]
+
+
+def build_Q_matrix(G, VC, EB, s, rho, *, budget=EQUALITY):
     """Builds the Q matrix for the Quadratic Unconstrained Binary Optimization (QUBO) problem based on the given graph and model.
     This function constructs the Q adjacency matrix used in QUBO formulations, incorporating vertex costs, edge weights (edge betweenness), and constraints.
+    The energy x^T Q x + cQ equals f(x) + rho (sum_i x_i - s)^2 for the equality budget, and
+    f(x) + rho (sum_i x_i + B(y) - s)^2 for the inequality budget, where z = (x, y) and B(y) is the slack
+    encoding of slack_coefficients(s).
     Args:
         G (nx.Graph): The NetworkX graph object representing the water distribution network (WDN).
         VC (dict): Vertex cost dictionary for node costs.
         EB (dict): Edge betweenness dictionary for edge weights.
         s (int): The number of sensors to be placed.
+        rho (float): The penalty parameter.
+        budget (str): "equality" (default, sum x = s, the only budget before issue #10) or "inequality"
+            (sum x <= s, with K = len(slack_coefficients(s)) slack bits).
     Returns:
         tuple: A tuple containing:
-            - Q (np.ndarray): The Q matrix for the QUBO problem.
+            - Q (np.ndarray): The Q matrix for the QUBO problem, of size n + K. Rows 0 to n - 1 are the
+              nodes in the order of G.nodes(); for the inequality budget, rows n to n + K - 1 are the slack
+              bits y_1, ..., y_K (K = 0 for the equality budget).
             - cQ (float): The constant term in the QUBO objective function.
     Raises:
-        ValueError: If the model is None.
+        ValueError: If budget is not "equality" or "inequality".
     Examples:
-        >>> Q, cQ = build_Q_matrix(G, VC, EB, 5)
-        >>> print(Q)
-        [[ 1.2 -0.5  0. ]
-         [-0.5  1.5 -0.3]
-         [ 0.  -0.3  1.1]]
-        >>> print(cQ)
-        2.5
+        >>> Q, cQ = build_Q_matrix(G, VC, EB, 5, 2.0)
+        >>> Q, cQ = build_Q_matrix(G, VC, EB, 5, 2.0, budget="inequality")  # 3 slack bits for s = 5
     """
+    _check_budget(budget)
     nodes = list(G.nodes())
-    vertex_cost = np.array([VC[node] for node in nodes])
+    vertex_cost = np.array([VC[node] for node in nodes], dtype=float)
     weight = EB
     num_nodes = len(nodes)
-    A = np.ones((1, num_nodes))
+    slack = slack_coefficients(s) if budget == INEQUALITY else []
+    num_variables = num_nodes + len(slack)
+    # Coefficients of the budget row a^T z = sum_i x_i + B(y): one per node, then beta_l per slack bit.
+    A = np.concatenate([np.ones(num_nodes), np.array(slack, dtype=float)]).reshape(1, num_variables)
     b = np.array([s])
-    Q = np.diag(vertex_cost)
+    Q = np.zeros((num_variables, num_variables))
+    Q[:num_nodes, :num_nodes] = np.diag(vertex_cost)
     total_weight = 0
     for (i, j), w in weight.items():
         if nodes.index(i) != nodes.index(j):
@@ -49,6 +107,7 @@ def build_Q_matrix(G, VC, EB, s, rho):
         Q[nodes.index(i), nodes.index(i)] -= w
         Q[nodes.index(j), nodes.index(j)] -= w
         total_weight += w
+    # rho (a^T z - s)^2 = rho z^T a a^T z - 2 rho s a^T z + rho s^2, with z_k^2 = z_k on the diagonal.
     Q += rho*np.matmul(A.T,A)
     Q -= rho*2*np.diag(np.matmul(b.T,A))
     cQ = rho * np.matmul(b.T, b) + total_weight
@@ -110,24 +169,29 @@ def create_pyomo_model(G, water_consumption, VC, EB, city):
     return model
 
 
-def MIQP(G, model_in, s):
+def MIQP(G, model_in, s, *, budget):
     """Generates a Mixed Integer Programming (MIP) model for the given sensor placement problem.
     This function defines the objective function and constraints for the MIP model, aiming to optimize
     sensor placement in the city's Water Distribution Network (WDN). The objective function minimizes
-    the total cost based on vertex costs and edge betweenness, while the constraint ensures that exactly
-    `s` sensors are placed.
+    the total cost based on vertex costs and edge betweenness, while the constraint places exactly `s`
+    sensors (equality budget) or at most `s` sensors (inequality budget).
     Args:
         G (nx.Graph): A NetworkX graph object representing the water distribution network (WDN) for the city.
         model_in (pyo.ConcreteModel): A Pyomo ConcreteModel instance with sets and parameters defined.
         s (int): The number of sensors to be placed in the network.
+        budget (str): "equality" (sum x = s) or "inequality" (sum x <= s). Required, with no default:
+            before issue #10 this function always used "<= s" while the QUBO used "= s", so a call without
+            a budget raises TypeError instead of silently picking one.
     Returns:
-        pyo.ConcreteModel: The updated Pyomo model with the objective function and constraints added.
+        pyo.ConcreteModel: The updated Pyomo model with the objective function and constraints added, or
+        None if model_in is None.
     Raises:
-        ValueError: If the model is None.
+        ValueError: If budget is not "equality" or "inequality".
     Examples:
-        >>> model = MIQP(G, model, 5)
+        >>> model = MIQP(G, model, 5, budget="equality")
         >>> print(model.obj)
     """
+    _check_budget(budget)
     if model_in is None:
         return None
     model = model_in.clone()
@@ -136,36 +200,53 @@ def MIQP(G, model_in, s):
                 sum(model.w[(i, j)] * (1 - model.x[i] - model.x[j] + model.x[i] * model.x[j]) for (i, j) in model.edges)
     model.obj = pyo.Objective(rule=objective_rule_MIQP, sense=pyo.minimize)
     def sensor_constraint_rule_MIQP(model):
-        return sum(model.x[i] for i in model.nodes) <= s
+        sensors = sum(model.x[i] for i in model.nodes)
+        return sensors == s if budget == EQUALITY else sensors <= s
     model.sensor_constraint_MIQP = pyo.Constraint(rule=sensor_constraint_rule_MIQP)
     return model
 
 
-def QUBO(G, model_in, s, rho):
+def QUBO(G, model_in, s, rho, *, budget=EQUALITY):
     """Generates a Quadratic Unconstrained Binary Optimization (QUBO) model for the given problem.
     This function defines the objective function for the QUBO model, which aims to optimize sensor placement
     in the city's Water Distribution Network (WDN). The objective function includes terms for vertex costs,
-    edge interactions, and a penalty for deviating from the specified number of sensors.
+    edge interactions, and a penalty for violating the sensor budget: rho (sum x - s)^2 for the equality
+    budget, and rho (sum x + B(y) - s)^2 for the inequality budget, where the binary slack variables
+    model.y[l] (l = 0, ..., K - 1) have coefficients model.slack_coefficient[l] = slack_coefficients(s)[l].
+    It encodes the same energy as build_Q_matrix with the same budget.
     Args:
         G (nx.Graph): A NetworkX graph object representing the water distribution network (WDN) for the city.
         model_in (pyo.ConcreteModel): A Pyomo ConcreteModel instance with sets and parameters defined.
         s (int): The number of sensors to be placed in the network.
-        rho (float): Penalty parameter for the constraint that exactly `s` sensors must be placed.
+        rho (float): Penalty parameter for the sensor budget.
+        budget (str): "equality" (default, sum x = s, the only budget before issue #10) or "inequality"
+            (sum x <= s, with slack bits).
     Returns:
-        pyo.ConcreteModel: The updated Pyomo model with the QUBO objective function added.
+        pyo.ConcreteModel: The updated Pyomo model with the QUBO objective function added, or None if
+        model_in is None.
     Raises:
-        ValueError: If the model is None.
+        ValueError: If budget is not "equality" or "inequality".
     Examples:
         >>> model = QUBO(G, model, 5, 0.1)
+        >>> model = QUBO(G, model, 5, 0.1, budget="inequality")
         >>> print(model.obj)
     """
+    _check_budget(budget)
     if model_in is None:
         return None
     model = model_in.clone()
+    if budget == INEQUALITY:
+        slack = slack_coefficients(s)
+        model.slack_bits = pyo.Set(initialize=list(range(len(slack))))
+        model.slack_coefficient = pyo.Param(model.slack_bits, initialize=dict(enumerate(slack)))
+        model.y = pyo.Var(model.slack_bits, within=pyo.Binary)
     def objective_rule_QUBO(model):
         term1 = sum(model.c[i] * model.x[i] for i in model.nodes)
         term2 = sum(model.w[(i, j)] * (1 - model.x[i]) * (1 - model.x[j]) for (i, j) in model.edges)
-        term3 = rho * (sum(model.x[i] for i in model.nodes) - s) ** 2
+        budget_row = sum(model.x[i] for i in model.nodes)
+        if budget == INEQUALITY:
+            budget_row = budget_row + sum(model.slack_coefficient[l] * model.y[l] for l in model.slack_bits)
+        term3 = rho * (budget_row - s) ** 2
         return term1 + term2 + term3
     model.obj = pyo.Objective(rule=objective_rule_QUBO, sense=pyo.minimize)
     return model

@@ -5,6 +5,17 @@ time to solution (TTS), the feasibility boundary and the approximation gap.
 import numpy as np
 import pandas as pd
 
+# Where each solver's run time is in the timing record saved with a run (the "timing" field of its JSON
+# log, written by notebook cells 27, 29, 36 and 40), and how many seconds one unit of it is. Simulated
+# annealing and tabu search are timed with time.time() around the sample call, in seconds. D-Wave reports
+# the Leap hybrid run_time and the quantum annealer's QPU access time in microseconds.
+RUN_TIME_FIELDS = {
+    "SimulatedAnnealing": ("total_time_seconds", 1.0),
+    "TabuSearch": ("total_time_seconds", 1.0),
+    "LeapHybrid": ("run_time_microseconds", 1e-6),
+    "QuantumAnnealing": ("qpu_access_time_microseconds", 1e-6),
+}
+
 
 def samples_to_df(samples):
     """
@@ -24,7 +35,7 @@ def samples_to_df(samples):
     
     Example
     -------
-    >>> data = load_samples_from_json('logs/Fossolo_SimulatedAnnealing.json')
+    >>> data = load_samples_from_json('logs/Fossolo/Fossolo_SimulatedAnnealing.json')
     >>> df = samples_to_df(data['samples'])
     >>> print(df.head())
     """
@@ -134,39 +145,63 @@ def bin_energy_levels(df, bin_size=0.1, round_decimals=2):
     return binned_df
 
 
-def calculate_tts(sample_set, s, energy_threshold, exec_time):
+def _sensor_count(sample, num_nodes=None):
+    """Returns the number of sensors one sample places: the sum of its sensor variables.
+
+    sample is dict-like (a dict or a dimod sample, keyed by variable label) or a sequence (a NumPy array,
+    list or tuple, in variable order). With num_nodes, only the variables 0 to num_nodes - 1 count, which
+    leaves out the slack bits that build_Q_matrix(..., budget="inequality") places after the nodes; the
+    labels of a dict-like sample must then be integers or integer strings, as in dimod and JSON samples.
+    """
+    if hasattr(sample, "items"):
+        if num_nodes is None:
+            return sum(sample.values())
+        return sum(value for label, value in sample.items() if int(label) < num_nodes)
+    values = np.asarray(sample).ravel()
+    return values.sum() if num_nodes is None else values[:num_nodes].sum()
+
+
+def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):
     """
     Calculate the time to solution (optimality or feasibility) for the simulated annealing solver.
     Parameters
     ----------
     sample_set : dimod.SampleSet or iterable
-        The samples returned by the simulated or quantum annealing solver.
+        The samples returned by the simulated or quantum annealing solver, or an iterable of
+        (sample, energy, num_occurrences) where each sample is dict-like (a dict or dimod sample) or a
+        NumPy array, list or tuple of 0/1 values in variable order.
     s : int
         The expected total size for feasible solutions.
     energy_threshold : float
         The energy threshold for the optimal or feasible solution.
     exec_time : float
-        The execution time of the simulated or quantum annealing solver.
+        The execution time of the simulated or quantum annealing solver. The TTS values are in the same
+        unit; calculate_tts_seconds converts each solver's timing record to seconds first.
+    budget : str, optional
+        "equality" (default) counts a read as feasible when it places exactly s sensors, "inequality"
+        when it places at most s.
+    num_nodes : int, optional
+        Count only the first num_nodes variables as sensors, leaving out the slack bits of the inequality
+        QUBO. Default None counts every variable.
     Returns
     -------
     tuple
         (TTS_opt, TTS_fea, p_opt, p_fea)
     """
+    if budget not in ("equality", "inequality"):
+        raise ValueError(f"budget must be 'equality' or 'inequality', got {budget!r}")
     if hasattr(sample_set, 'data'):
         samples_data = list(sample_set.data(['sample', 'energy', 'num_occurrences']))
     else:
         samples_data = list(sample_set)
     tts = exec_time
-    total_size = s
     p_opt = 0
     p_fea = 0
     n = 0
     for sample, energy, num_ocu in samples_data:
-        if isinstance(sample, dict):
-            total_size = sum(sample.values())
-        elif hasattr(sample, 'values'):
-            total_size = sum(sample.values())
-        if total_size == s:
+        sensors = _sensor_count(sample, num_nodes)
+        feasible = (sensors == s) if budget == "equality" else (sensors <= s)
+        if feasible:
             p_fea += num_ocu
         if energy <= energy_threshold:
             p_opt += num_ocu
@@ -190,6 +225,62 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time):
     print(f'Time to solution for optimal solution : {TTS_opt}')
     print(f'Time to solution for feasible solution : {TTS_fea}')
     return TTS_opt, TTS_fea, p_opt, p_fea
+
+
+def run_time_seconds(solver_name, timing):
+    """
+    Return the run time, in seconds, that the time to solution of one solver run is based on.
+
+    This is the only place where solver time units are converted (see RUN_TIME_FIELDS): wall-clock
+    seconds for simulated annealing and tabu search, the run_time of the Leap hybrid solver and the QPU
+    access time of quantum annealing, both reported by D-Wave in microseconds.
+
+    Parameters
+    ----------
+    solver_name : str
+        'SimulatedAnnealing', 'TabuSearch', 'LeapHybrid' or 'QuantumAnnealing', as in the log file names.
+    timing : dict
+        The timing record saved with the run, e.g. {'total_time_seconds': 1.76} or
+        {'run_time_microseconds': 2995764, 'run_time_seconds': 2.995764}.
+
+    Returns
+    -------
+    float
+        The run time in seconds.
+
+    Raises
+    ------
+    ValueError
+        If solver_name is not one of the four solvers above.
+    KeyError
+        If the timing record does not hold the field this solver's time is read from.
+    """
+    if solver_name not in RUN_TIME_FIELDS:
+        raise ValueError(f"unknown solver {solver_name!r}; expected one of {sorted(RUN_TIME_FIELDS)}")
+    field, seconds_per_unit = RUN_TIME_FIELDS[solver_name]
+    if field not in timing:
+        raise KeyError(f"the timing record of {solver_name} has no {field!r} field (it has {sorted(timing)})")
+    return float(timing[field]) * seconds_per_unit
+
+
+def calculate_tts_seconds(sample_set, s, energy_threshold, solver_name, timing, budget="equality", num_nodes=None):
+    """
+    Calculate the time to solution in seconds from a solver's samples and the timing record of its run.
+
+    This is calculate_tts with exec_time = run_time_seconds(solver_name, timing), so the TTS of every
+    solver is in seconds whatever unit the solver reports its time in.
+
+    Returns
+    -------
+    tuple
+        (TTS_opt, TTS_fea, p_opt, p_fea), with both times in seconds.
+
+    Example
+    -------
+    >>> calculate_tts_seconds(sampleset_Leap, s, threshold, 'LeapHybrid', leap_results['timing'])
+    """
+    exec_time = run_time_seconds(solver_name, timing)
+    return calculate_tts(sample_set, s, energy_threshold, exec_time, budget=budget, num_nodes=num_nodes)
 
 
 def calculate_feasibility_boundary(rho, s, df_list=None, method='theoretical'):
