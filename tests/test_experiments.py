@@ -39,6 +39,13 @@ def costly_sensor_pipe():
     return graph, base
 
 
+@pytest.fixture
+def costly_sensor_vertex_costs():
+    """The same pipe as (graph, vertex costs, edge weights), the inputs of build_Q_matrix."""
+    graph = nx.Graph([("a", "b"), ("b", "c")])
+    return graph, {"a": 5.0, "b": 5.0, "c": 5.0}, {("a", "b"): 0.1, ("b", "c"): 0.1}
+
+
 # =============================================================================
 # coverage
 # =============================================================================
@@ -73,15 +80,64 @@ def test__coverage__given_an_equality_budget__returns_the_cost_of_exactly_s_sens
 # =============================================================================
 
 
-@pytest.mark.xfail(
-    reason="BUG-01: iterate_over_rho reads G, VC, EB and objective_value_list_MIP_min as globals that only "
-    "exist in the notebook, so it raises NameError",
-    raises=NameError,
-)
-def test__iterate_over_rho__given_rho_values__returns_one_gap_per_rho_for_each_sampler() -> None:
+@pytest.fixture
+def unit_cost_pipe():
+    """The pipe a - b - c with unit costs and weights: one sensor in the middle is optimal, at cost 1."""
+    graph = nx.Graph([("a", "b"), ("b", "c")])
+    return graph, {"a": 1.0, "b": 1.0, "c": 1.0}, {("a", "b"): 1.0, ("b", "c"): 1.0}
+
+
+def test__iterate_over_rho__given_rho_values__returns_one_gap_per_rho_for_each_sampler(unit_cost_pipe) -> None:
+    """Regression test for BUG-01 (#10): the network and the reference optimum used to be notebook globals.
+
+    Both rho values exceed the equality threshold max_i max(c_i, W_i - c_i) = 1, so both samplers find the
+    optimum 1.0 and the gap 1 - 1.0 / 1.0 is zero.
+    """
+    # Arrange
+    graph, vertex_cost, edge_weight = unit_cost_pipe
+
     # Act
-    simulated_annealing_gaps, tabu_gaps = experiments.iterate_over_rho(1, [1.0, 2.0])
+    simulated_annealing_gaps, tabu_gaps = experiments.iterate_over_rho(
+        graph, vertex_cost, edge_weight, 1, [2.0, 3.0], 1.0, num_reads=10, seed=7
+    )
 
     # Assert
-    assert len(simulated_annealing_gaps) == 2
-    assert len(tabu_gaps) == 2
+    assert simulated_annealing_gaps == pytest.approx([0.0, 0.0])
+    assert tabu_gaps == pytest.approx([0.0, 0.0])
+
+
+def test__iterate_over_rho__given_a_reference_below_the_qubo_optimum__returns_one_minus_their_ratio_for_each_rho(
+    costly_sensor_vertex_costs,
+) -> None:
+    """Known oracle for the equality QUBO at s = 2 and the reference 0.2.
+
+    rho = 1 is below the threshold max_i max(c_i, W_i - c_i) = 5, and the empty placement wins with
+    0.2 + 1 * (0 - 2)^2 = 4.2, a gap of 1 - 0.2 / 4.2. rho = 6 enforces the budget: 10.0, a gap of 0.98.
+    """
+    # Arrange
+    graph, vertex_cost, edge_weight = costly_sensor_vertex_costs
+    expected = [1 - 0.2 / 4.2, 1 - 0.2 / 10.0]
+
+    # Act
+    simulated_annealing_gaps, tabu_gaps = experiments.iterate_over_rho(
+        graph, vertex_cost, edge_weight, 2, [1.0, 6.0], 0.2, num_reads=10, seed=7
+    )
+
+    # Assert
+    assert simulated_annealing_gaps == pytest.approx(expected)
+    assert tabu_gaps == pytest.approx(expected)
+
+
+def test__iterate_over_rho__given_an_inequality_budget__samples_the_inequality_qubo(costly_sensor_vertex_costs) -> None:
+    """Known oracle: with at most 2 costly sensors the optimum places none (0.2), and both samplers reach it."""
+    # Arrange
+    graph, vertex_cost, edge_weight = costly_sensor_vertex_costs
+
+    # Act
+    simulated_annealing_gaps, tabu_gaps = experiments.iterate_over_rho(
+        graph, vertex_cost, edge_weight, 2, [1.0], 0.2, budget="inequality", num_reads=10, seed=7
+    )
+
+    # Assert
+    assert simulated_annealing_gaps == pytest.approx([0.0])
+    assert tabu_gaps == pytest.approx([0.0])

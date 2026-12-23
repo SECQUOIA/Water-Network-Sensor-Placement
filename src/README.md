@@ -34,7 +34,8 @@ The notebook should only orchestrate and display: helper functions belong here, 
 
 - `experiments.py`
   - `coverage`: solves the MIQP for every sensor count `s` (the coverage curve, `budget="inequality"` by default).
-  - `iterate_over_rho`: runs simulated annealing and tabu search over penalty values `rho`.
+  - `iterate_over_rho`: runs simulated annealing and tabu search over penalty values `rho`, and returns
+    their gap to a reference optimum. It takes the network, the costs and the optimum as arguments.
   - `sensor_placement_results`: reads the sensor placements back from solved Pyomo models.
 
 - `analysis.py`
