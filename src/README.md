@@ -47,6 +47,8 @@ The notebook should only orchestrate and display: helper functions belong here, 
 
 - `results_io.py`
   - `create_log_context`: sends `print` output to a log file.
+  - `results_file_name`, `results_json_path`: the one name of a solver run's files, `<city>_<solver>.json`
+    in `<log_dir>` (`logs/<city>/` in the notebook). Saving, loading and `migrate_logs.py` all use it.
   - `extract_sample_data`, `save_results_json`, `load_samples_from_json`: write and read
     `<log_dir>/<city>_<solver>.json`, including the samples and the QUBO parameters of a run.
 

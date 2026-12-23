@@ -35,7 +35,7 @@ def samples_to_df(samples):
     
     Example
     -------
-    >>> data = load_samples_from_json('logs/Fossolo_SimulatedAnnealing.json')
+    >>> data = load_samples_from_json('logs/Fossolo/Fossolo_SimulatedAnnealing.json')
     >>> df = samples_to_df(data['samples'])
     >>> print(df.head())
     """

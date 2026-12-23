@@ -13,7 +13,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from .analysis import bin_energy_levels, calculate_feasibility_boundary, samples_to_df, sum_infeas_soln
-from .results_io import load_samples_from_json
+from .results_io import load_samples_from_json, results_file_name, results_json_path
 
 
 def save_current_figure(fig_path, dpi=300, bbox_inches='tight', close_fig=False):
@@ -483,7 +483,7 @@ def load_and_plot_feasibility_from_json(log_dir, city, solver_names=None, thresh
     Parameters
     ----------
     log_dir : str
-        Directory containing the JSON log files.
+        Directory containing the JSON log files, named <city>_<solver>.json (see results_json_path).
     city : str
         City name used in the JSON filenames (e.g., 'Fossolo').
     solver_names : list of str, optional
@@ -512,7 +512,7 @@ def load_and_plot_feasibility_from_json(log_dir, city, solver_names=None, thresh
     
     Example
     -------
-    >>> result = load_and_plot_feasibility_from_json('logs', 'Fossolo')
+    >>> result = load_and_plot_feasibility_from_json('logs/Fossolo', 'Fossolo')
     >>> print(f"Feasibility boundary: {result['feasibility_boundary']:.4f}")
     """
     if solver_names is None:
@@ -528,7 +528,7 @@ def load_and_plot_feasibility_from_json(log_dir, city, solver_names=None, thresh
     display_names = []
     
     for solver_name in solver_names:
-        json_path = os.path.join(log_dir, f"{city}_{solver_name}.json")
+        json_path = results_json_path(log_dir, city, solver_name)
         
         if not os.path.exists(json_path):
             print(f"⚠️  Warning: {json_path} not found, skipping {solver_name}")
@@ -608,7 +608,7 @@ def load_and_plot_feasibility_from_json(log_dir, city, solver_names=None, thresh
     
     # Save figure
     if save_path is None:
-        save_path = os.path.join(log_dir, f"{city}_FeasibilityBoundary_FromJSON.png")
+        save_path = os.path.join(log_dir, results_file_name(city, "FeasibilityBoundary_FromJSON", ".png"))
     
     save_current_figure(save_path)
     print(f"✓ Feasibility boundary plot saved to: {save_path}")

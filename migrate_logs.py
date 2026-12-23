@@ -2,10 +2,14 @@ import os
 import shutil
 from pathlib import Path
 
+from src.results_io import results_file_name
+
+
 def migrate_logs_to_city_folders(logs_dir='logs'):
     """
     Migrate existing log files to city-specific subdirectories.
-    Files are named as {city}_{solver}.{extension}
+    Files are named as {city}_{solver}.{extension}, and keep that name (src.results_io.results_file_name)
+    in logs/{city}/, where save_results_json writes and load_and_plot_feasibility_from_json reads.
     """
     logs_path = Path(logs_dir)
     
@@ -37,8 +41,9 @@ def migrate_logs_to_city_folders(logs_dir='logs'):
         # Move files for this city
         city_files = [f for f in files if f.name.startswith(f"{city}_")]
         for file in city_files:
-            # Remove city prefix from filename
-            new_name = file.name.replace(f"{city}_", "")
+            # Keep the <city>_<solver> name that saving and loading use
+            solver_name, extension = os.path.splitext(file.name[len(f"{city}_"):])
+            new_name = results_file_name(city, solver_name, extension)
             dest_path = city_dir / new_name
             
             # Move file
