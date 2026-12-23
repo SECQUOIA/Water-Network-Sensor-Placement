@@ -67,8 +67,8 @@ def test_sensor_placement_costs_on_a_path_graph() -> None:
 
     costs, pipe_weights = sensor_placement_costs(graph, demand)
 
-    # Demand / max demand plus degree centrality / (n - 1).
-    assert costs == pytest.approx({"a": 0.5, "b": 1.0, "c": 1.25})
+    # Demand / max demand (0.25, 0.5, 1) plus degree / (n - 1) (1/2, 2/2, 1/2).
+    assert costs == pytest.approx({"a": 0.75, "b": 1.5, "c": 1.5})
     # Each pipe lies on 2 of the 3 shortest paths.
     assert pipe_weights == pytest.approx({("a", "b"): 2 / 3, ("b", "c"): 2 / 3})
 
@@ -79,7 +79,7 @@ def test_sensor_placement_costs_with_no_demand_keep_only_the_degree_term() -> No
 
     costs, _ = sensor_placement_costs(graph, demand)
 
-    assert costs == pytest.approx({"a": 0.25, "b": 0.5, "c": 0.25})
+    assert costs == pytest.approx({"a": 0.5, "b": 1.0, "c": 0.5})
 
 
 def test_sensor_placement_costs_reject_missing_demand() -> None:
