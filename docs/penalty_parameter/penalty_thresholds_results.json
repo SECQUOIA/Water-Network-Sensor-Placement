@@ -8,6 +8,9 @@
     "max_rho_star_over_rho_bar_eq": 1.0000000000000004
   },
   "lemma3_worst_ratio_random": 1.0,
+  "corollary13_all_graphs": {
+    "budgets_checked": 3708
+  },
   "networks": [
     {
       "network": "Test",
