@@ -488,6 +488,17 @@ loop adds $2$ to a degree, so the bound on $c_i$ needs a simple graph; the
 verifier checks that no network has a loop.
 \end{remark}
 
+\paragraph{Weighted objectives.}
+Write $f_1(\x):=\sum_ic_ix_i$ and
+$f_2(\x):=\sum_{\{i,j\}\in E}w_{ij}(1-x_i)(1-x_j)$, so $f=f_1+f_2$. For
+$\lambda_1,\lambda_2\in[0,1]$ the weighted objective $\lambda_1f_1+\lambda_2f_2$ is
+the objective $f$ with costs $\lambda_1c_i$ and weights $\lambda_2w_{ij}$, whose
+thresholds are built from $\lambda_1c_i\in[0,c_i]$ and $\lambda_2W_i\le W_i$. Each
+weighted threshold is therefore at most the corresponding bound of
+Corollary~\ref{cor:wdn}, so every $\rho>2$ is exact for every weighting, and $\rho=2$
+is strictly exact for every weighting and every budget when $\Delta\le n-2$. One
+penalty serves every weighted sum of the two objectives.
+
 Table~\ref{tab:networks} evaluates the thresholds on every network in
 \texttt{Data/WDN\_Data}. In every network $\rbeq=\max_ic_i$, between $1.002$
 and $1.130$ regardless of size, while $\rho_{\rm nb}$ is $5$ to $112$ times

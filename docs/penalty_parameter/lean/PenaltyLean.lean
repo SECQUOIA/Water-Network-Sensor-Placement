@@ -8,3 +8,4 @@ import PenaltyLean.Betweenness
 import PenaltyLean.WDN
 import PenaltyLean.Sharpness
 import PenaltyLean.Remarks
+import PenaltyLean.Weighted

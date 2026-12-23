@@ -79,3 +79,7 @@ open Penalty
 #print axioms remark1_spin_units
 #print axioms remark14_old_degree_term_le
 #print axioms remark14_old_rho_two_exact
+-- Corollary 13, weighted sum (stated in the paper, not in the note)
+#print axioms f_weighted
+#print axioms corollary13_weighted_rho_two_exact
+#print axioms corollary13_weighted_exact_of_gt_two

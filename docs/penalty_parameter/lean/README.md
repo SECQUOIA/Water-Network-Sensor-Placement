@@ -45,6 +45,7 @@ library depends on an axiom other than these three. That covers `sorry`, `admit`
 | `PenaltyLean/WDN.lean` | Repository costs, notebook rule, Corollary 13 |
 | `PenaltyLean/Sharpness.lean` | Propositions 7 and 11, the pipe and isolated-vertex instances |
 | `PenaltyLean/Remarks.lean` | Eq. (3), Remark 1, Remark 14 |
+| `PenaltyLean/Weighted.lean` | Corollary 13 for the weighted objective `λ₁ f₁ + λ₂ f₂` (the note's paragraph after Remark 14) |
 | `PenaltyLean/Axioms.lean` | `#print axioms` for every main theorem |
 
 ## How the note's objects are encoded
@@ -125,6 +126,17 @@ note (`sigma_eq_zero_of_not_reachable`). Shortest walks are paths by Mathlib's
 | Corollary 13 | `ρ = 2` is strictly exact if `Δ ≤ n - 2`, both budgets, every `s` | `corollary13_rho_two_exact`, `corollary13_rho_two_exact_as_stated` | `WDN.lean` |
 | Corollary 13 | `ρ_nb ≥ 2`, `ρ_nb > max_i c_i`, `ρ_nb ≥ 1 + ∑ q_i / max_j q_j`, `ρ_nb` exact | `corollary13_notebook` | `WDN.lean` |
 | Remark 14 | with the old costs `deg(i)/(n-1)^2` the degree term is at most `1/(n-1)` and `ρ = 2` is exact for every `n ≥ 3` | `remark14_old_degree_term_le`, `remark14_old_rho_two_exact` | `Remarks.lean` |
+| Weighted objectives (after Remark 14) | the objective with costs `λ₁ c` and weights `λ₂ w` is `λ₁ f₁ + λ₂ f₂` | `f_weighted`, `f_eq_f1_add_f2` | `Weighted.lean` |
+| Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]` and `Δ ≤ n - 2`, `ρ = 2` is strictly exact for `λ₁ f₁ + λ₂ f₂`, both budgets, every `s` | `corollary13_weighted_rho_two_exact` | `Weighted.lean` |
+| Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]`, every `ρ > 2` is exact for `λ₁ f₁ + λ₂ f₂`, both budgets, every `s`, no condition on `Δ` | `corollary13_weighted_exact_of_gt_two` | `Weighted.lean` |
+
+The weighted rows cover the note's paragraph on weighted objectives after Remark 14, which
+says `ρ = 2` stays exact when `f` is replaced by `λ₁ f₁ + λ₂ f₂` with `λ₁, λ₂ ∈ [0, 1]`. Here
+`f₁(S) = ∑_{i ∈ S} c_i` is the sensor-cost part and `f₂(S)` the weight of the unmonitored
+pipes. Since `λ` is a reserved word in Lean, the factors are named `l₁` and `l₂` in the code.
+The proof bounds the weighted thresholds by the unweighted ones, using `0 ≤ λ₁ c_i ≤ c_i` and
+`λ₂ W_i ≤ W_i`. The hypothesis `λ₂ ≥ 0` keeps the weights nonnegative, which Theorems 4 and 8
+need.
 
 "Exact" for a penalty means the corresponding strict exactness structure. For the equality
 budget the Lean statements cover every `s ≤ n`, and for the inequality budget every `s` and
@@ -187,7 +199,7 @@ extended to `ρ < 0` along the lines of the Lean proof.
 
 ## Axioms
 
-`lake build PenaltyLean.Axioms` prints, for each of the 55 theorems listed in
+`lake build PenaltyLean.Axioms` prints, for each of the 58 theorems listed in
 `PenaltyLean/Axioms.lean`, a line of the form
 
 ```
