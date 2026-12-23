@@ -102,20 +102,36 @@ def test__centrality__given_a_three_node_pipe__weights_each_pipe_by_its_edge_bet
     assert edge_weight == pytest.approx({("a", "b"): 2 / 3, ("b", "c"): 2 / 3})
 
 
-def test__centrality__given_a_three_node_pipe__scores_nodes_by_normalized_demand_plus_scaled_degree(
+def test__centrality__given_a_three_node_pipe__scores_nodes_by_normalized_demand_plus_degree_centrality(
     path_graph_abc,
 ) -> None:
-    """Characterization test of the vertex cost c_i = f_i + g_i.
+    """Known oracle for the vertex cost c_i = f_i + g_i (regression test for SUSPECT-1, issue #9).
 
-    f_i is the demand divided by the largest demand. g_i is networkx's degree centrality (already divided
-    by n - 1) divided by n - 1 a second time; see SUSPECT-1 in docs/code_review.md. For the pipe a - b - c
-    (n = 3), degree centrality is 0.5, 1.0, 0.5, so g = 0.25, 0.5, 0.25.
+    f_i is the demand divided by the largest demand, and g_i = deg(i) / (n - 1), divided by n - 1 once.
+    For the pipe a - b - c (n = 3) the degrees are 1, 2, 1, so g = 0.5, 1.0, 0.5. Dividing a second time
+    would give 0.25, 0.5, 0.25.
     """
     # Act
     vertex_cost, _ = network.centrality(path_graph_abc, {"a": 10.0, "b": 40.0, "c": 20.0})
 
     # Assert
-    assert vertex_cost == pytest.approx({"a": 0.25 + 0.25, "b": 1.0 + 0.5, "c": 0.5 + 0.25})
+    assert vertex_cost == pytest.approx({"a": 0.25 + 0.5, "b": 1.0 + 1.0, "c": 0.5 + 0.5})
+
+
+def test__centrality__given_a_star__adds_the_degree_share_of_each_node() -> None:
+    """Known oracle on a star with a hub and four leaves (n = 5) and equal demands.
+
+    Every demand term is 1. The hub touches all 4 other nodes, so its degree term is 4 / 4 = 1, and each
+    leaf touches 1 of 4, so its degree term is 1 / 4.
+    """
+    # Arrange
+    star = nx.star_graph(4)  # node 0 is the hub
+
+    # Act
+    vertex_cost, _ = network.centrality(star, {node: 5.0 for node in star})
+
+    # Assert
+    assert vertex_cost == pytest.approx({0: 2.0, 1: 1.25, 2: 1.25, 3: 1.25, 4: 1.25})
 
 
 def test__centrality__given_a_network__keys_the_edge_weights_like_the_graph_edges(path_graph_abc) -> None:

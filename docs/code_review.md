@@ -19,17 +19,17 @@ classical and quantum solvers on that problem.
   annealing (Advantage 6.4) and the Leap hybrid solver.
 - **Metrics.** Energy distributions, the feasibility boundary (which samples satisfy `Σx = s`), the
   approximation gap to Gurobi, and time-to-solution (TTS) at 99% confidence, as a function of network size
-  (24 to 856 nodes).
+  (24 to 859 nodes).
 
 ## 2. Current state of deliverables
 
 | Network | Nodes | SA | Tabu | QA (feasible reads) | Leap | Feasibility plot | Notes |
 |---|---:|:-:|:-:|:-:|:-:|:-:|---|
 | Apulia | 24 | ✓ | ✓ | ✓ (3.8%) | ✓ | ✓ | 4 stale duplicate JSONs in the old format, without samples |
-| Fossolo | 37 | ✓ | ✓ | ✓ (32.5%) | ✓ | ✓* | *Plot predates the migration. The files can no longer be loaded (BUG-02) |
-| ZJ | 114 | ✓ | ✓ | ✓ (**0.0%**) | ✓ | ✓ | QA best energy is 10,444, against 4.87 for Tabu |
+| Fossolo | 37 | ✓ | ✓ | ✓ (32.5%) | ✓ | ✓* | *Plot predates the migration. The files can no longer be loaded (BUG-02). Run with Apulia's demands (see below) |
+| ZJ | 114 | ✓ | ✓ | ✓ (**0.0%**) | ✓ | ✓ | QA best energy is 10,444, against 4.87 for Tabu. Run with the old edge list (see below) |
 | Modena | 272 | ✓ | ✓ | ✗ | ✗ | ✗ | QA embedding was interrupted. `s = 87` is hard-coded (cell 23) |
-| Kentucky | ~856 | ✗ | ✗ | ✗ | ✗ | ✗ | Data and loader entry exist, but nothing has been run |
+| Kentucky | 859 | ✗ | ✗ | ✗ | ✗ | ✗ | Data and loader entry exist, but nothing has been run |
 | Pescara | 74 | – | – | – | – | – | Data in `Data/WDN_Data` but not wired into `WDN_network_data` |
 
 **Gurobi baselines.** Gurobi results (MIQP or QUBO) are not logged for any network. The approximation
@@ -44,11 +44,16 @@ gaps and the TTS table in cell 52 are typed by hand, so they cannot be traced ba
 | ZJ | 6.851 / **4.871** / 6.463 / no feasible sample |
 | Modena | 15.51 / **8.008** / not run / not run |
 
-Tabu search wins on every network.
+Tabu search wins on every network. The Fossolo and ZJ runs read network files that were corrected
+against their EPANET sources afterwards. Fossolo's consumption file held Apulia's demands, and ZJ's edge
+file lacked 10 of its 164 pipes and had 8 edges that are not in the network. Their logged energies
+describe that old data, which `logs/run_inputs` keeps.
 
-**Integrity check.** Every energy logged in the 14 complete JSON files is reproduced, to within 1e-6, by
-today's `centrality` and `build_Q_matrix` on the data in `Data/WDN_Data`. The published numbers
-therefore still match the code. This is now an integration test (section 6).
+**Integrity check.** All 19,367 energies logged in the 14 complete JSON files are reproduced, to a relative
+1e-7, by today's `build_Q_matrix` with the inputs those runs used, which are the vertex costs from before issue #9
+(SUSPECT-1) and, for Fossolo and ZJ, the network files kept in `logs/run_inputs`. The logs are therefore
+consistent historical results, but they do not describe today's model, and the runs have to be redone
+for results under the corrected costs and data. This is now an integration test (section 6).
 
 **Reproducibility.** The refactor that added `Utils.py` and `logs/` (0a702ac) was reverted on `main`
 (f1a7c0e); this branch re-applies it. The `benchmark` kernel the notebook was run with no longer exists.
@@ -71,7 +76,7 @@ breaks reproducibility. **L** is an edge case.
 | BUG-06 | M | `src/analysis.py:165-168` `calculate_tts` | When a sample is not dict-like (a NumPy array or list), `total_size` keeps its previous value, so every read counts as feasible: `p_fea = 1.0` instead of 0.5. | `test_analysis.py` |
 | BUG-07 | M | Notebook cells 48–51 | TTS mixes units. SA and Tabu use wall-clock seconds, while Leap `run_time` and QA `qpu_access_time` are in µs. The cells also hard-code `s = 15/11` and thresholds 1.877/1.313 from other networks while `city = "Modena"` (s = 87). Check whether the published TTS values were converted. | none (notebook) |
 | BUG-08 | L/M | `src/analysis.py:130` `bin_energy_levels` (also `src/plotting.py:276,286`) | Float floor division misplaces values on bin edges: `0.3 // 0.1 == 2.0`, so 0.3 lands in the 0.2 bin and 0.7 in the 0.6 bin. Bars, the Gurobi line and the boundary line can be off by one bin. | `test_analysis.py` |
-| BUG-09 | L | `src/network.py:180-182` `centrality` | A node missing from the consumption file is silently dropped (the docstring promises `KeyError`). `build_Q_matrix` then fails later with an unrelated-looking `KeyError`. | `test_network.py` |
+| BUG-09 | L | `src/network.py:182-184` `centrality` | A node missing from the consumption file is silently dropped (the docstring promises `KeyError`). `build_Q_matrix` then fails later with an unrelated-looking `KeyError`. | `test_network.py` |
 | BUG-10 | L | `src/results_io.py:103-112` `save_results_json` | `np.bool_` is not converted, so `json.dump` raises `TypeError`. The function also mutates the caller's dict. | `test_results_io.py` |
 | BUG-11 | L | `src/analysis.py:106-111` `sum_infeas_soln` | An energy exactly equal to the threshold produces a duplicate index entry, and the index name is dropped. | `test_analysis.py` |
 | BUG-12 | L | `src/formulations.py:45-50` `build_Q_matrix` | For a self-loop `(i, i)` the linear term is subtracted twice (−2w instead of −w). | `test_formulations.py` |
@@ -80,10 +85,11 @@ breaks reproducibility. **L** is an edge case.
 
 ### Suspected issues (confirm intent)
 
-- **SUSPECT-1, `centrality` degree term (`src/network.py:183`).** `nx.degree_centrality` is already divided by
-  *n − 1*, and the code divides by *n − 1* again. The degree term is therefore at most 1/(n−1), about 0.004
-  for Modena, so the vertex cost is effectively demand alone. A characterization test pins the current
-  behaviour.
+- **SUSPECT-1, `centrality` degree term (`src/network.py:185`). Resolved in #9.** `nx.degree_centrality` is
+  already divided by *n − 1*, and the code divided by *n − 1* again, so the degree term was at most 1/(n−1),
+  about 0.004 for Modena, and the vertex cost was effectively demand alone. It now divides once, so the
+  degree term is deg(i)/(n−1) in [0, 1]. Regression tests in `tests/test_network.py` check the costs by
+  hand. The runs in `logs/` predate the fix, so the logged-energy test rebuilds the costs they used.
 - **SUSPECT-2, quantum annealing results.** QA feasibility falls from 32.5% (Fossolo) to 3.8% (Apulia) to
   0% (ZJ), and the Modena embedding never finished. The penalty `ρ(Σx − s)²` adds ρ to every off-diagonal
   entry, so the QUBO is a complete graph. That forces long qubit chains, and the large ρ swamps the
@@ -104,12 +110,13 @@ breaks reproducibility. **L** is an edge case.
    - ρ > maxᵢ max(cᵢ, Σ_{j∈N(i)} w_ij − cᵢ) is strictly exact for the equality budget (Theorem 4).
    - ρ > max(0, maxᵢ(Σ_j w_ij − cᵢ)) is exact for the inequality budget with slack bits (Theorem 8).
    - Both thresholds are sharp for every instance.
-   - For every network built by `centrality` with n ≥ 3, **ρ = 2 is exact for every budget**
-     (Corollary 13). The notebook's `Σ|cᵢ| + 1` is exact too, but grows from 3.8 (Test) to 110 (Kentucky).
+   - For every network built by `centrality` with n ≥ 3 and no node joined to all others (Δ ≤ n − 2, true
+     of every network in `Data/WDN_Data`), **ρ = 2 is exact for every budget** (Corollary 13). The
+     notebook's `Σ|cᵢ| + 1` is exact too, but grows from 5.8 (Test) to 112 (Kentucky).
    - At the budget the notebook selects (the first minimum of the coverage curve), any ρ > 0 is exact
      (Proposition 16).
 
-   The penalty therefore only sets the energy scale the samplers see, and a 22× smaller scale on Modena
+   The penalty therefore only sets the energy scale the samplers see, and a 23× smaller scale on Modena
    may help QA and SA. Re-run QA on ZJ with ρ = 2.
 4. **Split `Utils.py`.** *Done 2026-10-07.* The 33 functions now live in `src/`, one module per pipeline
    step (`network`, `formulations`, `experiments`, `analysis`, `results_io`, `plotting`; see
@@ -166,9 +173,9 @@ tests/                                one test file per src module (SEFOP mirror
 
 ```bash
 pip install -r requirements.txt
-pytest                                   # 85 passed, 13 xfailed
+pytest                                   # 86 passed, 13 xfailed
 pytest -m "not integration"              # fast unit tests only
-pytest -m integration                    # pipeline runs, and every JSON log in logs/ against Data/
+pytest -m integration                    # pipeline runs, and every JSON log in logs/ against its inputs
 WDN_BASE_DIR=/other/folder pytest        # read Data/ from another folder
 ```
 

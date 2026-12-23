@@ -425,7 +425,7 @@ def plot_tts_comparison(nodes, gurobi_MIP, sim_ann_best, tabu_search_best,
         None
     
     Example:
-        >>> nodes = [24, 37, 114, 272, 856]
+        >>> nodes = [24, 37, 114, 272, 859]
         >>> gurobi_MIP = [0.06, 0.06, 0.08, 0.03, 0.11]
         >>> sim_ann_best = [np.inf, np.inf, np.inf, np.inf, np.inf]
         >>> tabu_search_best = [84.3, 84.3, 10700, 5750, 254000]

@@ -5,9 +5,10 @@
 These tests are slower than the unit tests and are marked "integration"; run them alone with
 `pytest -m integration`, or skip them with `pytest -m "not integration"`.
 
-The last test checks the JSON logs committed under logs/ against the current code and the network data
-in Data/WDN_Data. Set the WDN_BASE_DIR environment variable to read Data/ from another folder; the test is
-skipped only if no Data/WDN_Data folder is found.
+The last test checks the JSON logs committed under logs/ against the current code, with the vertex costs
+and network files the logged runs used (see logged_run_vertex_costs and logged_run_base_dir). Set the
+WDN_BASE_DIR environment variable to read Data/ from another folder; the test is skipped only if no
+Data/WDN_Data folder is found.
 """
 
 from __future__ import annotations
@@ -32,6 +33,11 @@ pytestmark = pytest.mark.integration
 REPO_ROOT = Path(__file__).parents[2]
 # Folder that contains Data/WDN_Data for the logs regression test: WDN_BASE_DIR if set, else the repository root.
 DATA_BASE_DIR = Path(os.environ.get("WDN_BASE_DIR", REPO_ROOT))
+# Network files that the logged runs read and that were corrected since (see logs/run_inputs/README.md).
+RUN_INPUTS_DIR = REPO_ROOT / "logs" / "run_inputs"
+# The largest relative difference between a logged energy and the rebuilt model over the 19,367 logged
+# samples is 6e-8 (Modena, simulated annealing).
+LOGGED_ENERGY_RTOL: float = 1e-7
 SENSORS: int = 5  # C(18, 5) = 8,568 placements: small enough to enumerate exactly
 SEED: int = 7
 
@@ -118,6 +124,30 @@ def test__pipeline__given_a_sampler_run_saved_to_json__reloads_it_and_finds_the_
     assert (tmp_path / "boundary.png").exists()
 
 
+def logged_run_vertex_costs(graph, vertex_cost: dict) -> dict:
+    """The vertex costs the runs in logs/ were made with, from the costs centrality returns now.
+
+    The logged runs predate the fix of SUSPECT-1 (issue #9), when centrality divided the degree centrality
+    deg(i) / (n - 1) by n - 1 a second time. Their degree term was therefore deg(i) / (n - 1)**2.
+    """
+    n = graph.number_of_nodes()
+    return {
+        node: cost - graph.degree(node) / (n - 1) + graph.degree(node) / (n - 1) ** 2
+        for node, cost in vertex_cost.items()
+    }
+
+
+def logged_run_base_dir(city: str) -> Path:
+    """The folder whose Data/WDN_Data holds the network files the logged runs of city read.
+
+    The Fossolo and ZJ runs read files that were later corrected against their EPANET sources, and
+    logs/run_inputs keeps those files; the other cities' runs read the files in DATA_BASE_DIR.
+    """
+    if (RUN_INPUTS_DIR / "Data" / "WDN_Data" / f"{city}_WDN").is_dir():
+        return RUN_INPUTS_DIR
+    return DATA_BASE_DIR
+
+
 def logged_runs() -> list:
     """Every JSON log under logs/ that records samples and QUBO parameters, as (city, path) pairs."""
     runs = []
@@ -131,17 +161,20 @@ def logged_runs() -> list:
 @pytest.mark.skipif(not (DATA_BASE_DIR / "Data" / "WDN_Data").is_dir(), reason=f"no Data/WDN_Data in {DATA_BASE_DIR}")
 @pytest.mark.parametrize("city,log_path", logged_runs())
 def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(city: str, log_path: Path) -> None:
-    """Regression oracle: the published results must still follow from the current code and data.
+    """Regression oracle: every logged energy must follow from the current code and the run's inputs.
 
-    If centrality or build_Q_matrix changes, or the data files change, the energies in logs/ no longer
-    describe the model the code builds, and this test says so.
+    If build_Q_matrix changes, the energies in logs/ no longer describe the model the code builds, and
+    this test says so. The logs use the vertex costs from before issue #9, which logged_run_vertex_costs
+    rebuilds, and the Fossolo and ZJ logs use the network files kept in logs/run_inputs, so they remain
+    historical results until the runs are redone.
     """
     # Arrange
     run = json.loads(log_path.read_text())
     with redirect_stdout(io.StringIO()):
-        coords, edges, water_consumption = network.WDN_network_data(city, base_dir=str(DATA_BASE_DIR))
+        coords, edges, water_consumption = network.WDN_network_data(city, base_dir=str(logged_run_base_dir(city)))
     graph = network.Construct_Graph(city, coords, edges)
     vertex_cost, edge_weight = network.centrality(graph, water_consumption)
+    vertex_cost = logged_run_vertex_costs(graph, vertex_cost)
     parameters = run["qubo_parameters"]
 
     # Act
@@ -149,6 +182,8 @@ def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(cit
 
     # Assert
     assert parameters["num_variables"] == graph.number_of_nodes()
-    for sample in run["samples"][:200]:
-        x = np.array([sample["solution"][str(i)] for i in range(graph.number_of_nodes())], dtype=float)
-        assert float(x @ Q @ x + cQ) == pytest.approx(sample["energy"], rel=1e-9, abs=1e-6)
+    X = np.array([[sample["solution"][str(i)] for i in range(graph.number_of_nodes())] for sample in run["samples"]],
+                 dtype=float)
+    rebuilt = np.einsum("ki,ij,kj->k", X, Q, X) + cQ
+    logged = np.array([sample["energy"] for sample in run["samples"]])
+    assert rebuilt.tolist() == pytest.approx(logged.tolist(), rel=LOGGED_ENERGY_RTOL, abs=1e-12)
