@@ -56,7 +56,7 @@ landscape.
 \section{Setup}
 \label{sec:setup}
 
-Let $G=(V,E)$ be a graph on $n:=|V|$ vertices, with a cost $c_i\in\mathbb R$ for
+Let $G=(V,E)$ be a simple graph (no self-loops or repeated edges) on $n:=|V|$ vertices, with a cost $c_i\in\mathbb R$ for
 every vertex and a weight $w_{ij}\ge0$ for every undirected edge
 $\{i,j\}\in E$. Write $N(i)$ for the neighbors of $i$,
 \begin{equation}
@@ -450,7 +450,7 @@ demands.
 
 \begin{proof}
 The demand term lies in $[0,1]$ and the degree term in $[0,\frac{\Delta}{n-1}]$,
-and $\Delta\le n-1$. Lemma~\ref{lem:betweenness} bounds $W_i$, and
+and $\Delta\le n-1$ because $G$ is simple. Lemma~\ref{lem:betweenness} bounds $W_i$, and
 $W_i-c_i\le W_i$. If $\Delta\le n-2$ then $1+\frac{\Delta}{n-1}<2$, and
 $\frac{2(n-1)}n<2$, so Theorems~\ref{thm:eq} and~\ref{thm:le} apply at $\rho=2$.
 If $i^\ast$ has the largest demand then $c_{i^\ast}\ge1$, so
@@ -466,6 +466,9 @@ degree term was at most $\frac1{n-1}$ and $\rho=2$ was exact for every $n\ge3$
 without the condition on $\Delta$. The runs stored in \texttt{logs/} use those
 costs. The condition $\Delta\le n-2$ only excludes a vertex joined to every
 other one, and the largest degree in the repository's networks is $5$.
+\texttt{Construct\_Graph} would keep a self-loop listed in an edge file, and a
+loop adds $2$ to a degree, so the bound on $c_i$ needs a simple graph; the
+verifier checks that no network has a loop.
 \end{remark}
 
 Table~\ref{tab:networks} evaluates the thresholds on every network in
@@ -481,16 +484,17 @@ Network & $n$ & $|E|$ & $\Delta$ & $\max_ic_i$ & $\max_iW_i$ & $\frac{2(n-1)}{n}
 \midrule
 Test     & 18  & 18  & 2 & 1.1176 & 0.2353 & 1.8889 & 5.814   & 1.1176 & 0.0529\\
 Apulia   & 24  & 34  & 4 & 1.1304 & 0.5709 & 1.9167 & 7.301   & 1.1304 & 0.2829\\
-Fossolo  & 37  & 58  & 4 & 1.0833 & 0.4205 & 1.9459 & 8.713   & 1.0833 & 0.2305\\
-ZJ       & 114 & 162 & 4 & 1.0177 & 1.0506 & 1.9825 & 26.501  & 1.0177 & 0.8779\\
+Fossolo  & 37  & 58  & 4 & 1.0833 & 0.4205 & 1.9459 & 21.009  & 1.0833 & 0.0263\\
+ZJ       & 114 & 164 & 4 & 1.0177 & 0.8967 & 1.9825 & 26.536  & 1.0177 & 0.6946\\
 Modena   & 272 & 317 & 5 & 1.0074 & 0.6186 & 1.9926 & 46.311  & 1.0074 & 0.4200\\
-Kentucky & 856 & 982 & 4 & 1.0023 & 0.5498 & 1.9977 & 112.281 & 1.0023 & 0.4909\\
+Kentucky & 859 & 985 & 4 & 1.0023 & 0.5498 & 1.9977 & 112.280 & 1.0023 & 0.4912\\
 \bottomrule
 \end{tabular}
 \caption{Penalty thresholds for the networks in \texttt{Data/WDN\_Data}, with costs
 and weights from \texttt{centrality}, and $\Delta$ the largest degree.
 $\rho_{\rm nb}=\sum_i|c_i|+1$ is the notebook's rule; the runs in \texttt{logs/}
-used it with the costs from before issue \#9. Values are rounded to four
+used it with the costs from before issue \#9 and, for Fossolo and ZJ, with the
+network files kept in \texttt{logs/run\_inputs}, which were corrected since. Values are rounded to four
 decimals; $\max_ic_i$ exceeds $1$ only through the degree term, which is at most
 $\Delta/(n-1)$.}
 \label{tab:networks}

@@ -379,7 +379,8 @@ def network_tables() -> list[dict]:
         }
         check(row["max_W"] < 2 * (n - 1) / n + 1e-12, f"Lemma 3 fails on {city}")
         check(row["max_c"] <= 1 + row["max_degree"] / (n - 1) + 1e-12, f"Corollary 13 cost bound fails on {city}")
-        check(row["max_degree"] <= n - 2, f"Corollary 13 needs a vertex of degree n - 1 on {city}")
+        check(nx.number_of_selfloops(G) == 0, f"{city} has a self-loop, which Corollary 13 excludes")
+        check(row["max_degree"] <= n - 2, f"Corollary 13 needs every degree at most n - 2, but {city} has a vertex adjacent to all others")
         check(row["rho_bar_eq"] < 2, f"Corollary 13 fails on {city}")
         # Cross-check the objective against build_Q_matrix at rho = 0 on a few random placements.
         Q, cQ = build_Q_matrix(G, VC, EB, 0, 0.0)
