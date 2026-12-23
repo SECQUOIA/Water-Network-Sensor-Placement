@@ -1,0 +1,457 @@
+{
+ "fourteen_pipe_12nodes": {
+  "network": "Fourteen_Pipe",
+  "instance_file": "wdn_fourteen_pipe_12nodes_1cap.json",
+  "num_nodes": 12,
+  "num_pipes": 14,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   10.212121212121213,
+   2.590909090909091,
+   12.0
+  ],
+  "num_points": 19,
+  "num_supported": 9,
+  "hypervolume": 206.7876492194674,
+  "normalized_hypervolume": 0.6512912060897381,
+  "supported_hypervolume_fraction": 0.9826070448850812,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 135,
+   "seconds": 0.21
+  }
+ },
+ "modified_nineteen_pipe_14nodes": {
+  "network": "Modified_Nineteen_Pipe",
+  "instance_file": "wdn_modified_nineteen_pipe_14nodes_3cap.json",
+  "num_nodes": 14,
+  "num_pipes": 21,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 1,
+  "ideal_point": [
+   -0.48351648351648346,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   6.1428571428571415,
+   2.4725274725274735,
+   14.0
+  ],
+  "num_points": 43,
+  "num_supported": 28,
+  "hypervolume": 160.66533976227862,
+  "normalized_hypervolume": 0.7004499610789592,
+  "supported_hypervolume_fraction": 0.9949428886342169,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 131,
+   "seconds": 0.16
+  }
+ },
+ "nineteen_pipe_14nodes": {
+  "network": "Nineteen_Pipe",
+  "instance_file": "wdn_nineteen_pipe_14nodes_2cap.json",
+  "num_nodes": 14,
+  "num_pipes": 21,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 2,
+  "ideal_point": [
+   -2.604395604395604,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   5.835164835164835,
+   2.5164835164835164,
+   14.0
+  ],
+  "num_points": 20,
+  "num_supported": 15,
+  "hypervolume": 216.29086089211674,
+  "normalized_hypervolume": 0.7274383882464921,
+  "supported_hypervolume_fraction": 0.9989597401146197,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 105,
+   "seconds": 0.1
+  }
+ },
+ "test_18nodes": {
+  "network": "Test",
+  "instance_file": "wdn_test_18nodes_2cap.json",
+  "num_nodes": 18,
+  "num_pipes": 18,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   4.813931899126348,
+   1.588235294117647,
+   18.0
+  ],
+  "num_points": 21,
+  "num_supported": 10,
+  "hypervolume": 90.50515962208482,
+  "normalized_hypervolume": 0.6576367109108369,
+  "supported_hypervolume_fraction": 0.9975700943590802,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 153,
+   "seconds": 0.15
+  }
+ },
+ "new_york_tunnel_20nodes": {
+  "network": "New_York_Tunnel",
+  "instance_file": "wdn_new_york_tunnel_20nodes_1cap.json",
+  "num_nodes": 20,
+  "num_pipes": 21,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   14.078173374613002,
+   4.2105263157894735,
+   20.0
+  ],
+  "num_points": 54,
+  "num_supported": 27,
+  "hypervolume": 827.1097845309868,
+  "normalized_hypervolume": 0.6976706728883758,
+  "supported_hypervolume_fraction": 0.9963087715534693,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 345,
+   "seconds": 0.65
+  }
+ },
+ "anytown_22nodes": {
+  "network": "Anytown",
+  "instance_file": "wdn_anytown_22nodes_2cap.json",
+  "num_nodes": 22,
+  "num_pipes": 41,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   10.304761904761904,
+   2.5064935064935066,
+   22.0
+  ],
+  "num_points": 288,
+  "num_supported": 60,
+  "hypervolume": 400.95315480689624,
+  "normalized_hypervolume": 0.7056127320905174,
+  "supported_hypervolume_fraction": 0.9889654285978385,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 1009,
+   "seconds": 6.82
+  }
+ },
+ "apulia_24nodes": {
+  "network": "Apulia",
+  "instance_file": "wdn_apulia_24nodes_3cap.json",
+  "num_nodes": 24,
+  "num_pipes": 34,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   6.207876046425751,
+   3.4021739130434785,
+   24.0
+  ],
+  "num_points": 120,
+  "num_supported": 28,
+  "hypervolume": 341.4450201003771,
+  "normalized_hypervolume": 0.6736122778311081,
+  "supported_hypervolume_fraction": 0.9913810809989417,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 1111,
+   "seconds": 4.04
+  }
+ },
+ "jilin_28nodes": {
+  "network": "Jilin",
+  "instance_file": "wdn_jilin_28nodes_1cap.json",
+  "num_nodes": 28,
+  "num_pipes": 34,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   14.669866790451676,
+   4.362433862433862,
+   28.0
+  ],
+  "num_points": 138,
+  "num_supported": 31,
+  "hypervolume": 1340.5275925257338,
+  "normalized_hypervolume": 0.7481052460705079,
+  "supported_hypervolume_fraction": 0.9931657576404489,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 1651,
+   "seconds": 6.99
+  }
+ },
+ "va1_31nodes": {
+  "network": "VA1",
+  "instance_file": "wdn_va1_31nodes_3cap.json",
+  "num_nodes": 31,
+  "num_pipes": 35,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   10.055072463768113,
+   4.369892473118279,
+   31.0
+  ],
+  "num_points": 205,
+  "num_supported": 56,
+  "hypervolume": 1041.2074420219014,
+  "normalized_hypervolume": 0.7643981270078488,
+  "supported_hypervolume_fraction": 0.9959560749712775,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 1068,
+   "seconds": 2.43
+  }
+ },
+ "hanoi_32nodes": {
+  "network": "Hanoi",
+  "instance_file": "wdn_hanoi_32nodes_3cap.json",
+  "num_nodes": 32,
+  "num_pipes": 34,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   16.963948387096774,
+   5.306451612903226,
+   32.0
+  ],
+  "num_points": 349,
+  "num_supported": 78,
+  "hypervolume": 2097.908379934963,
+  "normalized_hypervolume": 0.7282917469047125,
+  "supported_hypervolume_fraction": 0.9947233458063801,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 1367,
+   "seconds": 3.65
+  }
+ },
+ "epanet_net_2_36nodes": {
+  "network": "EPANET_Net_2",
+  "instance_file": "wdn_epanet_net_2_36nodes_12cap.json",
+  "num_nodes": 36,
+  "num_pipes": 40,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 1,
+  "ideal_point": [
+   -19.936925983734493,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   11.537763903721348,
+   7.117460317460317,
+   36.0
+  ],
+  "num_points": 442,
+  "num_supported": 102,
+  "hypervolume": 6523.933252044921,
+  "normalized_hypervolume": 0.8089477920528582,
+  "supported_hypervolume_fraction": 0.9984844880672001,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 2135,
+   "seconds": 6.23
+  }
+ },
+ "fossolo_37nodes": {
+  "network": "Fossolo",
+  "instance_file": "wdn_fossolo_37nodes_1cap.json",
+  "num_nodes": 37,
+  "num_pipes": 58,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   20.009350935093508,
+   3.6696696696696693,
+   37.0
+  ],
+  "num_points": 282,
+  "num_supported": 77,
+  "hypervolume": 1847.380166678544,
+  "normalized_hypervolume": 0.6799775574275508,
+  "supported_hypervolume_fraction": 0.9966760880026209,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 2880,
+   "seconds": 23.44
+  }
+ },
+ "fowm_45nodes": {
+  "network": "FOWM",
+  "instance_file": "wdn_fowm_45nodes_11cap.json",
+  "num_nodes": 45,
+  "num_pipes": 49,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   3.627272727272728,
+   7.0242424242424235,
+   45.0
+  ],
+  "num_points": 148,
+  "num_supported": 61,
+  "hypervolume": 879.9086391184574,
+  "normalized_hypervolume": 0.7674416508147945,
+  "supported_hypervolume_fraction": 0.9972543689286181,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 2254,
+   "seconds": 12.97
+  }
+ }
+}

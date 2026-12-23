@@ -1,0 +1,272 @@
+"""Tests for the three-objective sensor placement and its exact Pareto fronts."""
+
+from __future__ import annotations
+
+import itertools
+import json
+import sys
+from pathlib import Path
+
+import networkx as nx
+import numpy as np
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from qkp.multiobjective import (
+    RESULTS_DIR,
+    brute_force_front,
+    exact_pareto_front,
+    front_name,
+    hypervolume,
+    network_instances,
+    nondominated_mask,
+    sensor_objectives,
+    supported_mask,
+    weighted_qubo,
+)
+from qkp.qkp_generation import sensor_placement_costs, wdn_qkp_instance
+
+INSTANCE_DIR = REPO_ROOT / "qkp" / "instances"
+FRONT_FILES = sorted(path for path in RESULTS_DIR.glob("*.json") if path.name != "summary.json")
+
+
+def _objectives(graph: nx.Graph, demand: dict) -> object:
+    return sensor_objectives(wdn_qkp_instance(graph, demand, 1, "test"))
+
+
+def _path_graph() -> tuple[nx.Graph, dict[str, float]]:
+    graph = nx.Graph()
+    graph.add_edges_from([("a", "b"), ("b", "c")])
+    return graph, {"a": 1.0, "b": 2.0, "c": 4.0}
+
+
+def _small_graphs() -> dict[str, tuple[nx.Graph, dict]]:
+    """Small graphs, two of them symmetric so that many placements tie."""
+    random_graph = nx.gnm_random_graph(9, 14, seed=3)
+    rng = np.random.default_rng(0)
+    return {
+        "path": _path_graph(),
+        "cycle_equal_demand": (nx.cycle_graph(6), {i: 1.0 for i in range(6)}),
+        "petersen_equal_demand": (nx.petersen_graph(), {i: 1.0 for i in range(10)}),
+        "random": (random_graph, {i: float(rng.uniform(0, 5)) for i in random_graph}),
+    }
+
+
+def test_sensor_objectives_recover_the_costs_and_pipe_weights() -> None:
+    graph, demand = _path_graph()
+    costs, weights = sensor_placement_costs(graph, demand)
+
+    objectives = _objectives(graph, demand)
+
+    assert objectives.costs == pytest.approx([costs[node] for node in graph])
+    recovered = {
+        frozenset((objectives.items[i], objectives.items[j])): weight
+        for (i, j), weight in zip(objectives.edges, objectives.weights)
+    }
+    assert recovered == pytest.approx({frozenset(edge): value for edge, value in weights.items()})
+
+
+def test_sensor_objectives_reject_other_instance_families() -> None:
+    raw = json.loads((INSTANCE_DIR / "random_qkp_010items_25pct_seed0.json").read_text())
+
+    with pytest.raises(ValueError):
+        sensor_objectives(raw)
+
+
+def test_objective_vector_matches_hand_computed_values() -> None:
+    # Path a-b-c with demands 1, 2, 4: c = (1/4 + 1/2, 2/4 + 1, 4/4 + 1/2), and each
+    # pipe lies on two of the three shortest paths, so w = 2/3 for both.
+    objectives = _objectives(*_path_graph())
+
+    assert objectives.evaluate([0, 1, 0]) == pytest.approx([1.5, 0.0, 1.0])
+    assert objectives.evaluate([1, 0, 0]) == pytest.approx([0.75, 2 / 3, 1.0])
+    assert objectives.evaluate([0, 0, 0]) == pytest.approx([0.0, 4 / 3, 0.0])
+    assert objectives.reference_point() == pytest.approx([3.75, 4 / 3, 3.0])
+    assert objectives.ideal_point() == pytest.approx([0.0, 0.0, 0.0])
+
+
+def test_reference_and_ideal_points_bound_every_placement_with_an_inflow() -> None:
+    # Junction "a" has a negative demand, an inflow, so its cost is negative.
+    graph, demand = _path_graph()
+    objectives = _objectives(graph, {**demand, "a": -3.0})
+    everything = objectives.evaluate_many(
+        np.array(list(itertools.product((0, 1), repeat=objectives.num_nodes)))
+    )
+    front, _ = brute_force_front(objectives)
+    reference, ideal = objectives.reference_point(), objectives.ideal_point()
+
+    assert objectives.costs[0] < 0
+    assert everything.max(axis=0) == pytest.approx(reference)
+    assert everything.min(axis=0) == pytest.approx(ideal)
+    assert 0 < hypervolume(front, reference) / np.prod(reference - ideal) <= 1
+
+
+def test_weighted_qubo_matches_the_weighted_sum_on_every_assignment() -> None:
+    graph, demand = _small_graphs()["random"]
+    objectives = _objectives(graph, demand)
+    weighting = (0.2, 0.5, 0.3)
+    linear, quadratic, constant = weighted_qubo(objectives, weighting)
+
+    for bits in itertools.product((0, 1), repeat=objectives.num_nodes):
+        x = np.array(bits)
+        energy = constant + linear @ x + quadratic @ (x[objectives.edges[:, 0]] * x[objectives.edges[:, 1]])
+        assert energy == pytest.approx(np.dot(weighting, objectives.evaluate(x)))
+
+
+def test_nondominated_mask_drops_dominated_and_repeated_points() -> None:
+    points = np.array([[1, 2, 0], [2, 1, 0], [2, 2, 0], [1, 2, 0], [1, 2, 1], [0, 3, 1]])
+
+    assert nondominated_mask(points).tolist() == [True, True, False, False, False, True]
+
+
+def test_hypervolume_of_one_point_is_its_box() -> None:
+    assert hypervolume(np.array([[1.0, 2.0, 3.0]]), np.array([4.0, 4.0, 4.0])) == pytest.approx(6.0)
+
+
+def test_hypervolume_of_two_points_follows_inclusion_exclusion() -> None:
+    points = np.array([[1.0, 2.0, 0.0], [2.0, 0.5, 1.0]])
+    reference = np.array([3.0, 3.0, 2.0])
+    # Boxes 2*1*2 = 4 and 1*2.5*1 = 2.5 overlap in [2,3] x [2,3] x [1,2], volume 1.
+    assert hypervolume(points, reference) == pytest.approx(4.0 + 2.5 - 1.0)
+
+
+def test_hypervolume_ignores_dominated_points_and_points_outside_the_box() -> None:
+    reference = np.array([5.0, 5.0, 5.0])
+    base = np.array([[1.0, 3.0, 2.0], [3.0, 1.0, 1.0]])
+    extra = np.array([[2.0, 4.0, 3.0], [6.0, 0.0, 0.0], [5.0, 0.0, 0.0]])
+
+    assert hypervolume(np.vstack([base, extra]), reference) == pytest.approx(hypervolume(base, reference))
+
+
+def test_hypervolume_matches_a_unit_cube_count() -> None:
+    rng = np.random.default_rng(1)
+    reference = np.array([6.0, 6.0, 6.0])
+    for _ in range(20):
+        points = rng.integers(0, 6, size=(int(rng.integers(1, 9)), 3)).astype(float)
+        # With integer points, the unit cube at corner g is dominated exactly
+        # when some point is at most g in every coordinate.
+        corners = np.array(list(itertools.product(range(6), repeat=3)))
+        count = sum(np.any(np.all(points <= corner, axis=1)) for corner in corners)
+
+        assert hypervolume(points, reference) == pytest.approx(count)
+
+
+def test_supported_mask_flags_a_point_above_the_convex_hull() -> None:
+    # The three points with one sensor are mutually nondominated. f1 + f2 = 4 at the
+    # two ends, and (2.2, 2.2) lies above that line, so no positive weighting picks
+    # it. (5, 5) with no sensor wins when f3 weighs most.
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [2.2, 2.2, 1.0], [5.0, 5.0, 0.0]])
+
+    supported = supported_mask(points, np.array([10.0, 10.0, 2.0]))
+
+    assert supported.tolist() == [True, True, False, True]
+
+
+def test_brute_force_front_rejects_large_networks() -> None:
+    graph = nx.path_graph(5)
+
+    with pytest.raises(ValueError):
+        brute_force_front(_objectives(graph, {i: 1.0 for i in graph}), max_nodes=4)
+
+
+@pytest.mark.parametrize("bound", ["f2", "f1"])
+@pytest.mark.parametrize("name", sorted(_small_graphs()))
+def test_exact_front_matches_brute_force_on_small_graphs(name: str, bound: str) -> None:
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_small_graphs()[name])
+
+    points, placements, solves = exact_pareto_front(objectives, bound=bound)
+    expected, _ = brute_force_front(objectives)
+
+    assert solves > len(points)
+    assert points == pytest.approx(expected, abs=1e-8)
+    assert objectives.evaluate_many(placements) == pytest.approx(points)
+
+
+def test_exact_front_raises_when_the_step_is_below_the_solver_tolerance() -> None:
+    # With a step this small Gurobi's tolerances let it return the last placement
+    # again with f2 just above the new bound, which must not be recorded.
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_small_graphs()["random"])
+
+    with pytest.raises(RuntimeError, match="outside its bounds"):
+        exact_pareto_front(objectives, delta=1e-10)
+
+
+def test_exact_front_rejects_a_step_that_is_not_positive_or_an_unknown_bound() -> None:
+    objectives = _objectives(*_path_graph())
+
+    with pytest.raises(ValueError):
+        exact_pareto_front(objectives, delta=0.0)
+    with pytest.raises(ValueError):
+        exact_pareto_front(objectives, bound="f3")
+
+
+def test_exact_front_records_a_nondominated_point_at_every_step() -> None:
+    # On a cycle with equal demands every placement with k sensors costs the same,
+    # so only the second, lexicographic solve picks the one with the least f2.
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_small_graphs()["cycle_equal_demand"])
+    everything = objectives.evaluate_many(
+        np.array(list(itertools.product((0, 1), repeat=objectives.num_nodes)))
+    )
+    per_count = [
+        int(nondominated_mask(everything[everything[:, 2] == k][:, :2]).sum())
+        for k in range(objectives.num_nodes + 1)
+    ]
+
+    _, _, solves = exact_pareto_front(objectives)
+
+    # Two solves per front point of each sensor count, and one infeasible solve.
+    assert solves == sum(2 * count + 1 for count in per_count)
+
+
+def test_network_instances_pick_one_file_per_network_with_12_to_45_junctions() -> None:
+    names = [front_name(path) for path in network_instances(12, 45)]
+
+    assert len(names) == len(set(names)) == 13
+    assert names[0] == "fourteen_pipe_12nodes" and names[-1] == "fowm_45nodes"
+    assert "apulia_24nodes" in names and "fossolo_37nodes" in names
+
+
+@pytest.mark.parametrize("path", FRONT_FILES, ids=lambda path: path.stem)
+def test_committed_fronts_recompute_from_their_instances(path: Path) -> None:
+    record = json.loads(path.read_text(encoding="utf-8"))
+    objectives = sensor_objectives(json.loads((INSTANCE_DIR / record["instance_file"]).read_text()))
+    points = np.array([point["objectives"] for point in record["points"]])
+    placements = np.zeros((len(points), objectives.num_nodes), dtype=int)
+    for row, point in enumerate(record["points"]):
+        placements[row, point["sensors"]] = 1
+    reference, ideal = objectives.reference_point(), objectives.ideal_point()
+    supported = supported_mask(points, reference, ideal)
+    volume = hypervolume(points, reference)
+    summary = json.loads((RESULTS_DIR / "summary.json").read_text(encoding="utf-8"))[path.stem]
+
+    assert objectives.evaluate_many(placements) == pytest.approx(points)
+    assert nondominated_mask(points).all()
+    assert record["reference_point"] == pytest.approx(reference.tolist())
+    assert record["num_points"] == len(points) and record["num_supported"] == supported.sum()
+    assert [point["supported"] for point in record["points"]] == supported.tolist()
+    assert record["ideal_point"] == pytest.approx(ideal.tolist())
+    assert record["hypervolume"] == pytest.approx(volume)
+    assert record["normalized_hypervolume"] == pytest.approx(volume / np.prod(reference - ideal))
+    assert 0 < record["normalized_hypervolume"] <= 1
+    assert summary["num_points"] == record["num_points"]
+    assert summary["hypervolume"] == pytest.approx(record["hypervolume"])
+
+
+@pytest.mark.parametrize(
+    "path",
+    [path for path in FRONT_FILES if json.loads(path.read_text())["num_nodes"] <= 20],
+    ids=lambda path: path.stem,
+)
+def test_committed_fronts_match_brute_force(path: Path) -> None:
+    record = json.loads(path.read_text(encoding="utf-8"))
+    objectives = sensor_objectives(json.loads((INSTANCE_DIR / record["instance_file"]).read_text()))
+
+    expected, _ = brute_force_front(objectives)
+
+    assert np.array([point["objectives"] for point in record["points"]]) == pytest.approx(expected, abs=1e-8)
