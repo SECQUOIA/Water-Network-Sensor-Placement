@@ -41,6 +41,8 @@ The notebook should only orchestrate and display: helper functions belong here, 
   - `samples_to_df`, `sampleset_to_df`: energy -> probability tables from saved samples or a dimod `SampleSet`.
   - `sum_infeas_soln`, `bin_energy_levels`: collapse and bin those tables for plotting.
   - `calculate_tts`, `calculate_feasibility_boundary`, `calculate_approximation_ratio`: the metrics.
+  - `run_time_seconds`, `calculate_tts_seconds`: each solver's run time and TTS in seconds, from the
+    timing record saved with the run (Leap and the QPU report microseconds).
 
 - `results_io.py`
   - `create_log_context`: sends `print` output to a log file.
