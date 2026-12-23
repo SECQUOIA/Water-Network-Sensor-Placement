@@ -8,10 +8,10 @@ problem is
     min  sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)
     s.t. sum_i x_i <= s,   x in {0, 1}^n.
 
-``c_i`` is the junction's demand divided by the largest demand, plus its degree
-centrality ``deg_i / (n - 1)``. ``w_ij`` is the pipe's edge betweenness
-centrality. Both follow ``centrality`` in ``src/network.py``, which divides the
-degree term by ``n - 1`` once since issue #9.
+``c_i`` is the junction's demand divided by the largest demand (by 1 when every
+demand is 0), plus its degree centrality ``deg_i / (n - 1)``. ``w_ij`` is the
+pipe's edge betweenness centrality. Since issue #9 the degree term is divided
+by ``n - 1`` once, which networkx's ``degree_centrality`` already does.
 
 Expanding the product gives the generic QKP form that every instance file
 stores. The linear values are ``c_i - sum_j w_ij``, each pipe adds one
@@ -54,10 +54,10 @@ COMMITTED_MAX_NODES = 1000
 WDN_NETWORKS: dict[str, tuple[str, str, int]] = {
     "Test": ("Test_WDN", "Test", 5),
     "Apulia": ("Apulia_WDN", "Apulia_WDN", 6),
-    "Fossolo": ("Fossolo_WDN", "Fossolo_WDN", 8),
-    "ZJ": ("ZJ_WDN", "ZJ_WDN", 12),
+    "Fossolo": ("Fossolo_WDN", "Fossolo_WDN", 1),
+    "ZJ": ("ZJ_WDN", "ZJ_WDN", 15),
     "Modena": ("Modena_WDN", "Modena_WDN", 82),
-    "Kentucky": ("Kentucky_WDN", "Kentucky_WDN", 149),
+    "Kentucky": ("Kentucky_WDN", "Kentucky_WDN", 151),
     "Fourteen_Pipe": ("Fourteen_Pipe_WDN", "Fourteen_Pipe_WDN", 2),
     "Modified_Nineteen_Pipe": ("Modified_Nineteen_Pipe_WDN", "Modified_Nineteen_Pipe_WDN", 6),
     "Nineteen_Pipe": ("Nineteen_Pipe_WDN", "Nineteen_Pipe_WDN", 5),
@@ -205,6 +205,7 @@ def sensor_placement_costs(
 
     ``c_i = q_i / max_j q_j + deg(i) / (n - 1)``, the demand divided by the largest
     demand plus networkx's degree centrality, and ``w_ij`` is the edge betweenness.
+    When every demand is 0 the demand term is 0.
 
     Args:
         graph: The network graph.
@@ -358,7 +359,8 @@ def write_wdn_instances(
     """Write two QKP instances per network in ``WDN_NETWORKS``.
 
     One budget is the sensor count of the unbudgeted optimum, so it does not
-    bind. The other is half of that, so it binds. A network whose folder has a
+    bind. The other is half of that, so it binds. A network whose unbudgeted
+    optimum places one sensor gets only that budget. A network whose folder has a
     ``Source.txt`` gets that file's first line, its data citation, as
     ``network_source``.
 
@@ -378,10 +380,10 @@ def write_wdn_instances(
             continue
         citation = _network_citation(data_root / folder)
         weights = sensor_placement_costs(graph, demand)
-        for capacity in (unbudgeted // 2, unbudgeted):
+        for capacity in sorted({max(1, unbudgeted // 2), unbudgeted}):
             instance = wdn_qkp_instance(graph, demand, capacity, network, citation, weights)
             instance["Description"] += (
-                f" The unbudgeted optimum places {unbudgeted} sensors, so "
+                f" The unbudgeted optimum places {unbudgeted} sensor{'s' if unbudgeted > 1 else ''}, so "
                 + ("this budget binds." if capacity < unbudgeted else "this budget does not bind.")
             )
             if solve:

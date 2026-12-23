@@ -2,18 +2,18 @@
 
 This folder turns the sensor-placement problem from the notebooks into quadratic knapsack (QKP) benchmark instances, for testing classical and quantum constraint-handling methods on a realistic constrained problem with known optima.
 
-The objective is the same as in the notebooks, but the budget is an inequality, so a solution may use fewer than `s` sensors.
+The objective is the one in `WDN_Sensor_Placement.ipynb`, but the budget is an inequality, so a solution may use fewer than `s` sensors.
 
 ```text
 min  sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)
 s.t. sum_i x_i <= s,   x in {0, 1}^n
 ```
 
-`c_i` is the junction's demand divided by the largest demand, plus its degree divided by `n - 1` (networkx's degree centrality), and `w_ij` is the pipe's edge betweenness. Before #9 the degree term was divided by `n - 1` twice, as `WDN_Sensor_Placement_Latest.ipynb` still does, which left it at most `1 / (n - 1)`.
+`c_i` is the junction's demand divided by the largest demand (by 1 when every demand is 0), plus its degree divided by `n - 1` (networkx's degree centrality), and `w_ij` is the pipe's edge betweenness. Before #9 the degree term was divided by `n - 1` twice, as `WDN_Sensor_Placement_Latest.ipynb` still does, which left it at most `1 / (n - 1)`.
 
 ## Instances
 
-The 90 `wdn_*` files in `instances/` give two budgets for each of 45 networks in `Data/WDN_Data` with 12 to 964 nodes. One budget is the sensor count of the unbudgeted optimum, so it does not bind, and the other is half of that, so it does. Each file stores the problem in a generic QKP form with linear `values`, pairwise `quadratic_values`, a `constant`, a `sense`, integer `weights` and a `capacity`, plus the junction names in `items` and its Gurobi 13.0.2 optimum in `optimal_objective` and `optimal_solution`.
+The 89 `wdn_*` files in `instances/` cover 45 networks in `Data/WDN_Data` with 12 to 964 nodes. One budget is the sensor count of the unbudgeted optimum, so it does not bind, and the other is half of that, so it does. Fossolo's unbudgeted optimum places a single sensor, so it has only that budget. Each file stores the problem in a generic QKP form with linear `values`, pairwise `quadratic_values`, a `constant`, a `sense`, integer `weights` and a `capacity`, plus the junction names in `items` and its Gurobi 13.0.2 optimum in `optimal_objective` and `optimal_solution`.
 
 Every network except Test comes from the [Water Distribution System Research Database](https://uknowledge.uky.edu/wdsrd/), which releases its networks under CC BY-NC 4.0. Each of those instance files records the network's recommended citation in `network_source`, so reuse should credit it and stay non-commercial.
 
@@ -31,7 +31,7 @@ It rewrites `qkp/instances` from `Data/WDN_Data` in about 15 seconds and reprodu
 
 ## Synthetic networks
 
-`synthetic_wdn_generation.py` builds the same sensor-placement problem on random networks of any size. Junctions are placed at random in the unit square and joined by their Euclidean minimum spanning tree, and random Delaunay edges then close loops. The networks are planar with an average degree of about 2.6, close to the real ones, and demands are lognormal with a similar spread. `instances/` has 98 of them, from 50 networks with 10 to 100 junctions in steps of 10 and five seeds per size. Budgets and recorded optima follow the same rules as the real instances, except that a network whose unbudgeted optimum places one sensor gets only that budget, as two of the 10-junction networks do. Each file keeps the generator arguments that rebuild it. The command below writes other sizes or seeds, and it needs `gurobipy` to find the unbudgeted optimum.
+`synthetic_wdn_generation.py` builds the same sensor-placement problem on random networks of any size. Junctions are placed at random in the unit square and joined by their Euclidean minimum spanning tree, and random Delaunay edges then close loops. The networks are planar with an average degree of about 2.6, close to the real ones, and demands are lognormal with a similar spread. `instances/` has 98 of them, from 50 networks with 10 to 100 junctions in steps of 10 and five seeds per size. Budgets and recorded optima follow the same rules as the real instances, except that a network whose unbudgeted optimum places one sensor gets only that budget, as two of the 10-junction networks do. A network whose unbudgeted optimum places no sensor is rejected with an error, as 10 junctions with seed 5 are. Each file keeps the generator arguments that rebuild it. The command below writes other sizes or seeds, and it needs `gurobipy` to find the unbudgeted optimum.
 
 ```bash
 python -m qkp.synthetic_wdn_generation --sizes 120 150 --seeds 5 6
