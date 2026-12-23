@@ -95,43 +95,91 @@
    "layout": "Advantage (Pegasus P16)",
    "share_missing": 0.0,
    "working_qubits": 5640,
-   "largest_full_problem": 180,
-   "longest_chain": 17
+   "busclique_full_problem": 180,
+   "busclique_longest_chain": 17,
+   "full_problem_same_chain": 180,
+   "full_problem_extended": 180,
+   "extended_longest_chain": 17,
+   "longest_chain_for": {
+    "150": 17,
+    "170": 17
+   },
+   "certificate": "qkp/results/clique_embeddings/pegasus_0missing_K180.json"
   },
   {
    "layout": "Advantage (Pegasus P16)",
    "share_missing": 0.02,
    "working_qubits": 5529,
-   "largest_full_problem": 148,
-   "longest_chain": 17
+   "busclique_full_problem": 148,
+   "busclique_longest_chain": 17,
+   "full_problem_same_chain": 159,
+   "full_problem_extended": 167,
+   "extended_longest_chain": 55,
+   "longest_chain_for": {
+    "150": 17,
+    "170": null
+   },
+   "certificate": "qkp/results/clique_embeddings/pegasus_0.02missing_K167.json"
   },
   {
    "layout": "Advantage (Pegasus P16)",
    "share_missing": 0.05,
    "working_qubits": 5326,
-   "largest_full_problem": 102,
-   "longest_chain": 18
+   "busclique_full_problem": 102,
+   "busclique_longest_chain": 18,
+   "full_problem_same_chain": 130,
+   "full_problem_extended": 143,
+   "extended_longest_chain": 52,
+   "longest_chain_for": {
+    "150": null,
+    "170": null
+   },
+   "certificate": "qkp/results/clique_embeddings/pegasus_0.05missing_K143.json"
   },
   {
    "layout": "Advantage2 (Zephyr Z12,4)",
    "share_missing": 0.0,
    "working_qubits": 4800,
-   "largest_full_problem": 184,
-   "longest_chain": 13
+   "busclique_full_problem": 184,
+   "busclique_longest_chain": 13,
+   "full_problem_same_chain": 184,
+   "full_problem_extended": 190,
+   "extended_longest_chain": 51,
+   "longest_chain_for": {
+    "150": 13,
+    "170": 13
+   },
+   "certificate": "qkp/results/clique_embeddings/zephyr_0missing_K190.json"
   },
   {
    "layout": "Advantage2 (Zephyr Z12,4)",
    "share_missing": 0.02,
    "working_qubits": 4704,
-   "largest_full_problem": 162,
-   "longest_chain": 14
+   "busclique_full_problem": 162,
+   "busclique_longest_chain": 14,
+   "full_problem_same_chain": 172,
+   "full_problem_extended": 178,
+   "extended_longest_chain": 44,
+   "longest_chain_for": {
+    "150": 14,
+    "170": 14
+   },
+   "certificate": "qkp/results/clique_embeddings/zephyr_0.02missing_K178.json"
   },
   {
    "layout": "Advantage2 (Zephyr Z12,4)",
    "share_missing": 0.05,
    "working_qubits": 4529,
-   "largest_full_problem": 119,
-   "longest_chain": 14
+   "busclique_full_problem": 119,
+   "busclique_longest_chain": 14,
+   "full_problem_same_chain": 138,
+   "full_problem_extended": 151,
+   "extended_longest_chain": 36,
+   "longest_chain_for": {
+    "150": 35,
+    "170": null
+   },
+   "certificate": "qkp/results/clique_embeddings/zephyr_0.05missing_K151.json"
   }
  ],
  "coefficient_spread": {
