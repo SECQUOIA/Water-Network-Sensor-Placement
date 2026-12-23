@@ -53,6 +53,19 @@ notebook selects: there the penalty enforces nothing and only rescales the energ
 landscape.
 \end{abstract}
 
+\paragraph{Machine-checked proofs.}
+Every result of Sections~\ref{sec:setup} to~\ref{sec:wdn} is also proved in Lean~4
+with Mathlib, in \texttt{docs/penalty\_parameter/lean}. The Lean proofs start from the
+definitions of $f$, $F_\rho$, $G_\rho$, the sorted values, the critical penalties, the
+repository costs and the normalized edge betweenness, which is built from counts of
+shortest walks, so Lemma~\ref{lem:betweenness} is proved there rather than assumed.
+Every main theorem depends only on Lean's standard axioms, a CI job checks this on
+every change, and the README of that folder maps each result to its Lean theorem. The
+formalization also shows that the hypothesis $\rble>0$ of
+Theorem~\ref{thm:le-boundary} is not needed, that $n\ge2$ suffices in
+Corollary~\ref{cor:wdn}, and that Proposition~\ref{prop:le-sharp}(b) needs a separate
+argument for $\rho<0$, which its proof below now gives.
+
 \section{Setup}
 \label{sec:setup}
 
@@ -403,10 +416,14 @@ more than $s$ sensors.
 $\rsle(0)=\rseq(0)=\max\{0,\max_ia_i\}=\rble$ by
 Proposition~\ref{prop:eq-sharp}(a); Theorem~\ref{thm:le} gives $\rsle(s)\le\rble$
 for every $s$.
-(b) A point with at most $s$ sensors monitors at most $s$ pipes, so $M_s=w$. The
-point $\x^\bullet$ with one sensor per pipe has $\min_\y G_\rho(\x^\bullet,\y)=\rho$,
-attained at $\y=\mathbf0$, which is below $M_s$ when $\rho<w$; hence no point
-with at most $s$ sensors is a minimizer.
+(b) A point with at most $s$ sensors monitors at most $s$ pipes, so $M_s=w$ and
+$f(\x)\ge w$ whenever $\sum_ix_i\le s$. If $0\le\rho<w$, the point $\x^\bullet$ with
+one sensor per pipe has $G_\rho(\x^\bullet,\mathbf0)=\rho<w\le G_\rho(\x,\y)$ for every
+$(\x,\y)$ with $\sum_ix_i\le s$. If $\rho<0$, compare instead with $(\ones,\ones)$,
+every sensor and every slack bit set, which has $f(\ones)=0$ and residual
+$D:=s+2+B(\ones)\ge s+2$. Every $(\x,\y)$ has $-s\le d(\x,\y)\le D$, so $d^2\le D^2$
+and $G_\rho(\x,\y)\ge f(\x)+\rho D^2>\rho D^2=G_\rho(\ones,\ones)$ whenever
+$f(\x)\ge w>0$. In both cases no point with at most $s$ sensors is a minimizer.
 \end{proof}
 
 \begin{remark}[Why the cost term disappears]
