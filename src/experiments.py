@@ -7,10 +7,10 @@ import pyomo.environ as pyo
 from tabu import TabuSampler
 
 from .analysis import calculate_approximation_ratio
-from .formulations import QUBO_dimod, build_Q_matrix
+from .formulations import INEQUALITY, QUBO_dimod, build_Q_matrix
 
 
-def coverage(G, s, model, MIQP, solver):
+def coverage(G, s, model, MIQP, solver, budget=INEQUALITY):
     """Computes and plots coverage metrics for the Water Distribution Network (WDN) using both MIP and QUBO formulations.
     This function iteratively solves the MIP and QUBO models for different numbers of sensors and records
     the objective values. It uses the Gurobi solver to find the optimal solutions and appends the results
@@ -22,6 +22,9 @@ def coverage(G, s, model, MIQP, solver):
         model: The base Pyomo model to clone for each run.
         MIQP: The MIQP function to use for model construction.
         solver: The Pyomo solver instance to use.
+        budget (str): The budget passed to MIQP. The default "inequality" (sum x <= s) gives the coverage
+            curve M_s of docs/penalty_parameter/penalty_thresholds.tex, which this function computed before
+            issue #10; "equality" (sum x = s) gives m_s.
     Returns:
         list: A list of objective values obtained from the MIP formulation.
     Raises:
@@ -33,7 +36,7 @@ def coverage(G, s, model, MIQP, solver):
     """
     objective_value_list_MIP = []
     for s_val in s:
-        model_MIQP = MIQP(G, model, s_val)
+        model_MIQP = MIQP(G, model, s_val, budget=budget)
         results_MIQP = solver.solve(model_MIQP, tee=True)
         objective_value_MIP = pyo.value(model_MIQP.obj)
         objective_value_list_MIP.append(objective_value_MIP)
