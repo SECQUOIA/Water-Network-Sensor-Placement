@@ -195,12 +195,8 @@ def test__calculate_tts__given_a_dimod_sampleset__reads_samples_energies_and_occ
     assert p_fea == pytest.approx(0.75)
 
 
-@pytest.mark.xfail(
-    reason="BUG-06: for samples that are not dicts (e.g. numpy arrays) the sensor count is never "
-    "recomputed, so every read counts as feasible",
-    raises=AssertionError,
-)
 def test__calculate_tts__given_array_samples__counts_only_reads_with_s_sensors_as_feasible() -> None:
+    """Regression test for BUG-06 (#10): array samples used to count as feasible whatever their sensor count."""
     # Arrange
     samples = [(np.array([1, 1, 0]), 1.0, 5), (np.array([1, 0, 0]), 2.0, 5)]
 
@@ -209,6 +205,73 @@ def test__calculate_tts__given_array_samples__counts_only_reads_with_s_sensors_a
 
     # Assert
     assert p_fea == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    "first,second",
+    [([1, 1, 0], [1, 0, 0]), ((1, 1, 0), (1, 0, 0)), ({0: 1, 1: 1, 2: 0}, {0: 1, 1: 0, 2: 0})],
+    ids=["lists", "tuples", "dicts"],
+)
+def test__calculate_tts__given_list_tuple_or_dict_samples__counts_only_reads_with_s_sensors_as_feasible(
+    first, second
+) -> None:
+    # Arrange: the first sample places 2 sensors (feasible for s = 2), the second places 1.
+    samples = [(first, 1.0, 1), (second, 2.0, 3)]
+
+    # Act
+    _, _, _, p_fea = analysis.calculate_tts(samples, s=2, energy_threshold=1.0, exec_time=1.0)
+
+    # Assert
+    assert p_fea == pytest.approx(0.25)
+
+
+def test__calculate_tts__given_the_data_view_of_a_sampleset__counts_its_sensors() -> None:
+    """The notebook (cells 48 to 51) passes sampleset.data([...]), a generator of named tuples."""
+    # Arrange
+    sampleset = dimod.SampleSet.from_samples(
+        [[1, 1, 0], [1, 0, 0]], vartype="BINARY", energy=[1.0, 2.0], num_occurrences=[1, 3]
+    )
+
+    # Act
+    _, _, _, p_fea = analysis.calculate_tts(
+        sampleset.data(["sample", "energy", "num_occurrences"]), s=2, energy_threshold=1.0, exec_time=1.0
+    )
+
+    # Assert
+    assert p_fea == pytest.approx(0.25)
+
+
+def test__calculate_tts__given_an_inequality_budget__counts_reads_with_at_most_s_sensors_as_feasible() -> None:
+    # Arrange: 0, 1, 2 and 3 sensors; with s = 2, three of the four reads are feasible.
+    samples = [([0, 0, 0], 5.0, 1), ([1, 0, 0], 5.0, 1), ([1, 1, 0], 5.0, 1), ([1, 1, 1], 5.0, 1)]
+
+    # Act
+    _, _, _, p_fea = analysis.calculate_tts(samples, s=2, energy_threshold=1.0, exec_time=1.0, budget="inequality")
+
+    # Assert
+    assert p_fea == pytest.approx(0.75)
+
+
+@pytest.mark.parametrize(
+    "sample",
+    [[1, 0, 0, 1, 1], {0: 1, 1: 0, 2: 0, 3: 1, 4: 1}, {"0": 1, "1": 0, "2": 0, "3": 1, "4": 1}],
+    ids=["list", "dimod_labels", "json_labels"],
+)
+def test__calculate_tts__given_num_nodes__does_not_count_the_slack_bits_as_sensors(sample) -> None:
+    """Three nodes (one sensor) and two slack bits set to 1: the read places 1 sensor, not 3."""
+    # Act
+    _, _, _, p_fea = analysis.calculate_tts(
+        [(sample, 1.0, 1)], s=1, energy_threshold=1.0, exec_time=1.0, budget="inequality", num_nodes=3
+    )
+
+    # Assert
+    assert p_fea == pytest.approx(1.0)
+
+
+def test__calculate_tts__given_an_unknown_budget__raises_value_error() -> None:
+    # Act / Assert
+    with pytest.raises(ValueError, match="budget"):
+        analysis.calculate_tts([([1], 1.0, 1)], s=1, energy_threshold=1.0, exec_time=1.0, budget="<=")
 
 
 # =============================================================================

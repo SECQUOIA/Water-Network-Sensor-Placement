@@ -134,39 +134,63 @@ def bin_energy_levels(df, bin_size=0.1, round_decimals=2):
     return binned_df
 
 
-def calculate_tts(sample_set, s, energy_threshold, exec_time):
+def _sensor_count(sample, num_nodes=None):
+    """Returns the number of sensors one sample places: the sum of its sensor variables.
+
+    sample is dict-like (a dict or a dimod sample, keyed by variable label) or a sequence (a NumPy array,
+    list or tuple, in variable order). With num_nodes, only the variables 0 to num_nodes - 1 count, which
+    leaves out the slack bits that build_Q_matrix(..., budget="inequality") places after the nodes; the
+    labels of a dict-like sample must then be integers or integer strings, as in dimod and JSON samples.
+    """
+    if hasattr(sample, "items"):
+        if num_nodes is None:
+            return sum(sample.values())
+        return sum(value for label, value in sample.items() if int(label) < num_nodes)
+    values = np.asarray(sample).ravel()
+    return values.sum() if num_nodes is None else values[:num_nodes].sum()
+
+
+def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):
     """
     Calculate the time to solution (optimality or feasibility) for the simulated annealing solver.
     Parameters
     ----------
     sample_set : dimod.SampleSet or iterable
-        The samples returned by the simulated or quantum annealing solver.
+        The samples returned by the simulated or quantum annealing solver, or an iterable of
+        (sample, energy, num_occurrences) where each sample is dict-like (a dict or dimod sample) or a
+        NumPy array, list or tuple of 0/1 values in variable order.
     s : int
         The expected total size for feasible solutions.
     energy_threshold : float
         The energy threshold for the optimal or feasible solution.
     exec_time : float
-        The execution time of the simulated or quantum annealing solver.
+        The execution time of the simulated or quantum annealing solver. The TTS values are in the same
+        unit.
+    budget : str, optional
+        "equality" (default) counts a read as feasible when it places exactly s sensors, "inequality"
+        when it places at most s.
+    num_nodes : int, optional
+        Count only the first num_nodes variables as sensors, leaving out the slack bits of the inequality
+        QUBO. Default None counts every variable.
     Returns
     -------
     tuple
         (TTS_opt, TTS_fea, p_opt, p_fea)
     """
+    if budget not in ("equality", "inequality"):
+        raise ValueError(f"budget must be 'equality' or 'inequality', got {budget!r}")
     if hasattr(sample_set, 'data'):
         samples_data = list(sample_set.data(['sample', 'energy', 'num_occurrences']))
     else:
         samples_data = list(sample_set)
     tts = exec_time
-    total_size = s
     p_opt = 0
     p_fea = 0
     n = 0
     for sample, energy, num_ocu in samples_data:
-        if isinstance(sample, dict):
-            total_size = sum(sample.values())
-        elif hasattr(sample, 'values'):
-            total_size = sum(sample.values())
-        if total_size == s:
+        sensors = _sensor_count(sample, num_nodes)
+        feasible = (sensors == s) if budget == "equality" else (sensors <= s)
+        if feasible:
             p_fea += num_ocu
         if energy <= energy_threshold:
             p_opt += num_ocu
