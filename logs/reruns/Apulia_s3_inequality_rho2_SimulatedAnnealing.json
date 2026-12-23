@@ -1,0 +1,47 @@
+{
+ "run": "Apulia_s3_inequality_rho2_SimulatedAnnealing",
+ "city": "Apulia",
+ "s": 3,
+ "budget": "inequality",
+ "penalty": "2",
+ "rho": 2.0,
+ "solver": "SimulatedAnnealing",
+ "seed": 1047798145,
+ "settings": {
+  "num_reads": 1000,
+  "num_sweeps": 1000,
+  "beta_schedule_type": "geometric",
+  "beta_range": [
+   0.0037671042421736156,
+   3.912023005428146
+  ]
+ },
+ "num_variables": 26,
+ "slack_coefficients": [
+  1,
+  2
+ ],
+ "f_star": 2.7042927159612313,
+ "run_time_seconds": 1.3607218265533447,
+ "best_energy": 2.7074403519881685,
+ "best_feasible_sensors": [
+  "J-1",
+  "J-6",
+  "J-8"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 0.998,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 2.70744035198822,
+ "gap_percent": 0.1163940578033849,
+ "time_per_read_seconds": 0.0013607218265533447,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.0010083267501063613,
+ "sensor_count_distribution": {
+  "1": 6,
+  "2": 115,
+  "3": 877,
+  "4": 2
+ },
+ "timestamp": "2026-12-23T05:57:40+00:00"
+}

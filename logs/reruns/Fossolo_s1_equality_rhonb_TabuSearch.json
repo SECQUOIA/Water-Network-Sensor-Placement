@@ -1,0 +1,35 @@
+{
+ "run": "Fossolo_s1_equality_rhonb_TabuSearch",
+ "city": "Fossolo",
+ "s": 1,
+ "budget": "equality",
+ "penalty": "nb",
+ "rho": 21.00935093509351,
+ "solver": "TabuSearch",
+ "seed": 1015272153,
+ "settings": {
+  "num_reads": 1000,
+  "timeout_ms": 20,
+  "tenure": "default"
+ },
+ "num_variables": 37,
+ "slack_coefficients": [],
+ "f_star": 3.643393393393392,
+ "run_time_seconds": 21.012487649917603,
+ "best_energy": 3.643393393393392,
+ "best_feasible_sensors": [
+  "T-1"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.992,
+ "best_feasible_objective": 3.6433933933933935,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.021012487649917602,
+ "tts99_optimal_seconds": 0.020041382338362532,
+ "tts99_feasible_seconds": 0.021012487649917602,
+ "sensor_count_distribution": {
+  "1": 1000
+ },
+ "timestamp": "2026-12-23T05:58:02+00:00"
+}

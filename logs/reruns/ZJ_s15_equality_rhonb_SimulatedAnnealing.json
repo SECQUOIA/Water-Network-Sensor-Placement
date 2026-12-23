@@ -1,0 +1,53 @@
+{
+ "run": "ZJ_s15_equality_rhonb_SimulatedAnnealing",
+ "city": "ZJ",
+ "s": 15,
+ "budget": "equality",
+ "penalty": "nb",
+ "rho": 26.536371061456702,
+ "solver": "SimulatedAnnealing",
+ "seed": 1088325783,
+ "settings": {
+  "num_reads": 1000,
+  "num_sweeps": 1000,
+  "beta_schedule_type": "geometric",
+  "beta_range": [
+   0.00013256630920423186,
+   0.3520213299983075
+  ]
+ },
+ "num_variables": 114,
+ "slack_coefficients": [],
+ "f_star": 5.5606982181778735,
+ "run_time_seconds": 15.285526990890503,
+ "best_energy": 7.7845453864574665,
+ "best_feasible_sensors": [
+  "J-4",
+  "J-20",
+  "J-24",
+  "J-28",
+  "J-33",
+  "J-38",
+  "J-44",
+  "J-48",
+  "J-56",
+  "J-58",
+  "J-69",
+  "J-78",
+  "J-100",
+  "J-108",
+  "J-110"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 7.784545368148388,
+ "gap_percent": 39.99222872229926,
+ "time_per_read_seconds": 0.015285526990890502,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.015285526990890502,
+ "sensor_count_distribution": {
+  "15": 1000
+ },
+ "timestamp": "2026-12-23T05:56:12+00:00"
+}
