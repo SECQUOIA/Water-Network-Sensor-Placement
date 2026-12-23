@@ -17,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
 from qkp.qkp_generation import qkp_objective
 from qkp.quantum_hardware_fit import (
     coefficient_spread,
+    is_clique_embedding,
     ising,
     qubo,
     qubo_energy,
@@ -170,7 +171,69 @@ def test_committed_results_are_consistent() -> None:
         else:
             assert row["qubits"] > 156
     full = [r for r in results["annealer_layouts"] if r["share_missing"] == 0]
-    assert {r["largest_full_problem"] for r in full} == {180, 184}
+    assert {r["busclique_full_problem"] for r in full} == {180, 184}
+
+
+def test_is_clique_embedding_accepts_a_hand_built_embedding_and_rejects_each_defect() -> None:
+    nx = pytest.importorskip("networkx")
+
+    # Three chains of two qubits around a six-cycle; each pair meets on one coupler.
+    graph = nx.cycle_graph(6)
+    good = {0: [0, 1], 1: [2, 3], 2: [4, 5]}
+    assert is_clique_embedding(graph, good)
+    assert not is_clique_embedding(graph, {0: [0, 1], 1: [1, 2], 2: [4, 5]})  # shared qubit
+    assert not is_clique_embedding(graph, {0: [0, 2], 1: [3], 2: [4, 5]})  # broken chain
+    assert not is_clique_embedding(graph, {0: [0, 1], 1: [2, 3], 2: [4, 6]})  # missing qubit
+    assert not is_clique_embedding(graph, {0: [0, 1], 1: [2, 3], 2: []})  # empty chain
+    cut = graph.copy()
+    cut.remove_edge(5, 0)  # chains 0 and 2 no longer share a coupler
+    assert not is_clique_embedding(cut, good)
+
+
+def test_extend_clique_embedding_keeps_the_start_and_stays_valid_on_a_damaged_layout() -> None:
+    dnx = pytest.importorskip("dwave_networkx")
+    pytest.importorskip("minorminer")
+    import random
+
+    from qkp.quantum_hardware_fit import busclique_embedding, extend_clique_embedding
+
+    graph = dnx.pegasus_graph(4)
+    rng = random.Random(0)
+    graph.remove_nodes_from([q for q in list(graph.nodes) if rng.random() < 0.05])
+    start = busclique_embedding(graph)
+    extended = extend_clique_embedding(graph, start)
+    assert len(extended) >= len(start)
+    assert all(extended[k] == sorted(start[k]) for k in start)
+    for size in range(len(start), len(extended) + 1):
+        assert is_clique_embedding(graph, {k: extended[k] for k in range(size)})
+
+
+def test_committed_clique_embeddings_are_valid_and_match_the_results() -> None:
+    pytest.importorskip("dwave_networkx")
+    from qkp.quantum_hardware_fit import LAYOUTS, damaged_layout
+
+    rows = json.loads(RESULTS.read_text())["annealer_layouts"]
+    assert len(rows) == 6
+    for row in rows:
+        cert = json.loads((REPO_ROOT / row["certificate"]).read_text())
+        layout, graph_call = LAYOUTS[row["layout"]]
+        assert cert["graph"] == graph_call
+        graph, removed = damaged_layout(layout, cert["share_missing"], cert["removal_seed"])
+        assert removed == cert["removed_qubits"]
+        assert graph.number_of_nodes() == row["working_qubits"]
+        chains = [cert["embedding"][str(k)] for k in range(len(cert["embedding"]))]
+        assert is_clique_embedding(graph, dict(enumerate(chains)))
+        assert len(chains) == row["full_problem_extended"]
+        assert max(map(len, chains)) == row["extended_longest_chain"]
+        assert cert["busclique_full_problem"] == row["busclique_full_problem"]
+        bound = max(map(len, chains[: row["busclique_full_problem"]]))
+        assert bound == row["busclique_longest_chain"]
+        same = row["full_problem_same_chain"]
+        assert max(map(len, chains[:same])) <= bound
+        assert same == len(chains) or len(chains[same]) > bound
+        for size, chain in row["longest_chain_for"].items():
+            expected = max(map(len, chains[: int(size)])) if int(size) <= len(chains) else None
+            assert chain == expected
 
 
 def test_gurobi_time_proves_a_small_instance_of_the_hard_recipe() -> None:

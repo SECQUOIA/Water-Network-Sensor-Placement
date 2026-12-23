@@ -32,14 +32,16 @@ No. The hard instances have 150 items, and Gurobi does not prove them optimal in
 instance needs 49,143 two-qubit gates, so a run almost never finishes without a gate
 error. The same recipe at 20 to 30 items gives circuits of 755 to 1,440 two-qubit
 gates, but Gurobi proves those instances optimal in a few hundredths of a second.
-On D-Wave annealers, a fully connected problem with 150 variables embeds only when
-nearly every qubit works, and the instance's item values run from 8 to 500,301.
-That spread is far finer than the roughly 1\% precision to which an annealer sets
-its coefficients. The difficulty of these instances lies in small differences
+On D-Wave annealers the obstacle is precision, not size. A fully connected problem
+with 150 variables embeds on both layouts with every qubit working, and still embeds
+with 2\% of the Advantage qubits or 5\% of the Advantage2 qubits removed at random.
+But the instance's item values run from 8 to 500,301, a spread far finer than the
+roughly 1\% precision to which an annealer sets its coefficients. The difficulty of these instances lies in small differences
 between nearly equal packings, and current hardware cannot resolve them.
 
 All numbers come from \nolinkurl{qkp/quantum_hardware_fit.py} and are stored in
-\nolinkurl{qkp/results/quantum_hardware_fit.json}. No quantum hardware time was used.
+\nolinkurl{qkp/results/quantum_hardware_fit.json}, with the embeddings behind the
+D-Wave sizes in \nolinkurl{qkp/results/clique_embeddings}. No quantum hardware time was used.
 
 \section{The instance}
 
@@ -130,40 +132,57 @@ the counts above.
 An annealer's qubits connect only to their neighbours, about 15 on the Pegasus
 layout of Advantage and 20 on the Zephyr layout of Advantage2. A variable that must
 interact with every other variable is represented by a chain of physical qubits that
-are held together. Table~\ref{tab:dwave} gives the largest fully connected problem
-that embeds, found with the clique embedder in \texttt{minorminer}~0.2.23 on layouts
-from \texttt{dwave-networkx}~0.8.19. The full Pegasus layout gives 180 variables,
-which matches D-Wave's data sheet~\cite{dwave-datasheet}, and the full Zephyr layout
-gives 184. Real chips have some qubits that do not work. The code
-removes a share of qubits at random to show how quickly the largest problem shrinks.
-D-Wave describes its Advantage2 system as having over 4,400 qubits~\cite{dwave-adv2}
-on a layout with 4,800 positions, so about 8\% are missing there.
+are held together. Real chips have some qubits that do not work, so the code also
+removes a share of qubits at random. D-Wave describes its Advantage2 system as having
+over 4,400 qubits~\cite{dwave-adv2} on a layout with 4,800 positions, so about 8\%
+are missing there.
+
+Table~\ref{tab:dwave} gives fully connected problems that embed on layouts from
+\texttt{dwave-networkx}~0.8.19. The clique embedder \texttt{busclique} in
+\texttt{minorminer}~0.2.23 gives 180 variables on the full Pegasus layout, which
+matches D-Wave's data sheet~\cite{dwave-datasheet}, and 184 on the full Zephyr
+layout. These are the largest cliques of its own construction, not the largest
+problems that embed. Starting from its embedding, the code adds one variable at a
+time, each as the shortest chain it finds in the unused qubits that couples to every
+existing chain, and stops when it finds none. The existing chains never change, so
+the first $k$ chains always embed a problem with $k$ variables. Every embedding is
+checked from scratch and stored, and its size bounds the largest problem that embeds
+from below.
 
 \begin{table}[h]
   \centering
   \small
-  \begin{tabular}{lrrrr}
+  \begin{tabular}{lrrrrr}
     \toprule
-    Layout & Qubits  & Working & Largest full & Longest \\
-           & missing & qubits  & problem      & chain   \\
+    Layout & Qubits  & Working & \texttt{busclique} & Same  & Extended \\
+           & missing & qubits  &                     & chain &          \\
     \midrule
-    Advantage (Pegasus P16)   & 0\% & 5,640 & 180 & 17 \\
-                              & 2\% & 5,529 & 148 & 17 \\
-                              & 5\% & 5,326 & 102 & 18 \\
-    Advantage2 (Zephyr Z12,4) & 0\% & 4,800 & 184 & 13 \\
-                              & 2\% & 4,704 & 162 & 14 \\
-                              & 5\% & 4,529 & 119 & 14 \\
+    Advantage (Pegasus P16)   & 0\% & 5,640 & 180 (17) & 180 & 180 (17) \\
+                              & 2\% & 5,529 & 148 (17) & 159 & 167 (55) \\
+                              & 5\% & 5,326 & 102 (18) & 130 & 143 (52) \\
+    Advantage2 (Zephyr Z12,4) & 0\% & 4,800 & 184 (13) & 184 & 190 (51) \\
+                              & 2\% & 4,704 & 162 (14) & 172 & 178 (44) \\
+                              & 5\% & 4,529 & 119 (14) & 138 & 151 (36) \\
     \bottomrule
   \end{tabular}
-  \caption{Largest fully connected problem that embeds, with qubits removed at random
-  (seed 0). The instance needs 150 variables with the unbalanced penalty and 170 with
+  \caption{Fully connected problems that embed, with qubits removed at random
+  (seed 0) and the longest chain in parentheses. Same chain is the largest problem
+  the extension reaches with no chain longer than the longest \texttt{busclique}
+  chain. The instance needs 150 variables with the unbalanced penalty and 170 with
   the slack penalty.}
   \label{tab:dwave}
 \end{table}
 
-Random removal is only a stand-in, since the missing qubits on a real chip are not
-random. The exact working layout of each system can be read for free with a D-Wave
-Leap account, which would settle whether 150 variables embed.
+With every qubit working, both layouts hold the 150 variables of the unbalanced
+penalty and the 170 of the slack penalty with the chains of \texttt{busclique}. With
+2\% of the qubits removed, 150 variables still embed on both layouts with chains of
+at most 17 qubits. With 5\% removed they embed on Zephyr with chains of up to 35
+qubits, while on Pegasus the search stops at 143. A long chain needs a strong
+coupling to stay intact, which leaves less of the coupler range for the problem's
+own coefficients, so long chains add to the precision problem below. Random removal
+is only a stand-in, since the missing qubits on a real chip are not random. The
+exact working layout of each system can be read with a D-Wave Leap account, and the
+same search can be run on it.
 
 \subsection*{Precision}
 
@@ -212,9 +231,11 @@ within a narrow range, and we do not yet know how to build them.
 From the repository root, with \texttt{qiskit}, \texttt{qiskit-ibm-runtime},
 \texttt{dwave-networkx}, \texttt{minorminer} and \texttt{gurobipy} installed, the
 command \verb|python -m qkp.quantum_hardware_fit --gurobi 120| rewrites the
-results file in under a minute. The tests in
-\texttt{tests/test\_quantum\_hardware\_fit.py} check the QUBOs against brute force
-and the embedder against the known largest embeddable problems on small Pegasus and Zephyr layouts.
+results file and the embeddings in a few minutes, and \verb|--annealer-only|
+recomputes only the D-Wave part. The tests in
+\texttt{tests/test\_quantum\_hardware\_fit.py} check the QUBOs against brute force,
+\texttt{busclique} against its known clique sizes on small Pegasus and Zephyr layouts,
+and every stored embedding from scratch.
 
 \begin{thebibliography}{9}
 

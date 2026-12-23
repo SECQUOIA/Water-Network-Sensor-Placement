@@ -7,11 +7,14 @@ circuit from it and maps the circuit onto the 156-qubit IBM Heron r2 layout of
 ``FakeMarrakesh``. It reports the qubits, the two-qubit gates and the chance that
 a run sees no two-qubit gate error at the backend's median CZ error.
 
-The annealer check finds the largest fully connected problem that embeds on the
-D-Wave Advantage (Pegasus P16) and Advantage2 (Zephyr Z12,4) layouts, with every
-qubit working and with some removed at random. It also measures how widely the
-instance's coefficients spread, since an annealer sets every coefficient only to
-within about one percent of its full range.
+The annealer check embeds a fully connected problem on the D-Wave Advantage
+(Pegasus P16) and Advantage2 (Zephyr Z12,4) layouts, with every qubit working and
+with some removed at random. It starts from the clique embedding of
+``minorminer.busclique`` and then adds variables greedily in the unused qubits, so
+the sizes it reports are problems that embed, not proven maxima. Each embedding is
+written to ``qkp/results/clique_embeddings`` and checked from scratch. The check also
+measures how widely the instance's coefficients spread, since an annealer sets
+every coefficient only to within about one percent of its full range.
 
 The QUBO is written for minimization. The capacity constraint becomes either a
 penalty on a slack variable, ``P (sum_i w_i x_i + sum_k b_k s_k - c)**2`` with
@@ -25,7 +28,9 @@ positive ``l1`` and ``l2``.
 Run ``python -m qkp.quantum_hardware_fit --gurobi 120`` from the repository root to
 rewrite ``qkp/results/quantum_hardware_fit.json``. It needs ``qiskit``,
 ``qiskit-ibm-runtime``, ``dwave-networkx`` and ``minorminer``, and ``--gurobi``,
-which also times Gurobi on the smaller instances, needs ``gurobipy``.
+which also times Gurobi on the smaller instances, needs ``gurobipy``. With
+``--annealer-only`` it recomputes only the annealer rows and keeps the rest of the
+file, which needs only ``dwave-networkx`` and ``minorminer``.
 """
 
 from __future__ import annotations
@@ -46,6 +51,11 @@ DEFAULT_INSTANCE = (
 )
 DEFAULT_SIZES = (20, 30, 40, 50, 75, 100)
 MISSING_SHARES = (0.0, 0.02, 0.05)
+CERTIFICATE_DIR = Path("qkp/results/clique_embeddings")
+LAYOUTS = {
+    "Advantage (Pegasus P16)": ("pegasus", "dwave_networkx.pegasus_graph(16)"),
+    "Advantage2 (Zephyr Z12,4)": ("zephyr", "dwave_networkx.zephyr_graph(12, 4)"),
+}
 IBM_QUBITS = 156
 
 
@@ -222,7 +232,10 @@ def ibm_fit(circuit: Any, optimization_level: int = 3, seed: int = 0) -> dict[st
 
 
 def largest_clique(graph: Any) -> tuple[int, int]:
-    """Return the largest fully connected problem that embeds on a D-Wave layout.
+    """Return the size of the clique embedding that ``busclique`` finds.
+
+    ``busclique`` returns the largest clique of its native construction, which is
+    a fully connected problem that embeds but not necessarily the largest one.
 
     Args:
         graph: Pegasus or Zephyr graph from ``dwave_networkx``, possibly with
@@ -232,45 +245,250 @@ def largest_clique(graph: Any) -> tuple[int, int]:
         The number of variables and the longest chain of physical qubits used
         for one variable.
     """
-    from minorminer import busclique
-
-    embedding = busclique.busgraph_cache(graph).largest_clique()
+    embedding = busclique_embedding(graph)
     return len(embedding), max(len(chain) for chain in embedding.values())
 
 
-def dwave_fit(
-    missing_shares: tuple[float, ...] = MISSING_SHARES, seed: int = 0
-) -> list[dict[str, Any]]:
-    """Find the largest fully connected problem on the Advantage and Advantage2 layouts.
+def busclique_embedding(graph: Any) -> dict[int, list[int]]:
+    """Return the clique embedding of ``minorminer.busclique`` with keys 0, 1, ...
 
     Args:
-        missing_shares: Shares of qubits removed at random to mimic dead qubits.
+        graph: Pegasus or Zephyr graph from ``dwave_networkx``.
+
+    Returns:
+        Map from variable to its chain of physical qubits.
+    """
+    from minorminer import busclique
+
+    embedding = busclique.busgraph_cache(graph).largest_clique()
+    return {k: list(embedding[key]) for k, key in enumerate(sorted(embedding))}
+
+
+def damaged_layout(layout: str, share: float, seed: int = 0) -> tuple[Any, list[int]]:
+    """Build a D-Wave layout and remove a share of its qubits at random.
+
+    Every qubit, in the layout's node order, draws one number from
+    ``random.Random(seed)`` and is removed when the draw is below ``share``.
+
+    Args:
+        layout: ``"pegasus"`` for Pegasus P16 or ``"zephyr"`` for Zephyr Z12,4.
+        share: Share of qubits to remove.
         seed: Seed for choosing which qubits to remove.
 
     Returns:
-        One row per layout and share, with the working qubits, the largest
-        fully connected problem and its longest chain.
+        The graph of working qubits and the sorted list of removed qubits.
     """
     import dwave_networkx as dnx
 
-    layouts = {
-        "Advantage (Pegasus P16)": lambda: dnx.pegasus_graph(16),
-        "Advantage2 (Zephyr Z12,4)": lambda: dnx.zephyr_graph(12, 4),
+    graph = dnx.pegasus_graph(16) if layout == "pegasus" else dnx.zephyr_graph(12, 4)
+    rng = random.Random(seed)
+    removed = [q for q in list(graph.nodes) if rng.random() < share]
+    graph.remove_nodes_from(removed)
+    return graph, sorted(removed)
+
+
+def is_clique_embedding(graph: Any, embedding: dict[Any, list[Any]]) -> bool:
+    """Check that ``embedding`` embeds a fully connected problem in ``graph``.
+
+    Every chain must be a nonempty, connected set of qubits of ``graph``, no qubit
+    may belong to two chains, and every pair of chains must share a coupler.
+
+    Args:
+        graph: ``networkx`` graph of working qubits.
+        embedding: Map from variable to its chain of qubits.
+
+    Returns:
+        ``True`` when all of the above hold.
+    """
+    import networkx as nx
+
+    owner: dict[Any, Any] = {}
+    for var, chain in embedding.items():
+        if not chain or any(q not in graph or q in owner for q in chain):
+            return False
+        if not nx.is_connected(graph.subgraph(chain)):
+            return False
+        owner.update((q, var) for q in chain)
+    coupled = {
+        frozenset((owner[u], owner[v]))
+        for u, v in graph.edges
+        if u in owner and v in owner and owner[u] != owner[v]
     }
+    n = len(embedding)
+    return len(coupled) == n * (n - 1) // 2
+
+
+def _new_chain(graph: Any, owner: dict[int, int], rng: random.Random, tries: int) -> set[int] | None:
+    """Find a short chain of unused qubits that touches every existing chain.
+
+    Args:
+        graph: ``networkx`` graph of working qubits.
+        owner: Map from used qubit to its variable.
+        rng: Random source for the starting qubits and ties.
+        tries: Number of starting qubits to try; the shortest chain wins.
+
+    Returns:
+        The qubits of the new chain, or ``None`` when no chain is found.
+    """
+    import networkx as nx
+
+    variables = set(owner.values())
+    free = [q for q in graph if q not in owner]
+    free_set = set(free)
+    touch = {q: frozenset(owner[v] for v in graph[q] if v in owner) for q in free}
+    # Only a connected group of unused qubits that touches every chain can hold a new one.
+    hosts = [
+        comp for comp in nx.connected_components(graph.subgraph(free))
+        if set().union(*(touch[q] for q in comp)) >= variables
+    ]
+    if not hosts:
+        return None
+    count = dict.fromkeys(variables, 0)
+    for comp in hosts:
+        for q in comp:
+            for var in touch[q]:
+                count[var] += 1
+    rare = min(variables, key=lambda var: count[var])
+    starts_rare = [q for comp in hosts for q in comp if rare in touch[q]]
+    starts_any = [q for comp in hosts for q in comp]
+    best = None
+    for attempt in range(tries):
+        chain = {rng.choice(starts_rare if attempt % 2 == 0 else starts_any)}
+        need = variables - touch[next(iter(chain))]
+        while need:
+            # Grow through unused qubits to the nearest ones that touch a missing chain.
+            parent = {q: None for q in chain}
+            layer = list(chain)
+            hit: list[int] = []
+            while layer and not hit:
+                nxt = []
+                for u in layer:
+                    for w in graph[u]:
+                        if w in free_set and w not in parent:
+                            parent[w] = u
+                            nxt.append(w)
+                layer = nxt
+                hit = [w for w in layer if touch[w] & need]
+            if not hit:
+                break
+            rng.shuffle(hit)
+            w = max(hit, key=lambda q: len(touch[q] & need))
+            while w not in chain:
+                chain.add(w)
+                need -= touch[w]
+                w = parent[w]
+        if need:
+            continue
+        # Drop qubits the chain can lose and stay connected and touching every chain.
+        changed = True
+        while changed:
+            changed = False
+            for q in sorted(chain, key=lambda q: len(touch[q])):
+                rest = chain - {q}
+                if rest and set().union(*(touch[r] for r in rest)) >= variables \
+                        and nx.is_connected(graph.subgraph(rest)):
+                    chain = rest
+                    changed = True
+                    break
+        if best is None or len(chain) < len(best):
+            best = chain
+    return best
+
+
+def extend_clique_embedding(
+    graph: Any, embedding: dict[int, list[int]], seed: int = 0, tries: int = 24
+) -> dict[int, list[int]]:
+    """Add variables to a clique embedding until no new chain is found.
+
+    The existing chains are never changed, and a new variable ``k`` gets the
+    next key, so the first ``k`` chains of the result are themselves a clique
+    embedding of ``k`` variables.
+
+    Args:
+        graph: ``networkx`` graph of working qubits.
+        embedding: Clique embedding with keys 0, 1, ..., to extend.
+        seed: Seed; the search for variable ``k`` uses ``seed + k``.
+        tries: Starting qubits tried for each new chain.
+
+    Returns:
+        The extended embedding.
+    """
+    result = {int(k): sorted(v) for k, v in embedding.items()}
+    owner = {q: var for var, chain in result.items() for q in chain}
+    while True:
+        chain = _new_chain(graph, owner, random.Random(seed + len(result)), tries)
+        if chain is None:
+            return result
+        var = len(result)
+        result[var] = sorted(chain)
+        owner.update((q, var) for q in chain)
+
+
+def dwave_fit(
+    missing_shares: tuple[float, ...] = MISSING_SHARES,
+    seed: int = 0,
+    certificate_dir: Path | None = CERTIFICATE_DIR,
+    needed: tuple[int, ...] = (150, 170),
+) -> list[dict[str, Any]]:
+    """Embed fully connected problems on the Advantage and Advantage2 layouts.
+
+    For each layout and share of removed qubits, the ``busclique`` embedding is
+    extended with :func:`extend_clique_embedding`. Two sizes are reported, the
+    largest prefix whose chains are no longer than the longest ``busclique``
+    chain, and the full extension. Both are problems that embed, so they are
+    lower bounds on the largest one.
+
+    Args:
+        missing_shares: Shares of qubits removed at random to mimic dead qubits.
+        seed: Seed for choosing which qubits to remove and for the extension.
+        certificate_dir: Folder for one JSON file per row with the removed
+            qubits and the extended embedding; ``None`` writes nothing.
+        needed: Problem sizes to report the longest chain for, 150 and 170
+            for the hard instance with the unbalanced and the slack penalty.
+
+    Returns:
+        One row per layout and share.
+    """
     rows = []
-    for name, make in layouts.items():
+    for name, (layout, graph_call) in LAYOUTS.items():
         for share in missing_shares:
-            graph = make()
-            rng = random.Random(seed)
-            graph.remove_nodes_from([q for q in list(graph.nodes) if rng.random() < share])
-            size, chain = largest_clique(graph)
-            rows.append({
+            graph, removed = damaged_layout(layout, share, seed)
+            start = busclique_embedding(graph)
+            extended = extend_clique_embedding(graph, start, seed)
+            if not is_clique_embedding(graph, extended):
+                raise RuntimeError(f"invalid clique embedding for {name} at {share}")
+            start_chain = max(len(chain) for chain in start.values())
+            same_chain = len(start)
+            while same_chain < len(extended) and len(extended[same_chain]) <= start_chain:
+                same_chain += 1
+            row = {
                 "layout": name,
                 "share_missing": share,
                 "working_qubits": graph.number_of_nodes(),
-                "largest_full_problem": size,
-                "longest_chain": chain,
-            })
+                "busclique_full_problem": len(start),
+                "busclique_longest_chain": start_chain,
+                "full_problem_same_chain": same_chain,
+                "full_problem_extended": len(extended),
+                "extended_longest_chain": max(len(chain) for chain in extended.values()),
+                "longest_chain_for": {
+                    str(k): max(len(extended[v]) for v in range(k)) if k <= len(extended) else None
+                    for k in needed
+                },
+            }
+            if certificate_dir is not None:
+                path = Path(certificate_dir) / f"{layout}_{share:g}missing_K{len(extended)}.json"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({
+                    "layout": name,
+                    "graph": graph_call,
+                    "share_missing": share,
+                    "removal_seed": seed,
+                    "removed_qubits": removed,
+                    "busclique_full_problem": len(start),
+                    "embedding": {str(k): v for k, v in extended.items()},
+                }) + "\n")
+                row["certificate"] = path.as_posix()
+            rows.append(row)
     return rows
 
 
@@ -367,7 +585,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", default="qkp/results/quantum_hardware_fit.json")
     parser.add_argument("--gurobi", type=float, metavar="SECONDS",
                         help="also time Gurobi on the smaller instances with this limit")
+    parser.add_argument("--annealer-only", action="store_true",
+                        help="recompute only the annealer rows of an existing --out file")
     args = parser.parse_args(argv)
+    if args.annealer_only:
+        results = json.loads(Path(args.out).read_text())
+        results["annealer_layouts"] = dwave_fit()
+        Path(args.out).write_text(json.dumps(results, indent=1) + "\n")
+        return
     instance = json.loads(Path(args.instance).read_text())
     results = {
         "instance": Path(args.instance).name,
