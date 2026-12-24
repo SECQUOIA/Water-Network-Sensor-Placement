@@ -150,11 +150,12 @@ def test__gurobi_solve__given_a_path__matches_brute_force_enumeration(s, budget)
     expected = rb.objective(np.array(candidates), C, EDGES, W).min()
 
     # Act
-    f, sensors, _ = rb.gurobi_solve(C, EDGES, W, s, budget)
+    record = rb.gurobi_solve(C, EDGES, W, s, budget)
 
     # Assert
-    assert f == pytest.approx(expected)
-    assert rb.objective(np.array([[int(i in sensors) for i in range(3)]]), C, EDGES, W)[0] == pytest.approx(f)
+    assert record["f"] == pytest.approx(expected)
+    x = np.array([[int(i in record["sensors"]) for i in range(3)]])
+    assert rb.objective(x, C, EDGES, W)[0] == pytest.approx(record["f"])
 
 
 @needs_gurobi
@@ -164,7 +165,7 @@ def test__main__given_apulia_and_a_few_reads__writes_a_run_per_budget_and_solver
     optima agree, and the binding budget floor(s*/2) cannot do better."""
     # Act
     rb.main(["--networks", "Apulia", "--solvers", "SimulatedAnnealing", "TabuSearch", "--penalties", "2",
-             "--num-reads", "5", "--out", str(tmp_path)])
+             "--num-reads", "5", "--qubo-time-limit", "0", "--out", str(tmp_path)])
 
     # Assert
     optima = json.loads((tmp_path / "gurobi.json").read_text())["networks"]["Apulia"]
