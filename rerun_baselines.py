@@ -60,6 +60,7 @@ SOLVERS = ("SimulatedAnnealing", "TabuSearch", "SimulatedQuantumAnnealing")
 BUDGET_TYPES = (EQUALITY, INEQUALITY)
 PENALTIES = ("2", "nb")
 OPT_TOL = 1e-6
+CLOCK_ATTEMPTS = 3  # a QUBO solve that a clock jump spoils is run again, at most this many times in all
 PACKAGES = ("numpy", "networkx", "dimod", "dwave-samplers", "dwave-neal", "dwave-tabu", "openjij", "gurobipy")
 
 
@@ -141,6 +142,19 @@ def time_to_optimum(incumbents, f_star, tol=OPT_TOL):
     return None
 
 
+class ClockJumpError(RuntimeError):
+    """Gurobi's runtime and the monotonic clock disagree, as when the machine sleeps during a solve."""
+
+
+def check_clock(runtime, monotonic_seconds):
+    """Raise ClockJumpError when Gurobi's runtime and the monotonic clock differ by more than 1 s plus 5%.
+
+    A laptop that sleeps or a virtual machine that pauses during a solve can move one clock and not the
+    other, which would corrupt the solve's times and cut its time limit short."""
+    if abs(runtime - monotonic_seconds) > 1.0 + 0.05 * monotonic_seconds:
+        raise ClockJumpError(f"Gurobi ran {runtime:.1f} s but the monotonic clock moved {monotonic_seconds:.1f} s")
+
+
 def incumbent_entry(node_values, runtime, energy, c, edge_index, w, s, budget):
     """Return the log entry of one incumbent: the Gurobi runtime and model objective (the energy, which for
     a QUBO includes the penalty), the objective f computed from the node values, the number of sensors and
@@ -175,7 +189,9 @@ def _optimize_logged(model, variables, n, c, edge_index, w, s, budget):
             incumbents.append(incumbent_entry(m.cbGetSolution(variables[:n]), m.cbGet(gp.GRB.Callback.RUNTIME),
                                               m.cbGet(gp.GRB.Callback.MIPSOL_OBJ), c, edge_index, w, s, budget))
 
+    start = time.monotonic()
     model.optimize(log_incumbent)
+    check_clock(model.Runtime, time.monotonic() - start)
     if model.SolCount > 0:
         final = float(model.ObjVal)
         if not any(abs(entry["energy"] - final) <= 1e-6 * max(1.0, abs(final)) for entry in incumbents):
@@ -294,7 +310,14 @@ def run_qubo(task):
     G, nodes, c, edge_index, w, VC, EB = load_network(city)
     rho = penalty_value(penalty, c)
     Q, cQ = build_Q_matrix(G, VC, EB, s, rho, budget=budget)
-    solve = gurobi_qubo_solve(Q, cQ, len(nodes), c, edge_index, w, s, budget, f_star, time_limit)
+    for attempt in range(1, CLOCK_ATTEMPTS + 1):
+        try:
+            solve = gurobi_qubo_solve(Q, cQ, len(nodes), c, edge_index, w, s, budget, f_star, time_limit)
+            break
+        except ClockJumpError:
+            if attempt == CLOCK_ATTEMPTS:
+                raise
+    solve["attempts"] = attempt
     solve["sensors"] = [str(nodes[k]) for k in solve["sensors"]]
     return city, f"{s}_{budget}", penalty, {"rho": rho, "num_variables": int(Q.shape[0]), **solve}
 

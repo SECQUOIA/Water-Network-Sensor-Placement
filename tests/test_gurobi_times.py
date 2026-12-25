@@ -101,6 +101,19 @@ def test__incumbent_entry__given_each_budget__marks_feasibility_by_the_sensor_co
     assert rb.incumbent_entry(x, 0.0, 0.0, C, EDGES, W, s, budget)["feasible"] is feasible
 
 
+@pytest.mark.parametrize(("runtime", "monotonic"), [(10.0, 10.5), (600.0, 615.0), (0.01, 0.9)])
+def test__check_clock__given_clocks_that_agree__passes(runtime, monotonic) -> None:
+    # Act / Assert
+    rb.check_clock(runtime, monotonic)
+
+
+@pytest.mark.parametrize(("runtime", "monotonic"), [(600.0, 120.0), (5.0, 11000.0), (3.0, 0.5)])
+def test__check_clock__given_a_jump_between_the_clocks__raises_clock_jump_error(runtime, monotonic) -> None:
+    # Act / Assert
+    with pytest.raises(rb.ClockJumpError):
+        rb.check_clock(runtime, monotonic)
+
+
 @needs_gurobi
 @pytest.mark.parametrize(("s", "budget"), [(None, "equality"), (1, "equality"), (2, "equality"), (1, "inequality")])
 def test__gurobi_solve__given_a_path__proves_the_brute_force_optimum_and_reaches_it_no_later_than_the_proof(s, budget) -> None:
