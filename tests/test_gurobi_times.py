@@ -11,6 +11,7 @@ from __future__ import annotations
 import itertools
 import json
 
+import dimod
 import networkx as nx
 import numpy as np
 import pytest
@@ -220,7 +221,7 @@ def test__gurobi_qubo_solve__given_a_short_time_limit__reports_the_limit_and_the
 @pytest.mark.integration
 def test__main__given_gurobi_only__writes_both_times_for_every_budget_type_and_penalty_and_no_sampler_runs(tmp_path) -> None:
     # Act
-    rb.main(["--networks", "Apulia", "--penalties", "2", "nb", "--qubo-time-limit", "2", "--gurobi-only",
+    rb.main(["--networks", "Apulia", "--penalties", "2", "nb", "--time-limit", "2", "--gurobi-only",
              "--out", str(tmp_path)])
 
     # Assert
@@ -236,3 +237,63 @@ def test__main__given_gurobi_only__writes_both_times_for_every_budget_type_and_p
             assert (solve["time_to_proof_seconds"] is None) == (solve["status"] == "time_limit")
             assert solve["runtime_seconds"] <= 2 + 1.0
     assert not (tmp_path / "summary.csv").exists()
+
+
+# Equal resources: every solver gets one thread and the same time limit per run.
+
+def _tiny_bqm():
+    return dimod.BinaryQuadraticModel({0: -1.0, 1: 0.5, 2: -0.2}, {(0, 1): 1.0, (1, 2): -0.7}, 0.0, "BINARY")
+
+
+def test__sample__given_a_time_limit_too_short_for_every_read__stops_at_the_limit() -> None:
+    """Tabu search spends 20 ms per read, so 60 reads need about 1.2 s and a 0.5 s limit stops it early."""
+    # Act
+    result, seconds, settings = rb.sample("TabuSearch", _tiny_bqm(), 60, seed=1, time_limit=0.5)
+
+    # Assert
+    reads = int(np.sum(result.record.num_occurrences))
+    assert rb.PILOT_READS <= reads < 60
+    assert settings["stopped_by"] == "time_limit"
+    assert settings["time_limit_seconds"] == 0.5
+    assert seconds <= 0.5 * 1.3
+
+
+def test__sample__given_a_generous_time_limit__makes_every_requested_read() -> None:
+    # Act
+    result, seconds, settings = rb.sample("SimulatedAnnealing", _tiny_bqm(), 50, seed=1, time_limit=60.0)
+
+    # Assert
+    assert int(np.sum(result.record.num_occurrences)) == 50
+    assert settings["stopped_by"] == "reads"
+    assert settings["num_reads_requested"] == 50
+    assert 0 < seconds < 60
+
+
+def test__main__given_reuse_gurobi_with_a_different_time_limit__refuses_to_run(tmp_path) -> None:
+    """The samplers must get the same time limit as the stored Gurobi QUBO solves."""
+    # Arrange
+    (tmp_path / "gurobi.json").write_text(json.dumps({"settings": {"qubo_time_limit_seconds": 600.0}, "networks": {}}))
+
+    # Act / Assert
+    with pytest.raises(SystemExit, match="600"):
+        rb.main(["--networks", "Apulia", "--reuse-gurobi", "--time-limit", "30", "--out", str(tmp_path)])
+
+
+@pytest.mark.integration
+def test__main__given_reuse_gurobi__runs_the_samplers_without_solving_again(tmp_path, monkeypatch) -> None:
+    # Arrange
+    stored = {"settings": {"qubo_time_limit_seconds": 5.0}, "networks": {"Apulia": {
+        "n": 24, "s_star": 6, "budgets": {"3_equality": {"s": 3, "budget": "equality", "f_star": 2.704293}}}}}
+    (tmp_path / "gurobi.json").write_text(json.dumps(stored))
+    monkeypatch.setattr(rb, "gurobi_optima", lambda city: pytest.fail("Gurobi ran again"))
+
+    # Act
+    rb.main(["--networks", "Apulia", "--solvers", "SimulatedAnnealing", "--penalties", "2", "--num-reads", "20",
+             "--reuse-gurobi", "--time-limit", "5", "--out", str(tmp_path)])
+
+    # Assert
+    settings = json.loads((tmp_path / "run_settings.json").read_text())
+    assert settings["time_limit_seconds"] == 5.0 and settings["threads"] == 1
+    run = json.loads((tmp_path / "Apulia_s3_equality_rho2_SimulatedAnnealing.json").read_text())
+    assert run["settings"]["time_limit_seconds"] == 5.0
+    assert json.loads((tmp_path / "gurobi.json").read_text()) == stored

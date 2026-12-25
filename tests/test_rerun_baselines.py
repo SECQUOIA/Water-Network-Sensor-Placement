@@ -165,7 +165,7 @@ def test__main__given_apulia_and_a_few_reads__writes_a_run_per_budget_and_solver
     optima agree, and the binding budget floor(s*/2) cannot do better."""
     # Act
     rb.main(["--networks", "Apulia", "--solvers", "SimulatedAnnealing", "TabuSearch", "--penalties", "2",
-             "--num-reads", "5", "--qubo-time-limit", "0", "--out", str(tmp_path)])
+             "--num-reads", "5", "--skip-qubo", "--out", str(tmp_path)])
 
     # Assert
     optima = json.loads((tmp_path / "gurobi.json").read_text())["networks"]["Apulia"]

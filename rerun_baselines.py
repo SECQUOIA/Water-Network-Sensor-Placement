@@ -326,35 +326,65 @@ def run_name(city, s, budget, penalty, solver):
     return f"{city}_s{s}_{budget}_rho{penalty}_{solver}"
 
 
-def sample(solver, bqm, num_reads, seed):
-    """Sample a BQM with one solver and return (sampleset, wall-clock seconds, solver settings)."""
+PILOT_READS = 10  # reads of the first sampler call, which measures the time of one read
+
+
+def _sample_call(solver, bqm, num_reads, seed):
+    """Make one call to a sampler and return (sampleset, monotonic seconds of the call, solver settings)."""
     if solver == "SimulatedAnnealing":
         import neal
 
-        settings = {"num_reads": num_reads, "num_sweeps": 1000, "beta_schedule_type": "geometric"}
-        start = time.time()
+        settings = {"num_sweeps": 1000, "beta_schedule_type": "geometric"}
+        start = time.perf_counter()
         result = neal.SimulatedAnnealingSampler().sample(bqm, num_reads=num_reads, seed=seed)
-        elapsed = time.time() - start
+        elapsed = time.perf_counter() - start
         settings["beta_range"] = [float(b) for b in result.info.get("beta_range", [])]
     elif solver == "TabuSearch":
         import tabu
 
-        settings = {"num_reads": num_reads, "timeout_ms": 20, "tenure": "default"}
-        start = time.time()
+        settings = {"timeout_ms": 20, "tenure": "default"}
+        start = time.perf_counter()
         result = tabu.TabuSampler().sample(bqm, num_reads=num_reads, seed=seed, timeout=20)
-        elapsed = time.time() - start
+        elapsed = time.perf_counter() - start
     elif solver == "SimulatedQuantumAnnealing":
         import openjij as oj
 
-        settings = {"num_reads": num_reads, "num_sweeps": 1000, "trotter": 8, "schedule": "geometric_sqa_schedule",
-                    "num_threads": 1}
-        start = time.time()
+        settings = {"num_sweeps": 1000, "trotter": 8, "schedule": "geometric_sqa_schedule", "num_threads": 1}
+        start = time.perf_counter()
         result = oj.SQASampler().sample(bqm, num_reads=num_reads, num_sweeps=1000, trotter=8, seed=seed,
                                         num_threads=1)
-        elapsed = time.time() - start
+        elapsed = time.perf_counter() - start
     else:
         raise ValueError(f"unknown solver {solver!r}")
     return result, elapsed, settings
+
+
+def sample(solver, bqm, num_reads, seed, time_limit=None):
+    """Sample a BQM with one solver on one thread and return (sampleset, seconds, solver settings).
+
+    With a time limit the sampler first makes PILOT_READS reads, which give the time of one read, and then
+    makes as many of the remaining reads as fit in what is left of the limit, at most num_reads in all. So
+    every solver gets the same time, and a slow one makes fewer reads instead of running longer. The
+    seconds are the monotonic time of the sampler calls only."""
+    import dimod
+
+    if time_limit is None or num_reads <= PILOT_READS:
+        result, elapsed, settings = _sample_call(solver, bqm, num_reads, seed)
+        settings.update({"num_reads_requested": num_reads, "time_limit_seconds": time_limit,
+                         "stopped_by": "reads"})
+        return result, elapsed, settings
+    pilot, elapsed, settings = _sample_call(solver, bqm, PILOT_READS, seed)
+    per_read = elapsed / PILOT_READS
+    more = min(num_reads - PILOT_READS, int(max(0.0, time_limit - elapsed) // per_read))
+    results = [pilot]
+    if more > 0:
+        rest, seconds, _ = _sample_call(solver, bqm, more, seed + 1)
+        results.append(rest)
+        elapsed += seconds
+    reads = PILOT_READS + more
+    settings.update({"num_reads_requested": num_reads, "time_limit_seconds": time_limit,
+                     "stopped_by": "reads" if reads == num_reads else "time_limit"})
+    return dimod.concatenate(results), elapsed, settings
 
 
 def reads_matrix(sampleset, num_variables):
@@ -372,14 +402,14 @@ def reads_matrix(sampleset, num_variables):
 
 def run_one(task):
     """Run one (network, budget, budget type, penalty, solver) and write its JSON file."""
-    city, s, budget, penalty, solver, f_star, num_reads, out_dir = task
+    city, s, budget, penalty, solver, f_star, num_reads, out_dir, time_limit = task
     G, nodes, c, edge_index, w, VC, EB = load_network(city)
     rho = penalty_value(penalty, c)
     Q, cQ = build_Q_matrix(G, VC, EB, s, rho, budget=budget)
     bqm = QUBO_dimod(Q, float(np.ravel(cQ)[0]))
     name = run_name(city, s, budget, penalty, solver)
     seed = zlib.crc32(name.encode()) % (2**31)
-    result, elapsed, settings = sample(solver, bqm, num_reads, seed)
+    result, elapsed, settings = sample(solver, bqm, num_reads, seed, time_limit)
     X, occurrences = reads_matrix(result, Q.shape[0])
     summary = summarize_reads(X, occurrences, len(nodes), s, budget, c, edge_index, w, f_star, elapsed)
     feasible_rows = X[:, : len(nodes)]
@@ -441,26 +471,14 @@ def write_summary(records, path):
                              for k in columns})
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--networks", nargs="+", default=list(NETWORKS))
-    parser.add_argument("--solvers", nargs="+", default=list(SOLVERS), choices=SOLVERS)
-    parser.add_argument("--penalties", nargs="+", default=list(PENALTIES), choices=PENALTIES)
-    parser.add_argument("--num-reads", type=int, default=1000)
-    parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--qubo-time-limit", type=float, default=600.0,
-                        help="Gurobi time limit in seconds for each QUBO solve; 0 skips the QUBO solves")
-    parser.add_argument("--gurobi-only", action="store_true", help="write gurobi.json and skip the samplers")
-    parser.add_argument("--out", default="logs/reruns")
-    args = parser.parse_args(argv)
-
-    out_dir = Path(args.out)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    settings = {"threads": 1, "mip_gap": 0.0, "qubo_time_limit_seconds": args.qubo_time_limit or None,
+def run_gurobi(args, out_dir):
+    """Solve every network with Gurobi, minimize every QUBO under args.time_limit unless args.skip_qubo,
+    write gurobi.json with the settings and return the optima."""
+    settings = {"threads": 1, "mip_gap": 0.0, "qubo_time_limit_seconds": None if args.skip_qubo else args.time_limit,
                 "workers": args.workers, "load_average_at_start": list(os.getloadavg())}
     optima = {city: gurobi_optima(city) for city in args.networks}
-    if args.qubo_time_limit:
-        qubo_tasks = [(city, entry["s"], entry["budget"], penalty, entry["f_star"], args.qubo_time_limit)
+    if not args.skip_qubo:
+        qubo_tasks = [(city, entry["s"], entry["budget"], penalty, entry["f_star"], args.time_limit)
                       for city, record in optima.items() for entry in record["budgets"].values()
                       for penalty in args.penalties]
         qubo_tasks.sort(key=lambda task: optima[task[0]]["n"], reverse=True)
@@ -473,9 +491,38 @@ def main(argv=None):
             optima[city]["budgets"][key].setdefault("qubo", {})[penalty] = record
     (out_dir / "gurobi.json").write_text(
         json.dumps({"versions": versions(), "settings": settings, "networks": optima}, indent=1) + "\n")
-    if args.gurobi_only:
-        print(f"Gurobi optima of {len(optima)} networks written to {out_dir / 'gurobi.json'}")
-        return
+    return optima
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--networks", nargs="+", default=list(NETWORKS))
+    parser.add_argument("--solvers", nargs="+", default=list(SOLVERS), choices=SOLVERS)
+    parser.add_argument("--penalties", nargs="+", default=list(PENALTIES), choices=PENALTIES)
+    parser.add_argument("--num-reads", type=int, default=1000)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--time-limit", type=float, default=600.0,
+                        help="seconds every solver gets per run: each Gurobi QUBO solve and each sampler run")
+    parser.add_argument("--skip-qubo", action="store_true", help="skip the Gurobi QUBO solves")
+    parser.add_argument("--gurobi-only", action="store_true", help="write gurobi.json and skip the samplers")
+    parser.add_argument("--reuse-gurobi", action="store_true",
+                        help="read gurobi.json from --out instead of solving again, and run only the samplers")
+    parser.add_argument("--out", default="logs/reruns")
+    args = parser.parse_args(argv)
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if args.reuse_gurobi:
+        stored = json.loads((out_dir / "gurobi.json").read_text())
+        limit = stored.get("settings", {}).get("qubo_time_limit_seconds")
+        if limit is not None and limit != args.time_limit:
+            raise SystemExit(f"gurobi.json used a {limit} s limit, so the samplers must use it too, not {args.time_limit} s")
+        optima = {city: stored["networks"][city] for city in args.networks}
+    else:
+        optima = run_gurobi(args, out_dir)
+        if args.gurobi_only:
+            print(f"Gurobi optima of {len(optima)} networks written to {out_dir / 'gurobi.json'}")
+            return
 
     tasks = []
     for city, record in optima.items():
@@ -483,14 +530,16 @@ def main(argv=None):
             for penalty in args.penalties:
                 for solver in args.solvers:
                     tasks.append((city, entry["s"], entry["budget"], penalty, solver, entry["f_star"],
-                                  args.num_reads, str(out_dir)))
+                                  args.num_reads, str(out_dir), args.time_limit))
+    load_average = list(os.getloadavg())
     tasks.sort(key=expected_cost, reverse=True)
     if args.workers > 1:
         with Pool(args.workers) as pool:
             records = pool.map(run_one, tasks, chunksize=1)
     else:
         records = [run_one(task) for task in tasks]
-    meta = {"versions": versions(), "num_reads": args.num_reads, "opt_tol": OPT_TOL}
+    meta = {"versions": versions(), "num_reads": args.num_reads, "opt_tol": OPT_TOL, "threads": 1,
+            "time_limit_seconds": args.time_limit, "workers": args.workers, "load_average_at_start": load_average}
     (out_dir / "run_settings.json").write_text(json.dumps(meta, indent=1) + "\n")
     write_summary(records, out_dir / "summary.csv")
     print(f"{len(records)} runs written to {out_dir}")
