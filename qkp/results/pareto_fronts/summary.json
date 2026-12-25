@@ -453,5 +453,40 @@
    "mip_solves": 2254,
    "seconds": 12.97
   }
+ },
+ "zj_114nodes": {
+  "network": "ZJ",
+  "instance_file": "wdn_zj_114nodes_15cap.json",
+  "num_nodes": 114,
+  "num_pipes": 164,
+  "objectives": [
+   "node cost",
+   "betweenness of unmonitored pipes",
+   "number of sensors"
+  ],
+  "negative_cost_nodes": 0,
+  "ideal_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "reference_point": [
+   25.536371061456702,
+   8.908244061481138,
+   114.0
+  ],
+  "num_points": 3199,
+  "num_supported": 423,
+  "hypervolume": 21204.444986168834,
+  "normalized_hypervolume": 0.8176562690633213,
+  "supported_hypervolume_fraction": 0.9986872268445641,
+  "solver": {
+   "name": "gurobi",
+   "version": "13.0.2",
+   "threads": 1,
+   "delta": 1e-06,
+   "mip_solves": 62251,
+   "seconds": 1043.23
+  }
  }
 }

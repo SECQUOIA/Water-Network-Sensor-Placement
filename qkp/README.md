@@ -116,7 +116,7 @@ python -m qkp.classical_baselines
 
 `multiobjective.py` treats the two terms of the objective and the number of sensors as three objectives, following Kotil et al., "Quantum approximate multi-objective optimization", Nat. Comput. Sci. 5, 1168-1177 (2025). They are the node cost `f1 = sum_i c_i x_i`, the betweenness `f2 = sum_(i,j) w_ij (1 - x_i)(1 - x_j)` of the pipes with no sensor at either end, and the sensor count `f3 = sum_i x_i`. Each is a QUBO on the same variables, so every weighted sum is a QUBO whose couplings sit on the pipes, and the budget needs no penalty. The objectives are read from the `wdn_*` instances, where `w_ij` is the quadratic value and `c_i = values_i + W_i`, with `W_i` the summed weight of the pipes at junction `i`.
 
-The exact front comes from the epsilon-constraint method with Gurobi. For each sensor count `k` it minimizes `f1`, then `f2` with `f1` held at its minimum, and then asks for an `f2` at least 1e-6 lower, until no placement with `k` sensors is left. Removing the points that a placement with fewer sensors dominates leaves the front. `results/pareto_fronts/` holds the front of every network with 12 to 45 junctions, with one placement per point, whether each point is supported, the hypervolume, and a `summary.json`. A supported point is optimal for some weighted sum with every weight positive, so it is a point that a weighted-sum method can reach. The reference point of the hypervolume is the individual maxima, the sum of the positive costs, the total pipe weight and `n`. The normalized hypervolume divides by the volume of the box between the individual minima and maxima.
+The exact front comes from the epsilon-constraint method with Gurobi. For each sensor count `k` it minimizes `f1`, then `f2` with `f1` held at its minimum, and then asks for an `f2` at least 1e-6 lower, until no placement with `k` sensors is left. Removing the points that a placement with fewer sensors dominates leaves the front. `results/pareto_fronts/` holds the front of every network with 12 to 45 junctions and of ZJ (114 junctions), with one placement per point, whether each point is supported, the hypervolume, and a `summary.json`. A supported point is optimal for some weighted sum with every weight positive, so it is a point that a weighted-sum method can reach. The reference point of the hypervolume is the individual maxima, the sum of the positive costs, the total pipe weight and `n`. The normalized hypervolume divides by the volume of the box between the individual minima and maxima.
 
 | Network | Junctions | Pipes | Front points | Supported | Normalized HV | HV share of supported points | MIP solves | Seconds |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -133,10 +133,11 @@ The exact front comes from the epsilon-constraint method with Gurobi. For each s
 | EPANET_Net_2 * | 36 | 40 | 442 | 102 | 0.809 | 99.8% | 2135 | 6.2 |
 | Fossolo | 37 | 58 | 282 | 77 | 0.680 | 99.7% | 2880 | 23.4 |
 | FOWM | 45 | 49 | 148 | 61 | 0.767 | 99.7% | 2254 | 13.0 |
+| ZJ | 114 | 164 | 3199 | 423 | 0.818 | 99.9% | 62251 | 1043.2 |
 
 The networks marked * have junctions with a negative demand, an inflow in EPANET, so their costs go negative. Modified_Nineteen_Pipe and EPANET_Net_2 have one such junction and Nineteen_Pipe has two. On every network the supported points alone reach 98.3% to 99.9% of the hypervolume. The fronts match brute-force enumeration on every network with up to 24 junctions. On the six networks with 28 to 45 junctions, computing each front a second way, with the bound on `f1` instead of `f2` (`bound="f1"`), gives the same front. The times are for one Gurobi 13.0.2 thread on a laptop and vary between machines, but the fronts do not.
 
-The command below writes them in one to two minutes. It needs `numpy`, `scipy` and `gurobipy`. `--networks apulia_24nodes` recomputes one network, and `--max-nodes` takes in larger ones.
+The command below writes them in one to two minutes. It needs `numpy`, `scipy` and `gurobipy`. `--networks apulia_24nodes` recomputes one network, and `--max-nodes` takes in larger ones. ZJ alone (`--networks zj_114nodes`) takes about 17 minutes.
 
 ```bash
 python -m qkp.multiobjective
