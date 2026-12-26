@@ -1,0 +1,166 @@
+{
+ "network": "apulia_24nodes",
+ "instance_file": "wdn_apulia_24nodes_3cap.json",
+ "solver": "simulated_quantum_annealing",
+ "settings": {
+  "num_sweeps": 1000,
+  "trotter": 8,
+  "num_reads": 100,
+  "threads": 1,
+  "time_limit_seconds": 600.0,
+  "max_weightings": 1000000
+ },
+ "num_weightings": 1426,
+ "weighting_seed": 0,
+ "num_nodes": 24,
+ "reference_point": [
+  6.207876046425751,
+  3.4021739130434785,
+  24.0
+ ],
+ "ideal_point": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "trace": [
+  {
+   "weightings": 2,
+   "reads": 200,
+   "seconds": 0.9938042790017789,
+   "points": 2,
+   "hypervolume": 263.45767511996087,
+   "normalized_hypervolume": 0.5197566641840997,
+   "hypervolume_ratio": 0.7715961856538727,
+   "exact_points_found": 2,
+   "supported_points_found": 2
+  },
+  {
+   "weightings": 3,
+   "reads": 300,
+   "seconds": 1.4808595060021617,
+   "points": 3,
+   "hypervolume": 263.45767511996087,
+   "normalized_hypervolume": 0.5197566641840997,
+   "hypervolume_ratio": 0.7715961856538727,
+   "exact_points_found": 3,
+   "supported_points_found": 3
+  },
+  {
+   "weightings": 7,
+   "reads": 700,
+   "seconds": 3.5258991470036563,
+   "points": 6,
+   "hypervolume": 286.6185117608924,
+   "normalized_hypervolume": 0.5654490099725538,
+   "hypervolume_ratio": 0.8394280041824391,
+   "exact_points_found": 6,
+   "supported_points_found": 6
+  },
+  {
+   "weightings": 12,
+   "reads": 1200,
+   "seconds": 6.084743801999139,
+   "points": 8,
+   "hypervolume": 294.2148107668735,
+   "normalized_hypervolume": 0.5804352009411637,
+   "hypervolume_ratio": 0.8616755068806714,
+   "exact_points_found": 8,
+   "supported_points_found": 8
+  },
+  {
+   "weightings": 24,
+   "reads": 2400,
+   "seconds": 12.336363358990639,
+   "points": 12,
+   "hypervolume": 320.68162837493463,
+   "normalized_hypervolume": 0.6326496783720117,
+   "hypervolume_ratio": 0.9391896483968678,
+   "exact_points_found": 12,
+   "supported_points_found": 12
+  },
+  {
+   "weightings": 64,
+   "reads": 6400,
+   "seconds": 30.155852368967317,
+   "points": 14,
+   "hypervolume": 330.43619475754724,
+   "normalized_hypervolume": 0.6518937595371572,
+   "hypervolume_ratio": 0.9677581317788921,
+   "exact_points_found": 14,
+   "supported_points_found": 14
+  },
+  {
+   "weightings": 130,
+   "reads": 13000,
+   "seconds": 60.10261049699329,
+   "points": 14,
+   "hypervolume": 330.43619475754724,
+   "normalized_hypervolume": 0.6518937595371572,
+   "hypervolume_ratio": 0.9677581317788921,
+   "exact_points_found": 14,
+   "supported_points_found": 14
+  },
+  {
+   "weightings": 273,
+   "reads": 27300,
+   "seconds": 120.4403066550367,
+   "points": 16,
+   "hypervolume": 331.69954212120325,
+   "normalized_hypervolume": 0.6543861265222551,
+   "hypervolume_ratio": 0.9714581340904931,
+   "exact_points_found": 16,
+   "supported_points_found": 15
+  },
+  {
+   "weightings": 708,
+   "reads": 70800,
+   "seconds": 300.0303580830223,
+   "points": 19,
+   "hypervolume": 331.9087195589882,
+   "normalized_hypervolume": 0.6547987976172845,
+   "hypervolume_ratio": 0.9720707581601704,
+   "exact_points_found": 19,
+   "supported_points_found": 18
+  },
+  {
+   "weightings": 1426,
+   "reads": 142600,
+   "seconds": 599.7421944789967,
+   "points": 23,
+   "hypervolume": 337.209895984553,
+   "normalized_hypervolume": 0.6652571066187147,
+   "hypervolume_ratio": 0.9875964683433395,
+   "exact_points_found": 23,
+   "supported_points_found": 22
+  }
+ ],
+ "exact_front_points": 120,
+ "exact_supported_points": 28,
+ "exact_hypervolume": 341.4450201003771,
+ "points": [
+{"objectives":[0.0,3.40217391,0.0],"sensors":[]},
+{"objectives":[0.28798246,2.83128019,1.0],"sensors":[5]},
+{"objectives":[0.50822021,2.38743961,2.0],"sensors":[5,7]},
+{"objectives":[0.76637001,1.93792271,3.0],"sensors":[2,5,7]},
+{"objectives":[0.77495243,1.93248792,3.0],"sensors":[0,5,7]},
+{"objectives":[0.80984827,1.85458937,4.0],"sensors":[2,5,7,23]},
+{"objectives":[1.03310223,1.48297101,4.0],"sensors":[0,2,5,7]},
+{"objectives":[1.29341381,1.1897343,5.0],"sensors":[0,2,5,7,12]},
+{"objectives":[1.49416632,0.98357488,6.0],"sensors":[0,2,5,7,12,19]},
+{"objectives":[1.54886354,0.9468599,6.0],"sensors":[0,2,5,7,12,20]},
+{"objectives":[1.70343289,0.78816425,7.0],"sensors":[0,2,5,7,12,14,19]},
+{"objectives":[1.72259826,0.77258454,7.0],"sensors":[0,2,5,7,12,16,19]},
+{"objectives":[1.75813012,0.75144928,7.0],"sensors":[0,2,5,7,12,14,20]},
+{"objectives":[1.93186484,0.57717391,8.0],"sensors":[0,2,5,7,12,14,16,19]},
+{"objectives":[1.99265431,0.57198068,8.0],"sensors":[0,2,5,7,8,12,14,20]},
+{"objectives":[2.10705213,0.40966184,9.0],"sensors":[0,2,5,7,12,14,16,19,22]},
+{"objectives":[2.16638903,0.39770531,9.0],"sensors":[0,2,5,7,8,12,14,16,19]},
+{"objectives":[2.31444746,0.25120773,10.0],"sensors":[0,2,5,7,10,12,14,16,19,22]},
+{"objectives":[2.34157632,0.23019324,10.0],"sensors":[0,2,5,7,8,12,14,16,19,22]},
+{"objectives":[2.56444578,0.11425121,11.0],"sensors":[0,2,5,7,8,12,14,16,17,19,22]},
+{"objectives":[2.71612709,0.06068841,12.0],"sensors":[0,2,5,7,8,11,12,14,16,17,19,22]},
+{"objectives":[2.77184111,0.0428744,12.0],"sensors":[0,2,5,7,8,10,12,14,16,17,19,22]},
+{"objectives":[3.02873487,0.0,13.0],"sensors":[0,2,3,5,7,8,10,12,14,16,17,19,22]}
+ ]
+}

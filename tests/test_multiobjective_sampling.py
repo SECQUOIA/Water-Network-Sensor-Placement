@@ -336,6 +336,23 @@ RESULTS = sorted(ms.RESULTS_DIR.glob("*_*.json")) if ms.RESULTS_DIR.exists() els
 RESULTS = [path for path in RESULTS if path.name != "summary.json"]
 
 
+@pytest.mark.parametrize("points", [[], [{"objectives": [0.5, 1.0, 2.0], "sensors": [3, 7]},
+                                      {"objectives": [1.0, 0.25, 1.0], "sensors": []}]])
+def test__write_record__given_a_record__reads_back_equal_with_one_point_per_line(tmp_path, points):
+    # Arrange
+    record = {"network": "toy", "trace": [{"seconds": 0.1, "points": len(points)}], "points": points}
+    path = tmp_path / "run.json"
+
+    # Act
+    ms.write_record(path, record)
+
+    # Assert
+    text = path.read_text(encoding="utf-8")
+    assert json.loads(text) == record
+    for point in points:
+        assert json.dumps(point, separators=(",", ":")) in [line.rstrip(",") for line in text.splitlines()]
+
+
 @pytest.mark.parametrize("path", RESULTS, ids=[path.stem for path in RESULTS])
 def test__committed_results__given_each_run__recompute_from_their_placements_and_the_instance(path: Path) -> None:
     """Every stored point is the objective vector of its placement, the points are nondominated, the final
