@@ -63,6 +63,7 @@ from qkp.multiobjective import (
     nondominated_mask,
     sensor_objectives,
     weighted_qubo,
+    write_points_json,
 )
 
 RESULTS_DIR = Path(__file__).parent / "results" / "weighted_sampling"
@@ -395,18 +396,10 @@ def versions() -> dict[str, str | None]:
     return found
 
 
-def write_record(path: Path, record: dict[str, Any]) -> None:
-    """Write a run as indented JSON with one archive point per line, so a diff stays readable."""
-    head = {key: value for key, value in record.items() if key != "points"}
-    lines = [json.dumps(point, separators=(",", ":")) for point in record["points"]]
-    text = json.dumps(head, indent=1)[:-2] + ',\n "points": [\n' + ",\n".join(lines) + "\n ]\n}\n"
-    path.write_text(text, encoding="utf-8")
-
-
 def _run(task: tuple) -> dict[str, Any]:
     name, solver, time_limit, num_reads, out = task
     record = sample_front(name, solver, time_limit, num_reads)
-    write_record(Path(out, f"{name}_{solver}.json"), record)
+    write_points_json(Path(out, f"{name}_{solver}.json"), record)
     final = record["trace"][-1]
     print(f"{name} {solver}: {final['points']} points, normalized HV {final['normalized_hypervolume']:.4f}, "
           f"{final['weightings']} weightings, {final['seconds']:.1f} s", flush=True)
