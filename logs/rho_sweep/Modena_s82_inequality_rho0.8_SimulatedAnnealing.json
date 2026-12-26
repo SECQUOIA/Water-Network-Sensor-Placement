@@ -1,0 +1,52 @@
+{
+ "run": "Modena_s82_inequality_rho0.8_SimulatedAnnealing",
+ "city": "Modena",
+ "s": 82,
+ "budget": "inequality",
+ "rho_label": "0.8",
+ "rho": 0.8,
+ "solver": "SimulatedAnnealing",
+ "seed": 1691931078,
+ "settings": {
+  "num_sweeps": 1000,
+  "beta_schedule_type": "geometric",
+  "beta_range": [
+   5.2882933087153705e-05,
+   12.768302476466312
+  ],
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 4
+ },
+ "f_star": 8.74370318352182,
+ "run_time_seconds": 29.945526645999053,
+ "time_limit_seconds": 30.0,
+ "num_reads": 608,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 11.940212698705576,
+ "gap_percent": 36.55784566438421,
+ "time_per_read_seconds": 0.049252510930919494,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.049252510930919494,
+ "sensor_count_distribution": {
+  "73": 1,
+  "75": 2,
+  "76": 4,
+  "77": 7,
+  "78": 20,
+  "79": 43,
+  "80": 87,
+  "81": 152,
+  "82": 292
+ },
+ "within_fraction": 0.0,
+ "tts99_within_seconds": Infinity,
+ "threshold": 0.026516696848384216,
+ "rho_over_threshold": 30.16967024868136,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 300.0,
+ "within_reached": false
+}

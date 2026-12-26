@@ -1,0 +1,89 @@
+{
+ "run": "Kentucky_s151_equality_rho0.6_Gurobi",
+ "city": "Kentucky",
+ "s": 151,
+ "budget": "equality",
+ "rho_label": "0.6",
+ "rho": 0.6,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 30.02792501449585,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 12.533306604506237,
+ "gap_percent": 0.42780699108773684,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_within_seconds": 2.6218230724334717,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 1.3522642218572136,
+  "time_to_proof_seconds": null,
+  "energy": 12.53330660447682,
+  "bound": -4.415035498323902
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.0029370784759521484,
+   "energy": 13705.441926021205,
+   "f": 24.841926021204273,
+   "sensors": 0,
+   "feasible": false
+  },
+  {
+   "time_seconds": 0.7130470275878906,
+   "energy": 12.697095541196177,
+   "f": 12.69709554115868,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 0.8556180000305176,
+   "energy": 12.605735887158517,
+   "f": 12.605735887196337,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 1.8905270099639893,
+   "energy": 12.605735887158517,
+   "f": 12.605735887196337,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 2.6218230724334717,
+   "energy": 12.590554594858986,
+   "f": 12.590554594850607,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.4362781047821045,
+   "energy": 12.563124464779321,
+   "f": 12.563124464775223,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.796223163604736,
+   "energy": 12.53330660447682,
+   "f": 12.533306604506237,
+   "sensors": 151,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.029346343811603032,
+ "rho_over_threshold": 20.44547708743092,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 2.6218230724334717,
+ "within_reached": true
+}

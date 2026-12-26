@@ -1,0 +1,96 @@
+{
+ "run": "Kentucky_s151_equality_rho0.7_Gurobi",
+ "city": "Kentucky",
+ "s": 151,
+ "budget": "equality",
+ "rho_label": "0.7",
+ "rho": 0.7,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 30.00996494293213,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 12.531767611630059,
+ "gap_percent": 0.41547523503910805,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_within_seconds": 3.3716979026794434,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 1.3577575759796863,
+  "time_to_proof_seconds": null,
+  "energy": 12.531767611764735,
+  "bound": -4.483334803525694
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.0027070045471191406,
+   "energy": 15985.541926021204,
+   "f": 24.841926021204273,
+   "sensors": 0,
+   "feasible": false
+  },
+  {
+   "time_seconds": 1.0305240154266357,
+   "energy": 12.668050332234998,
+   "f": 12.668050331999174,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 1.1798760890960693,
+   "energy": 12.6057358873677,
+   "f": 12.605735887196337,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 2.3732190132141113,
+   "energy": 12.6057358873677,
+   "f": 12.605735887196337,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 3.3716979026794434,
+   "energy": 12.590554595026333,
+   "f": 12.590554594850607,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 5.096069097518921,
+   "energy": 12.563124464981229,
+   "f": 12.563124464775221,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 5.453114986419678,
+   "energy": 12.533306604706013,
+   "f": 12.533306604506237,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 26.671406984329224,
+   "energy": 12.531767611764735,
+   "f": 12.531767611630059,
+   "sensors": 151,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.029346343811603032,
+ "rho_over_threshold": 23.85305660200274,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 3.3716979026794434,
+ "within_reached": true
+}

@@ -1,0 +1,61 @@
+{
+ "run": "Apulia_s6_inequality_rho0.5_Gurobi",
+ "city": "Apulia",
+ "s": 6,
+ "budget": "inequality",
+ "rho_label": "0.5",
+ "rho": 0.5,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 2.477741197301845,
+ "run_time_seconds": 30.000189065933228,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 1.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 2.477741197301845,
+ "gap_percent": 0.0,
+ "tts99_optimal_seconds": 0.0012760162353515625,
+ "tts99_within_seconds": 0.0012760162353515625,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 0.2807674525192857,
+  "time_to_proof_seconds": null,
+  "energy": 2.4777411973018424,
+  "bound": 1.7820721133333193
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 7.605552673339844e-05,
+   "energy": 21.402173913043477,
+   "f": 3.4021739130434785,
+   "sensors": 0,
+   "feasible": true
+  },
+  {
+   "time_seconds": 0.001074075698852539,
+   "energy": 2.544685447533766,
+   "f": 2.544685447533765,
+   "sensors": 5,
+   "feasible": true
+  },
+  {
+   "time_seconds": 0.0012760162353515625,
+   "energy": 2.4777411973018424,
+   "f": 2.477741197301845,
+   "sensors": 6,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.1435020059821585,
+ "rho_over_threshold": 3.4842718509604986,
+ "tts99_optimal_par_seconds": 0.0012760162353515625,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.0012760162353515625,
+ "within_reached": true
+}

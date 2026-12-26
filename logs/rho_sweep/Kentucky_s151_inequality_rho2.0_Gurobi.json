@@ -1,0 +1,75 @@
+{
+ "run": "Kentucky_s151_inequality_rho2.0_Gurobi",
+ "city": "Kentucky",
+ "s": 151,
+ "budget": "inequality",
+ "rho_label": "2.0",
+ "rho": 2.0,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 30.003793954849243,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 12.518301291689681,
+ "gap_percent": 0.3075713097201322,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_within_seconds": 3.183076858520508,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 206.32106543964417,
+  "time_to_proof_seconds": null,
+  "energy": 12.518301291682292,
+  "bound": -2570.270958702682
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.0026869773864746094,
+   "energy": 45626.8419260212,
+   "f": 24.841926021204273,
+   "sensors": 0,
+   "feasible": true
+  },
+  {
+   "time_seconds": 1.1143438816070557,
+   "energy": 12.778528710354294,
+   "f": 12.778528710364778,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 3.183076858520508,
+   "energy": 12.578329217722057,
+   "f": 12.578329217737032,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 6.002641916275024,
+   "energy": 12.569205499639793,
+   "f": 12.5692054996494,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 26.093888998031616,
+   "energy": 12.518301291682292,
+   "f": 12.518301291689681,
+   "sensors": 151,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.029346343811603032,
+ "rho_over_threshold": 68.1515902914364,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 3.183076858520508,
+ "within_reached": true
+}

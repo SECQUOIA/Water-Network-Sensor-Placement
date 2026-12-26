@@ -1,0 +1,40 @@
+{
+ "run": "Kentucky_s75_equality_rho0.8_TabuSearch",
+ "city": "Kentucky",
+ "s": 75,
+ "budget": "equality",
+ "rho_label": "0.8",
+ "rho": 0.8,
+ "solver": "TabuSearch",
+ "seed": 1965610393,
+ "settings": {
+  "timeout_ms": 20,
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 5
+ },
+ "f_star": 13.414843936910376,
+ "run_time_seconds": 29.984737985985703,
+ "time_limit_seconds": 30.0,
+ "num_reads": 962,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 13.48088982885789,
+ "gap_percent": 0.4923344040238254,
+ "time_per_read_seconds": 0.031169166305598444,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.031169166305598444,
+ "sensor_count_distribution": {
+  "75": 962
+ },
+ "within_fraction": 0.3898128898128898,
+ "tts99_within_seconds": 0.2905715149309124,
+ "threshold": 0.11486415537637894,
+ "rho_over_threshold": 6.964748901679687,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 0.2905715149309124,
+ "within_reached": true
+}

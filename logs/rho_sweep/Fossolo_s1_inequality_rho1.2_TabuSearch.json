@@ -1,0 +1,40 @@
+{
+ "run": "Fossolo_s1_inequality_rho1.2_TabuSearch",
+ "city": "Fossolo",
+ "s": 1,
+ "budget": "inequality",
+ "rho_label": "1.2",
+ "rho": 1.2,
+ "solver": "TabuSearch",
+ "seed": 1918764005,
+ "settings": {
+  "timeout_ms": 20,
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 5
+ },
+ "f_star": 3.6433933933933926,
+ "run_time_seconds": 29.97987779696996,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1427,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 1.0,
+ "best_feasible_objective": 3.643393393393392,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.021009024384702143,
+ "tts99_optimal_seconds": 0.021009024384702143,
+ "tts99_feasible_seconds": 0.021009024384702143,
+ "sensor_count_distribution": {
+  "1": 1427
+ },
+ "within_fraction": 1.0,
+ "tts99_within_seconds": 0.021009024384702143,
+ "threshold": 0.0,
+ "rho_over_threshold": null,
+ "tts99_optimal_par_seconds": 0.021009024384702143,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.021009024384702143,
+ "within_reached": true
+}

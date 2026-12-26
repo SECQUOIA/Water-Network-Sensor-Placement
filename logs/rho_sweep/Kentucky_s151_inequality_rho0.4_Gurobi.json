@@ -1,0 +1,117 @@
+{
+ "run": "Kentucky_s151_inequality_rho0.4_Gurobi",
+ "city": "Kentucky",
+ "s": 151,
+ "budget": "inequality",
+ "rho_label": "0.4",
+ "rho": 0.4,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 30.03232502937317,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 12.51066531196323,
+ "gap_percent": 0.24638516608264877,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_within_seconds": 4.122398138046265,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 461.67635399083156,
+  "time_to_proof_seconds": null,
+  "energy": 12.510665311900084,
+  "bound": -5763.3676818857
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.0029430389404296875,
+   "energy": 9145.241926021205,
+   "f": 24.841926021204273,
+   "sensors": 0,
+   "feasible": true
+  },
+  {
+   "time_seconds": 1.1198899745941162,
+   "energy": 12.793940094292338,
+   "f": 12.793940094378945,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 2.2432351112365723,
+   "energy": 12.793940094292338,
+   "f": 12.793940094378945,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.122398138046265,
+   "energy": 12.594066096400638,
+   "f": 12.594066096468456,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 5.597198009490967,
+   "energy": 12.568837206144963,
+   "f": 12.568837206209254,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 5.617213010787964,
+   "energy": 12.545545650114946,
+   "f": 12.545545650181051,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 5.6653151512146,
+   "energy": 12.541919592695194,
+   "f": 12.54191959280227,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 6.058964014053345,
+   "energy": 12.538091315009297,
+   "f": 12.538091315116525,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 6.191707134246826,
+   "energy": 12.529334666814975,
+   "f": 12.529334666893318,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 6.64550518989563,
+   "energy": 12.517412540355508,
+   "f": 12.517412540456405,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 7.289362192153931,
+   "energy": 12.510665311900084,
+   "f": 12.51066531196323,
+   "sensors": 151,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.029346343811603032,
+ "rho_over_threshold": 13.630318058287282,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 4.122398138046265,
+ "within_reached": true
+}
