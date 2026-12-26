@@ -8,9 +8,12 @@
  "solver": "TabuSearch",
  "seed": 1648090721,
  "settings": {
-  "num_reads": 1000,
   "timeout_ms": 20,
-  "tenure": "default"
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 600.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 6
  },
  "num_variables": 118,
  "slack_coefficients": [
@@ -20,7 +23,7 @@
   8
  ],
  "f_star": 5.5606982181778735,
- "run_time_seconds": 21.088698148727417,
+ "run_time_seconds": 599.9895843310223,
  "best_energy": 5.560698218179326,
  "best_feasible_sensors": [
   "J-19",
@@ -39,19 +42,19 @@
   "J-81",
   "J-110"
  ],
- "num_reads": 1000,
+ "num_reads": 28540,
  "feasible_fraction": 1.0,
- "optimal_fraction": 0.369,
- "best_feasible_objective": 5.560698218177873,
+ "optimal_fraction": 0.4203924316748423,
+ "best_feasible_objective": 5.560698218177874,
  "gap_percent": 0.0,
- "time_per_read_seconds": 0.021088698148727415,
- "tts99_optimal_seconds": 0.21091794344424356,
- "tts99_feasible_seconds": 0.021088698148727415,
+ "time_per_read_seconds": 0.021022760488122717,
+ "tts99_optimal_seconds": 0.1775076602183344,
+ "tts99_feasible_seconds": 0.021022760488122717,
  "sensor_count_distribution": {
-  "11": 537,
-  "13": 19,
-  "14": 56,
-  "15": 388
+  "11": 14286,
+  "13": 297,
+  "14": 1562,
+  "15": 12395
  },
- "timestamp": "2026-12-23T05:57:52+00:00"
+ "timestamp": "2026-12-26T16:14:42+00:00"
 }
