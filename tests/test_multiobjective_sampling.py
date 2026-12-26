@@ -145,6 +145,27 @@ def test__archive_add__given_dominated_and_repeated_points__keeps_one_placement_
     assert archive.placements[first].tolist() == [1, 0]  # the first placement of a repeated vector stays
 
 
+
+@pytest.mark.parametrize("seed", range(5))
+def test__archive_add__given_batches_with_ties__equals_one_filter_of_everything_added(seed: int) -> None:
+    """Oracle: nondominated_mask on all points in the order they were added, which keeps the first of equal rows."""
+    # Arrange
+    rng = np.random.default_rng(seed)
+    batches = [rng.integers(0, 6, size=(int(rng.integers(1, 30)), 3)).astype(float) for _ in range(12)]
+    labels = [rng.integers(0, 2, size=(len(batch), 4)).astype(np.int8) for batch in batches]
+    archive = ms.Archive(num_nodes=4)
+
+    # Act
+    for batch, label in zip(batches, labels):
+        archive.add(batch, label)
+
+    # Assert
+    everything, every_label = np.vstack(batches), np.vstack(labels)
+    kept = mo.nondominated_mask(everything)
+    assert archive.points.tolist() == everything[kept].tolist()
+    assert archive.placements.tolist() == every_label[kept].tolist()
+
+
 def _brute_front(objectives: mo.SensorObjectives) -> tuple[set, set]:
     """Exact front and supported points of a small graph, by enumeration."""
     front, _ = mo.brute_force_front(objectives)
@@ -260,6 +281,56 @@ def test__gurobi_weighted_sum__given_each_weighting__returns_a_brute_force_minim
     finally:
         solver.close()
 
+
+
+def test__sample_front__given_gurobi__passes_each_solve_the_time_left_in_the_run(monkeypatch, tmp_path) -> None:
+    """A fake solver takes 0.3 s per weighting, so with a 1 s limit the solves get 1.0, 0.7 and 0.4 s."""
+    # Arrange
+    objectives = _objectives(6)
+    front, placements = mo.brute_force_front(objectives)
+    (tmp_path / "small.json").write_text(json.dumps(mo.front_record(objectives, "small.json", front, placements)))
+    monkeypatch.setattr(ms, "sensor_objectives", lambda _: objectives)
+    monkeypatch.setattr(ms, "instance_path", lambda _: tmp_path / "small.json")
+    limits = []
+
+    class FakeGurobi:
+        def __init__(self, objectives):
+            self.time_limited = 0
+
+        def solve(self, weighting, time_limit=None):
+            limits.append(time_limit)
+            return np.zeros((1, objectives.num_nodes), dtype=np.int8), 0.3
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(ms, "GurobiWeightedSum", FakeGurobi)
+
+    # Act
+    record = ms.sample_front("small", "gurobi", time_limit=1.0, max_weightings=100, fronts_dir=tmp_path)
+
+    # Assert
+    assert limits == pytest.approx([1.0, 0.7, 0.4])
+    assert record["num_weightings"] == 3
+    assert record["time_limited_solves"] == 0
+
+
+@needs_gurobi
+def test__gurobi_weighted_sum__given_no_time_left__returns_without_an_error_and_counts_the_stop() -> None:
+    # Arrange
+    objectives = _objectives(12)
+    solver = ms.GurobiWeightedSum(objectives)
+
+    try:
+        # Act
+        placement, seconds = solver.solve(np.array([0.2, 0.5, 0.3]), time_limit=0.0)
+
+        # Assert
+        assert placement.shape in {(0, objectives.num_nodes), (1, objectives.num_nodes)}
+        assert seconds < 1.0
+        assert solver.time_limited == 1
+    finally:
+        solver.close()
 
 RESULTS = sorted(ms.RESULTS_DIR.glob("*_*.json")) if ms.RESULTS_DIR.exists() else []
 RESULTS = [path for path in RESULTS if path.name != "summary.json"]

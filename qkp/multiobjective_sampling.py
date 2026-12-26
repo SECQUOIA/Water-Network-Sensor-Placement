@@ -58,6 +58,7 @@ from qkp.multiobjective import (
     INSTANCE_DIR,
     RESULTS_DIR as FRONTS_DIR,
     SensorObjectives,
+    _rounded,
     hypervolume,
     nondominated_mask,
     sensor_objectives,
@@ -191,9 +192,15 @@ class GurobiWeightedSum:
         self.y = self.model.addMVar(len(objectives.edges), lb=0.0, ub=1.0)
         edges = objectives.edges
         self.model.addConstr(self.y >= 1 - self.x[edges[:, 0]] - self.x[edges[:, 1]])
+        self.time_limited = 0
 
-    def solve(self, weighting: np.ndarray) -> tuple[np.ndarray, float]:
-        """Return the optimal placement of one weighted sum as a 1 x n matrix, and the solve seconds."""
+    def solve(self, weighting: np.ndarray, time_limit: float | None = None) -> tuple[np.ndarray, float]:
+        """Return the best placement of one weighted sum as a 1 x n matrix, and the solve seconds.
+
+        ``time_limit`` caps the seconds of this solve, so one hard weighting cannot run past
+        the budget of a run. A solve stopped by it returns its incumbent, or a 0 x n matrix
+        when it has none. ``self.time_limited`` counts the solves it stopped.
+        """
         import gurobipy as gp
 
         ideal, scale = objective_scale(self.objectives)
@@ -202,10 +209,15 @@ class GurobiWeightedSum:
             (l1 * self.objectives.costs + l3) @ self.x + (l2 * self.objectives.weights) @ self.y,
             gp.GRB.MINIMIZE,
         )
+        self.model.Params.TimeLimit = gp.GRB.INFINITY if time_limit is None else max(0.0, time_limit)
         start = time.perf_counter()
         self.model.optimize()
         seconds = time.perf_counter() - start
-        if self.model.Status != gp.GRB.OPTIMAL:
+        if self.model.Status == gp.GRB.TIME_LIMIT:
+            self.time_limited += 1
+            if self.model.SolCount == 0:
+                return np.empty((0, self.objectives.num_nodes), dtype=np.int8), seconds
+        elif self.model.Status != gp.GRB.OPTIMAL:
             raise RuntimeError(f"Gurobi status {self.model.Status}")
         return (self.x.X > 0.5).astype(np.int8)[None, :], seconds
 
@@ -222,11 +234,28 @@ class Archive:
         self.placements = np.empty((0, num_nodes), dtype=np.int8)
 
     def add(self, points: np.ndarray, placements: np.ndarray) -> None:
-        """Merge new samples and keep only the nondominated ones, one placement per objective vector."""
-        merged = np.vstack([self.points, points])
-        kept = nondominated_mask(merged)
-        self.points = merged[kept]
-        self.placements = np.vstack([self.placements, placements])[kept]
+        """Merge new samples and keep only the nondominated ones, one placement per objective vector.
+
+        The result equals ``nondominated_mask`` applied to the archive followed by the new
+        points. The archive is already nondominated, so only the new points are compared
+        with it and with each other. That costs about m K comparisons for m new points and
+        K archived ones, instead of K squared for filtering the merged set again.
+        """
+        points = np.asarray(points, dtype=float)
+        if not len(points):
+            return
+        new = nondominated_mask(points)
+        points, placements = points[new], placements[new]
+        if len(self.points):
+            old, fresh = _rounded(self.points), _rounded(points)
+            covered = np.array([np.all(old <= row, axis=1).any() for row in fresh])
+            points, placements, fresh = points[~covered], placements[~covered], fresh[~covered]
+            beaten = np.zeros(len(old), dtype=bool)
+            for row in fresh:
+                beaten |= np.all(row <= old, axis=1) & np.any(row < old, axis=1)
+            self.points, self.placements = self.points[~beaten], self.placements[~beaten]
+        self.points = np.vstack([self.points, points])
+        self.placements = np.vstack([self.placements, placements])
 
 
 def _keys(points: np.ndarray) -> set[tuple[float, ...]]:
@@ -311,7 +340,7 @@ def sample_front(
             weighting = next(stream)
             index += 1
             if gurobi is not None:
-                placements, elapsed = gurobi.solve(weighting)
+                placements, elapsed = gurobi.solve(weighting, time_limit - seconds)
             else:
                 bqm = binary_quadratic_model(objectives, weighting)
                 placements, elapsed = sample_weighting(solver, bqm, num_reads, run_seed(name, solver, index))
@@ -324,6 +353,7 @@ def sample_front(
                 record_trace()
         if not trace or trace[-1]["weightings"] != index:
             record_trace()
+        time_limited = gurobi.time_limited if gurobi is not None else 0
     finally:
         if gurobi is not None:
             gurobi.close()
@@ -335,6 +365,7 @@ def sample_front(
         "settings": {**SETTINGS[solver], "num_reads": 1 if solver == "gurobi" else num_reads,
                      "threads": 1, "time_limit_seconds": time_limit, "max_weightings": max_weightings},
         "num_weightings": index,
+        "time_limited_solves": time_limited,
         "weighting_seed": weighting_seed,
         "num_nodes": objectives.num_nodes,
         "reference_point": reference.tolist(),
