@@ -297,3 +297,22 @@ def test__main__given_reuse_gurobi__runs_the_samplers_without_solving_again(tmp_
     run = json.loads((tmp_path / "Apulia_s3_equality_rho2_SimulatedAnnealing.json").read_text())
     assert run["settings"]["time_limit_seconds"] == 5.0
     assert json.loads((tmp_path / "gurobi.json").read_text()) == stored
+
+
+def test__sample__given_no_read_cap__samples_in_chunks_until_the_limit_is_used() -> None:
+    """Equal resources: with no cap a fast sampler keeps sampling, so it uses the whole limit."""
+    # Arrange
+    bqm = _tiny_bqm()
+
+    # Act
+    result, elapsed, settings = rb.sample("SimulatedAnnealing", bqm, None, seed=3, time_limit=1.0)
+
+    # Assert
+    assert 0.9 <= elapsed <= 1.05
+    assert settings["stopped_by"] == "time_limit" and settings["sampler_calls"] > 1
+    assert sum(result.record.num_occurrences) > rb.PILOT_READS
+
+
+def test__sample__given_neither_a_cap_nor_a_limit__refuses() -> None:
+    with pytest.raises(ValueError):
+        rb.sample("TabuSearch", _tiny_bqm(), None, seed=0)
