@@ -112,12 +112,44 @@ The command below rewrites the results in about six minutes with six worker proc
 python -m qkp.classical_baselines
 ```
 
+## Pareto fronts with three objectives
+
+`multiobjective.py` treats the two terms of the objective and the number of sensors as three objectives, following Kotil et al., "Quantum approximate multi-objective optimization", Nat. Comput. Sci. 5, 1168-1177 (2025). They are the node cost `f1 = sum_i c_i x_i`, the betweenness `f2 = sum_(i,j) w_ij (1 - x_i)(1 - x_j)` of the pipes with no sensor at either end, and the sensor count `f3 = sum_i x_i`. Each is a QUBO on the same variables, so every weighted sum is a QUBO whose couplings sit on the pipes, and the budget needs no penalty. The objectives are read from the `wdn_*` instances, where `w_ij` is the quadratic value and `c_i = values_i + W_i`, with `W_i` the summed weight of the pipes at junction `i`.
+
+The exact front comes from the epsilon-constraint method with Gurobi. For each sensor count `k` it minimizes `f1`, then `f2` with `f1` held at its minimum, and then asks for an `f2` at least 1e-6 lower, until no placement with `k` sensors is left. Removing the points that a placement with fewer sensors dominates leaves the front. `results/pareto_fronts/` holds the front of every network with 12 to 45 junctions and of ZJ (114 junctions), with one placement per point, whether each point is supported, the hypervolume, and a `summary.json`. A supported point is optimal for some weighted sum with every weight positive, so it is a point that a weighted-sum method can reach. The reference point of the hypervolume is the individual maxima, the sum of the positive costs, the total pipe weight and `n`. The normalized hypervolume divides by the volume of the box between the individual minima and maxima.
+
+| Network | Junctions | Pipes | Front points | Supported | Normalized HV | HV share of supported points | MIP solves | Seconds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fourteen_Pipe | 12 | 14 | 19 | 9 | 0.651 | 98.3% | 135 | 0.2 |
+| Modified_Nineteen_Pipe * | 14 | 21 | 43 | 28 | 0.700 | 99.5% | 131 | 0.2 |
+| Nineteen_Pipe * | 14 | 21 | 20 | 15 | 0.727 | 99.9% | 105 | 0.1 |
+| Test | 18 | 18 | 21 | 10 | 0.658 | 99.8% | 153 | 0.1 |
+| New_York_Tunnel | 20 | 21 | 54 | 27 | 0.698 | 99.6% | 345 | 0.7 |
+| Anytown | 22 | 41 | 288 | 60 | 0.706 | 98.9% | 1009 | 6.8 |
+| Apulia | 24 | 34 | 120 | 28 | 0.674 | 99.1% | 1111 | 4.0 |
+| Jilin | 28 | 34 | 138 | 31 | 0.748 | 99.3% | 1651 | 7.0 |
+| VA1 | 31 | 35 | 205 | 56 | 0.764 | 99.6% | 1068 | 2.4 |
+| Hanoi | 32 | 34 | 349 | 78 | 0.728 | 99.5% | 1367 | 3.6 |
+| EPANET_Net_2 * | 36 | 40 | 442 | 102 | 0.809 | 99.8% | 2135 | 6.2 |
+| Fossolo | 37 | 58 | 282 | 77 | 0.680 | 99.7% | 2880 | 23.4 |
+| FOWM | 45 | 49 | 148 | 61 | 0.767 | 99.7% | 2254 | 13.0 |
+| ZJ | 114 | 164 | 3199 | 423 | 0.818 | 99.9% | 62251 | 1043.2 |
+
+The networks marked * have junctions with a negative demand, an inflow in EPANET, so their costs go negative. Modified_Nineteen_Pipe and EPANET_Net_2 have one such junction and Nineteen_Pipe has two. On every network the supported points alone reach 98.3% to 99.9% of the hypervolume. The fronts match brute-force enumeration on every network with up to 24 junctions. On the six networks with 28 to 45 junctions, computing each front a second way, with the bound on `f1` instead of `f2` (`bound="f1"`), gives the same front. The times are for one Gurobi 13.0.2 thread on a laptop and vary between machines, but the fronts do not.
+
+The command below writes them in one to two minutes. It needs `numpy`, `scipy` and `gurobipy`. `--networks apulia_24nodes` recomputes one network, and `--max-nodes` takes in larger ones. ZJ alone (`--networks zj_114nodes`) takes about 17 minutes.
+
+```bash
+python -m qkp.multiobjective
+```
+
 ## Tests
 
 ```bash
 python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py \
     tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py \
-    tests/test_quantum_hardware_fit.py tests/test_qkp_classical_baselines.py
+    tests/test_quantum_hardware_fit.py tests/test_qkp_classical_baselines.py \
+    tests/test_multiobjective.py
 ```
 
-The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, check `busclique` against its known clique sizes on small Pegasus and Zephyr layouts, check that the greedy extension keeps every embedding valid, and check every committed embedding from scratch. For the baselines they check that the swap search and simulated annealing reach the brute-force optimum of a 12-item instance, that sampled answers fit and are scored correctly, that simulated annealing reaches the brute-force lowest energy of a small unbalanced QUBO from the hardware check, and that every stored answer fits and recomputes to its stored objective and Gurobi time. The tests that need `qiskit`, `dwave-networkx`, `dwave-samplers` or `gurobipy` are skipped when it is missing.
+The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, check `busclique` against its known clique sizes on small Pegasus and Zephyr layouts, check that the greedy extension keeps every embedding valid, and check every committed embedding from scratch. For the baselines they check that the swap search and simulated annealing reach the brute-force optimum of a 12-item instance, that sampled answers fit and are scored correctly, that simulated annealing reaches the brute-force lowest energy of a small unbalanced QUBO from the hardware check, and that every stored answer fits and recomputes to its stored objective and Gurobi time. For the Pareto fronts they check the three objectives on a hand-worked graph, the weighted QUBO on every assignment, the hypervolume against hand-worked values and a count of unit cubes, the supported points on a hand-worked set, and the Gurobi front, with the bound on either objective, against brute force on small graphs where many placements tie. They check that every step records a nondominated point, and that a step far below Gurobi's tolerances raises an error instead of recording a placement that only the tolerance admits. They also check that every committed point is a nondominated placement whose objectives, supported flag and hypervolume recompute, and the committed fronts with up to 20 junctions against brute force. The tests that need `qiskit`, `dwave-networkx`, `dwave-samplers` or `gurobipy` are skipped when it is missing.

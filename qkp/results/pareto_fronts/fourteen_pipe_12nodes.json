@@ -1,0 +1,56 @@
+{
+ "network": "Fourteen_Pipe",
+ "instance_file": "wdn_fourteen_pipe_12nodes_1cap.json",
+ "num_nodes": 12,
+ "num_pipes": 14,
+ "objectives": [
+  "node cost",
+  "betweenness of unmonitored pipes",
+  "number of sensors"
+ ],
+ "negative_cost_nodes": 0,
+ "ideal_point": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "reference_point": [
+  10.212121212121213,
+  2.590909090909091,
+  12.0
+ ],
+ "num_points": 19,
+ "num_supported": 9,
+ "hypervolume": 206.7876492194674,
+ "normalized_hypervolume": 0.6512912060897381,
+ "supported_hypervolume_fraction": 0.9826070448850812,
+ "solver": {
+  "name": "gurobi",
+  "version": "13.0.2",
+  "threads": 1,
+  "delta": 1e-06,
+  "mip_solves": 135,
+  "seconds": 0.21
+ },
+ "points": [
+{"objectives":[0.0,2.590909090909091,0.0],"sensors":[],"supported":true},
+{"objectives":[0.09090909090909091,2.4242424242424243,1.0],"sensors":[10],"supported":false},
+{"objectives":[0.2727272727272727,1.9393939393939392,1.0],"sensors":[2],"supported":true},
+{"objectives":[1.2727272727272727,1.9040404040404042,1.0],"sensors":[5],"supported":true},
+{"objectives":[0.18181818181818182,2.2575757575757573,2.0],"sensors":[10,11],"supported":false},
+{"objectives":[0.36363636363636365,1.7727272727272727,2.0],"sensors":[2,10],"supported":true},
+{"objectives":[1.121212121212121,1.6691919191919191,2.0],"sensors":[2,6],"supported":false},
+{"objectives":[1.212121212121212,1.3333333333333335,2.0],"sensors":[0,2],"supported":true},
+{"objectives":[2.212121212121212,1.297979797979798,2.0],"sensors":[0,5],"supported":true},
+{"objectives":[1.121212121212121,1.606060606060606,3.0],"sensors":[2,9,10],"supported":false},
+{"objectives":[1.6363636363636362,1.186868686868687,3.0],"sensors":[2,3,10],"supported":false},
+{"objectives":[1.9696969696969695,1.1666666666666667,3.0],"sensors":[0,2,9],"supported":false},
+{"objectives":[2.0606060606060606,1.0631313131313131,3.0],"sensors":[0,2,6],"supported":false},
+{"objectives":[2.4848484848484844,0.7853535353535354,3.0],"sensors":[0,2,8],"supported":true},
+{"objectives":[2.3939393939393936,1.0202020202020203,4.0],"sensors":[2,3,9,10],"supported":false},
+{"objectives":[2.909090909090909,0.638888888888889,4.0],"sensors":[2,3,8,10],"supported":false},
+{"objectives":[3.333333333333333,0.5151515151515151,4.0],"sensors":[0,2,6,8],"supported":false},
+{"objectives":[3.757575757575757,0.2702020202020202,4.0],"sensors":[0,2,4,8],"supported":true},
+{"objectives":[4.6060606060606055,0.0,5.0],"sensors":[0,2,4,6,8],"supported":true}
+ ]
+}
