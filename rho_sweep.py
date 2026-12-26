@@ -3,8 +3,8 @@
 For every network, budget and budget type of rerun_baselines.py, this script builds the QUBO at each rho of a
 grid that brackets the exact thresholds of the penalty note, samples it with simulated annealing, tabu search
 and simulated quantum annealing, and minimizes it with Gurobi. Every solver gets the same resources: one thread
-and the same time limit per run (--time-limit, 30 s by default), and the samplers make at most --num-reads reads
-(100 by default) within it, as in rerun_baselines.sample.
+and the same time limit per run (--time-limit, 30 s by default). Each sampler samples until it has used the
+limit, as in rerun_baselines.sample, and --num-reads caps its reads for quick checks.
 
 Each run records the fraction of feasible reads, the best feasible objective f and its gap to the Gurobi optimum
 f*, and TTS99 to reach f* and to reach within 1% of f*. For Gurobi the time to a target is the time of its first
@@ -43,7 +43,7 @@ from src.formulations import EQUALITY, build_Q_matrix, QUBO_dimod
 GRID = tuple(round(0.1 * k, 1) for k in range(13)) + (1.5, 2.0, 3.0, 5.0, 10.0, 20.0)
 SOLVERS = rb.SOLVERS + ("Gurobi",)
 DEFAULT_TIME_LIMIT = 30.0
-DEFAULT_READS = 100
+DEFAULT_READS = None  # no cap: every sampler uses its whole time limit
 PAR_FACTOR = 10
 WITHIN = 0.01  # the second target: within 1% of f*
 OUT_DIR = Path("logs/rho_sweep")
@@ -188,7 +188,7 @@ def main(argv=None):
     parser.add_argument("--networks", nargs="+", default=list(rb.NETWORKS))
     parser.add_argument("--solvers", nargs="+", default=list(SOLVERS), choices=SOLVERS)
     parser.add_argument("--rhos", nargs="+", default=[str(value) for value in GRID] + ["nb"])
-    parser.add_argument("--num-reads", type=int, default=DEFAULT_READS)
+    parser.add_argument("--num-reads", type=int, default=DEFAULT_READS, help="cap on reads; none by default")
     parser.add_argument("--time-limit", type=float, default=DEFAULT_TIME_LIMIT,
                         help="seconds every solver gets per run, on one thread")
     parser.add_argument("--workers", type=int, default=1)
