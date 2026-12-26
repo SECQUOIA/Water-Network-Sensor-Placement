@@ -19,17 +19,22 @@ feasible and its objective f, computed from the node variables, is within OPT_TO
 of the same budget and budget type. TTS99 uses the time of one read, t = run time / number of reads.
 
 Gurobi solves every budget twice (issue #34). The constrained model, with the budget as a constraint,
-gives f*. Gurobi then minimizes the QUBO of every penalty under a time limit (--qubo-time-limit, 600 s by
-default), as the samplers do. A MIPSOL callback logs every incumbent with Gurobi's runtime and the
-objective f computed from its node variables. Each solve reports two times. The time to optimum is the
-first incumbent that meets the budget with f within OPT_TOL of f*, which is the number to compare with the
-samplers' TTS. The time to proof is Gurobi's runtime when it proves optimality, and None when the time
-limit stops it first, in which case the final MIP gap is kept.
+gives f*. Gurobi then minimizes the QUBO of every penalty under the time limit. A MIPSOL callback logs
+every incumbent with Gurobi's runtime and the objective f computed from its node variables. Each solve
+reports two times. The time to optimum is the first incumbent that meets the budget with f within OPT_TOL
+of f*, which is the number to compare with the samplers' TTS. The time to proof is Gurobi's runtime when
+it proves optimality, and None when the time limit stops it first, in which case the final MIP gap is
+kept.
+
+Every solver gets the same resources: one thread and the same time limit per run (--time-limit, 600 s by
+default). Gurobi gets it as its time limit on the QUBO, and each sampler samples in chunks until it has
+used the limit, so a fast sampler makes more reads. --num-reads caps the reads of a sampler run, for quick
+checks. Run three at a time (--workers 3) on an otherwise idle machine, as the stored results were.
 
 Usage:
-    python rerun_baselines.py                       # every network, solver, budget and penalty
-    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100
     python rerun_baselines.py --gurobi-only --workers 3   # only gurobi.json, three QUBO solves at a time
+    python rerun_baselines.py --reuse-gurobi --workers 3  # the samplers, against the stored gurobi.json
+    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100 --time-limit 10
 
 Needs gurobipy (with a license) for the optima and openjij for simulated quantum annealing.
 """
@@ -327,6 +332,8 @@ def run_name(city, s, budget, penalty, solver):
 
 
 PILOT_READS = 10  # reads of the first sampler call, which measures the time of one read
+MAX_CHUNK = 50_000  # most reads of one sampler call, so the time of one read is measured again
+FILL_FRACTION = 0.9  # share of the time left that the next call is sized to fill
 
 
 def _sample_call(solver, bqm, num_reads, seed):
@@ -362,29 +369,39 @@ def _sample_call(solver, bqm, num_reads, seed):
 def sample(solver, bqm, num_reads, seed, time_limit=None):
     """Sample a BQM with one solver on one thread and return (sampleset, seconds, solver settings).
 
-    With a time limit the sampler first makes PILOT_READS reads, which give the time of one read, and then
-    makes as many of the remaining reads as fit in what is left of the limit, at most num_reads in all. So
-    every solver gets the same time, and a slow one makes fewer reads instead of running longer. The
-    seconds are the monotonic time of the sampler calls only."""
+    With a time limit the sampler keeps sampling until the limit is used. A first call of PILOT_READS reads
+    gives the time of one read. Each further call is sized to fill FILL_FRACTION of what is left of the
+    limit, at most MAX_CHUNK reads, with the slower of the mean and the last call's time per read, and the
+    seed increased by one per call. So the time left shrinks geometrically and the run stops within about
+    one read of the limit without passing it. num_reads, when given, caps
+    the reads in all; None means no cap. So every solver gets the same time, and a slow one makes fewer
+    reads instead of running longer. The seconds are the monotonic time of the sampler calls only."""
     import dimod
 
-    if time_limit is None or num_reads <= PILOT_READS:
+    if time_limit is None:
+        if num_reads is None:
+            raise ValueError("give num_reads, a time limit or both")
         result, elapsed, settings = _sample_call(solver, bqm, num_reads, seed)
-        settings.update({"num_reads_requested": num_reads, "time_limit_seconds": time_limit,
-                         "stopped_by": "reads"})
+        settings.update({"num_reads_requested": num_reads, "time_limit_seconds": None, "stopped_by": "reads",
+                         "sampler_calls": 1})
         return result, elapsed, settings
-    pilot, elapsed, settings = _sample_call(solver, bqm, PILOT_READS, seed)
-    per_read = elapsed / PILOT_READS
-    more = min(num_reads - PILOT_READS, int(max(0.0, time_limit - elapsed) // per_read))
-    results = [pilot]
-    if more > 0:
-        rest, seconds, _ = _sample_call(solver, bqm, more, seed + 1)
-        results.append(rest)
+    cap = math.inf if num_reads is None else num_reads
+    reads = int(min(PILOT_READS, cap))
+    result, elapsed, settings = _sample_call(solver, bqm, reads, seed)
+    results = [result]
+    per_read = elapsed / reads
+    while reads < cap:
+        more = int(min(cap - reads, MAX_CHUNK, FILL_FRACTION * max(0.0, time_limit - elapsed) // per_read))
+        if more <= 0:
+            break
+        result, seconds, _ = _sample_call(solver, bqm, more, seed + len(results))
+        results.append(result)
         elapsed += seconds
-    reads = PILOT_READS + more
+        reads += more
+        per_read = max(elapsed / reads, seconds / more)
     settings.update({"num_reads_requested": num_reads, "time_limit_seconds": time_limit,
-                     "stopped_by": "reads" if reads == num_reads else "time_limit"})
-    return dimod.concatenate(results), elapsed, settings
+                     "stopped_by": "reads" if reads >= cap else "time_limit", "sampler_calls": len(results)})
+    return (dimod.concatenate(results) if len(results) > 1 else results[0]), elapsed, settings
 
 
 def reads_matrix(sampleset, num_variables):
@@ -499,7 +516,8 @@ def main(argv=None):
     parser.add_argument("--networks", nargs="+", default=list(NETWORKS))
     parser.add_argument("--solvers", nargs="+", default=list(SOLVERS), choices=SOLVERS)
     parser.add_argument("--penalties", nargs="+", default=list(PENALTIES), choices=PENALTIES)
-    parser.add_argument("--num-reads", type=int, default=1000)
+    parser.add_argument("--num-reads", type=int, default=None,
+                        help="cap on the reads of a sampler run; by default none, so it samples until the time limit")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--time-limit", type=float, default=600.0,
                         help="seconds every solver gets per run: each Gurobi QUBO solve and each sampler run")
