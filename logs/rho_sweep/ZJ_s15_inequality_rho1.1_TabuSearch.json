@@ -1,0 +1,43 @@
+{
+ "run": "ZJ_s15_inequality_rho1.1_TabuSearch",
+ "city": "ZJ",
+ "s": 15,
+ "budget": "inequality",
+ "rho_label": "1.1",
+ "rho": 1.1,
+ "solver": "TabuSearch",
+ "seed": 1762519102,
+ "settings": {
+  "timeout_ms": 20,
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 5
+ },
+ "f_star": 5.5606982181778735,
+ "run_time_seconds": 29.978727406007238,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1426,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.41935483870967744,
+ "best_feasible_objective": 5.5606982181778735,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.02102295049509624,
+ "tts99_optimal_seconds": 0.17809329269247273,
+ "tts99_feasible_seconds": 0.02102295049509624,
+ "sensor_count_distribution": {
+  "11": 751,
+  "13": 11,
+  "14": 48,
+  "15": 616
+ },
+ "within_fraction": 0.5680224403927069,
+ "tts99_within_seconds": 0.11533998424924796,
+ "threshold": 0.13573528077399644,
+ "rho_over_threshold": 8.104009464065095,
+ "tts99_optimal_par_seconds": 0.17809329269247273,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.11533998424924796,
+ "within_reached": true
+}

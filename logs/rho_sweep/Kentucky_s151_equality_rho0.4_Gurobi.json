@@ -1,0 +1,96 @@
+{
+ "run": "Kentucky_s151_equality_rho0.4_Gurobi",
+ "city": "Kentucky",
+ "s": 151,
+ "budget": "equality",
+ "rho_label": "0.4",
+ "rho": 0.4,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 30.013386964797974,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 12.487925847057115,
+ "gap_percent": 0.06417669829882737,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_within_seconds": 1.1775939464569092,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 1.3592387192577615,
+  "time_to_proof_seconds": null,
+  "energy": 12.487925846997314,
+  "bound": -4.486146487461213
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.0026140213012695312,
+   "energy": 9145.241926021205,
+   "f": 24.841926021204273,
+   "sensors": 0,
+   "feasible": false
+  },
+  {
+   "time_seconds": 1.1775939464569092,
+   "energy": 12.58285470357987,
+   "f": 12.582854703648144,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 2.219467878341675,
+   "energy": 12.58285470357987,
+   "f": 12.582854703648144,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.165176868438721,
+   "energy": 12.551904896210544,
+   "f": 12.551904896317867,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.31414008140564,
+   "energy": 12.538993352560283,
+   "f": 12.538993352635163,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.446147918701172,
+   "energy": 12.515444747348738,
+   "f": 12.515444747455021,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 4.617132902145386,
+   "energy": 12.494651661923854,
+   "f": 12.49465166198087,
+   "sensors": 151,
+   "feasible": true
+  },
+  {
+   "time_seconds": 5.580626964569092,
+   "energy": 12.487925846997314,
+   "f": 12.487925847057115,
+   "sensors": 151,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.029346343811603032,
+ "rho_over_threshold": 13.630318058287282,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 1.1775939464569092,
+ "within_reached": true
+}

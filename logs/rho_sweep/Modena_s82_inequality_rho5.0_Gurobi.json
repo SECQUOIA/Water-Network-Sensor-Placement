@@ -1,0 +1,68 @@
+{
+ "run": "Modena_s82_inequality_rho5.0_Gurobi",
+ "city": "Modena",
+ "s": 82,
+ "budget": "inequality",
+ "rho_label": "5.0",
+ "rho": 5.0,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 8.74370318352182,
+ "run_time_seconds": 30.00073003768921,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 1.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 8.743703183521818,
+ "gap_percent": 0.0,
+ "tts99_optimal_seconds": 0.9990630149841309,
+ "tts99_within_seconds": 0.053874969482421875,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 918.5271134866002,
+  "time_to_proof_seconds": null,
+  "energy": 8.743703183521575,
+  "bound": -8022.584743160148
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.00040411949157714844,
+   "energy": 33634.04471456479,
+   "f": 14.044714564792711,
+   "sensors": 0,
+   "feasible": true
+  },
+  {
+   "time_seconds": 0.053874969482421875,
+   "energy": 8.753846606421575,
+   "f": 8.753846606420064,
+   "sensors": 80,
+   "feasible": true
+  },
+  {
+   "time_seconds": 0.1839151382446289,
+   "energy": 8.750038988364395,
+   "f": 8.750038988369063,
+   "sensors": 82,
+   "feasible": true
+  },
+  {
+   "time_seconds": 0.9990630149841309,
+   "energy": 8.743703183521575,
+   "f": 8.743703183521818,
+   "sensors": 82,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.026516696848384216,
+ "rho_over_threshold": 188.5604390542585,
+ "tts99_optimal_par_seconds": 0.9990630149841309,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.053874969482421875,
+ "within_reached": true
+}

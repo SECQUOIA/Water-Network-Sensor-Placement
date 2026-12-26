@@ -1,0 +1,54 @@
+{
+ "run": "Fossolo_s1_equality_rho2.0_Gurobi",
+ "city": "Fossolo",
+ "s": 1,
+ "budget": "equality",
+ "rho_label": "2.0",
+ "rho": 2.0,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 3.6433933933933926,
+ "run_time_seconds": 0.014121055603027344,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 1.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 3.6433933933933926,
+ "gap_percent": 0.0,
+ "tts99_optimal_seconds": 0.0013060569763183594,
+ "tts99_within_seconds": 0.0013060569763183594,
+ "gurobi": {
+  "status": "optimal",
+  "mip_gap": 0.0,
+  "time_to_proof_seconds": 0.014121055603027344,
+  "energy": 3.6433933933933917,
+  "bound": 3.6433933933933917
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 7.200241088867188e-05,
+   "energy": 5.669669669669668,
+   "f": 3.6696696696696693,
+   "sensors": 0,
+   "feasible": false
+  },
+  {
+   "time_seconds": 0.0013060569763183594,
+   "energy": 3.6433933933933917,
+   "f": 3.6433933933933926,
+   "sensors": 1,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.027777777777777776,
+ "rho_over_threshold": 72.0,
+ "tts99_optimal_par_seconds": 0.0013060569763183594,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.0013060569763183594,
+ "within_reached": true
+}

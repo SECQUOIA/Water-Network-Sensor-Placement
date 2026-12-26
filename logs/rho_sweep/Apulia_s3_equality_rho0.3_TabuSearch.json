@@ -1,0 +1,40 @@
+{
+ "run": "Apulia_s3_equality_rho0.3_TabuSearch",
+ "city": "Apulia",
+ "s": 3,
+ "budget": "equality",
+ "rho_label": "0.3",
+ "rho": 0.3,
+ "solver": "TabuSearch",
+ "seed": 234287078,
+ "settings": {
+  "timeout_ms": 20,
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 5
+ },
+ "f_star": 2.7042927159612313,
+ "run_time_seconds": 29.98268644201744,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1427,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 1.0,
+ "best_feasible_objective": 2.7042927159612313,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.021010992601273606,
+ "tts99_optimal_seconds": 0.021010992601273606,
+ "tts99_feasible_seconds": 0.021010992601273606,
+ "sensor_count_distribution": {
+  "3": 1427
+ },
+ "within_fraction": 1.0,
+ "tts99_within_seconds": 0.021010992601273606,
+ "threshold": 0.18821946659210226,
+ "rho_over_threshold": 1.5938840197126989,
+ "tts99_optimal_par_seconds": 0.021010992601273606,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.021010992601273606,
+ "within_reached": true
+}

@@ -1,0 +1,47 @@
+{
+ "run": "Kentucky_s151_inequality_rho1.1_SimulatedAnnealing",
+ "city": "Kentucky",
+ "s": 151,
+ "budget": "inequality",
+ "rho_label": "1.1",
+ "rho": 1.1,
+ "solver": "SimulatedAnnealing",
+ "seed": 1421071580,
+ "settings": {
+  "num_sweeps": 1000,
+  "beta_schedule_type": "geometric",
+  "beta_range": [
+   5.952745243623952e-06,
+   10.32918415930513
+  ],
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 3
+ },
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 29.549882922990946,
+ "time_limit_seconds": 30.0,
+ "num_reads": 54,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 24.499858975298597,
+ "gap_percent": 96.3142837019177,
+ "time_per_read_seconds": 0.547220054129462,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.547220054129462,
+ "sensor_count_distribution": {
+  "148": 3,
+  "149": 4,
+  "150": 17,
+  "151": 30
+ },
+ "within_fraction": 0.0,
+ "tts99_within_seconds": Infinity,
+ "threshold": 0.029346343811603032,
+ "rho_over_threshold": 37.483374660290025,
+ "tts99_optimal_par_seconds": 300.0,
+ "optimal_reached": false,
+ "tts99_within_par_seconds": 300.0,
+ "within_reached": false
+}

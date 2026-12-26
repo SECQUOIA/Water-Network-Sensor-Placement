@@ -1,0 +1,40 @@
+{
+ "run": "Modena_s82_equality_rho0.8_TabuSearch",
+ "city": "Modena",
+ "s": 82,
+ "budget": "equality",
+ "rho_label": "0.8",
+ "rho": 0.8,
+ "solver": "TabuSearch",
+ "seed": 1934795743,
+ "settings": {
+  "timeout_ms": 20,
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 5
+ },
+ "f_star": 8.74370318352182,
+ "run_time_seconds": 29.98961673998565,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1396,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0057306590257879654,
+ "best_feasible_objective": 8.74370318352182,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.021482533481365078,
+ "tts99_optimal_seconds": 17.213898370451354,
+ "tts99_feasible_seconds": 0.021482533481365078,
+ "sensor_count_distribution": {
+  "82": 1396
+ },
+ "within_fraction": 0.9921203438395415,
+ "tts99_within_seconds": 0.020425583737967205,
+ "threshold": 0.057532623900684615,
+ "rho_over_threshold": 13.905154080596008,
+ "tts99_optimal_par_seconds": 17.213898370451354,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.020425583737967205,
+ "within_reached": true
+}

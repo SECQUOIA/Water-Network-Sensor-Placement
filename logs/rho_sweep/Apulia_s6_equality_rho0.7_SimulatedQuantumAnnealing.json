@@ -1,0 +1,42 @@
+{
+ "run": "Apulia_s6_equality_rho0.7_SimulatedQuantumAnnealing",
+ "city": "Apulia",
+ "s": 6,
+ "budget": "equality",
+ "rho_label": "0.7",
+ "rho": 0.7,
+ "solver": "SimulatedQuantumAnnealing",
+ "seed": 920702607,
+ "settings": {
+  "num_sweeps": 1000,
+  "trotter": 8,
+  "schedule": "geometric_sqa_schedule",
+  "num_threads": 1,
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 4
+ },
+ "f_star": 2.477741197301845,
+ "run_time_seconds": 30.016988673000014,
+ "time_limit_seconds": 30.0,
+ "num_reads": 5500,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.015272727272727273,
+ "best_feasible_objective": 2.4777411973018455,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.005457634304181821,
+ "tts99_optimal_seconds": 1.6330361136634775,
+ "tts99_feasible_seconds": 0.005457634304181821,
+ "sensor_count_distribution": {
+  "6": 5500
+ },
+ "within_fraction": 0.06290909090909091,
+ "tts99_within_seconds": 0.38681558317450826,
+ "threshold": 0.20739532398983274,
+ "rho_over_threshold": 3.3751966367106543,
+ "tts99_optimal_par_seconds": 1.6330361136634775,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.38681558317450826,
+ "within_reached": true
+}

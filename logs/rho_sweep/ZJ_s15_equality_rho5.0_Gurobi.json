@@ -1,0 +1,54 @@
+{
+ "run": "ZJ_s15_equality_rho5.0_Gurobi",
+ "city": "ZJ",
+ "s": 15,
+ "budget": "equality",
+ "rho_label": "5.0",
+ "rho": 5.0,
+ "solver": "Gurobi",
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0
+ },
+ "f_star": 5.5606982181778735,
+ "run_time_seconds": 30.00013303756714,
+ "time_limit_seconds": 30.0,
+ "num_reads": 1,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 1.0,
+ "within_fraction": 1.0,
+ "best_feasible_objective": 5.560698218177874,
+ "gap_percent": 0.0,
+ "tts99_optimal_seconds": 0.023334980010986328,
+ "tts99_within_seconds": 0.023334980010986328,
+ "gurobi": {
+  "status": "time_limit",
+  "mip_gap": 635.171263992441,
+  "time_to_proof_seconds": null,
+  "energy": 5.560698218178004,
+  "bound": -3526.4350177024594
+ },
+ "attempts": 1,
+ "incumbents": [
+  {
+   "time_seconds": 0.0001919269561767578,
+   "energy": 1133.9082440614811,
+   "f": 8.908244061481136,
+   "sensors": 0,
+   "feasible": false
+  },
+  {
+   "time_seconds": 0.023334980010986328,
+   "energy": 5.560698218178004,
+   "f": 5.560698218177874,
+   "sensors": 15,
+   "feasible": true
+  }
+ ],
+ "threshold": 0.13573528077399644,
+ "rho_over_threshold": 36.83640665484134,
+ "tts99_optimal_par_seconds": 0.023334980010986328,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.023334980010986328,
+ "within_reached": true
+}

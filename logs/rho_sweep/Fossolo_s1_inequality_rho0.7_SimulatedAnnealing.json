@@ -1,0 +1,46 @@
+{
+ "run": "Fossolo_s1_inequality_rho0.7_SimulatedAnnealing",
+ "city": "Fossolo",
+ "s": 1,
+ "budget": "inequality",
+ "rho_label": "0.7",
+ "rho": 0.7,
+ "solver": "SimulatedAnnealing",
+ "seed": 807576390,
+ "settings": {
+  "num_sweeps": 1000,
+  "beta_schedule_type": "geometric",
+  "beta_range": [
+   0.013282922655252851,
+   11.77536620816354
+  ],
+  "num_reads_requested": null,
+  "time_limit_seconds": 30.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 6
+ },
+ "f_star": 3.6433933933933926,
+ "run_time_seconds": 30.006328236981062,
+ "time_limit_seconds": 30.0,
+ "num_reads": 26930,
+ "feasible_fraction": 0.999443000371333,
+ "optimal_fraction": 0.16071295952469364,
+ "best_feasible_objective": 3.643393393393394,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.0011142342457103997,
+ "tts99_optimal_seconds": 0.029287470602972106,
+ "tts99_feasible_seconds": 0.0006848091977478205,
+ "sensor_count_distribution": {
+  "0": 3476,
+  "1": 23439,
+  "2": 15
+ },
+ "within_fraction": 0.42020051986632007,
+ "tts99_within_seconds": 0.00941385596670534,
+ "threshold": 0.0,
+ "rho_over_threshold": null,
+ "tts99_optimal_par_seconds": 0.029287470602972106,
+ "optimal_reached": true,
+ "tts99_within_par_seconds": 0.00941385596670534,
+ "within_reached": true
+}
