@@ -26,6 +26,7 @@ from qkp.multiobjective import (
     sensor_objectives,
     supported_mask,
     weighted_qubo,
+    write_points_json,
 )
 from qkp.qkp_generation import sensor_placement_costs, wdn_qkp_instance
 
@@ -67,6 +68,21 @@ def test_sensor_objectives_recover_the_costs_and_pipe_weights() -> None:
         for (i, j), weight in zip(objectives.edges, objectives.weights)
     }
     assert recovered == pytest.approx({frozenset(edge): value for edge, value in weights.items()})
+
+
+@pytest.mark.parametrize("points", [[], [{"objectives": [0.5, 1.0, 2.0], "sensors": [3, 7], "supported": True},
+                                      {"objectives": [1.0, 0.25, 1.0], "sensors": [], "supported": False}]])
+def test_write_points_json_reads_back_equal_with_one_point_per_line(tmp_path: Path, points: list) -> None:
+    record = {"network": "toy", "solver": {"threads": 1}, "points": points}
+    path = tmp_path / "front.json"
+
+    write_points_json(path, record)
+
+    text = path.read_text(encoding="utf-8")
+    assert json.loads(text) == record
+    lines = [line.rstrip(",") for line in text.splitlines()]
+    for point in points:
+        assert json.dumps(point, separators=(",", ":")) in lines
 
 
 def test_sensor_objectives_reject_other_instance_families() -> None:

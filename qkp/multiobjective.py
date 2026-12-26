@@ -525,6 +525,14 @@ def front_name(instance_path: Path) -> str:
     return re.sub(r"^wdn_|_\d+cap$", "", instance_path.stem)
 
 
+def write_points_json(path: Path, record: dict[str, Any]) -> None:
+    """Write a record as indented JSON with each entry of ``record["points"]`` on one line, so a diff stays readable."""
+    head = {key: value for key, value in record.items() if key != "points"}
+    lines = [json.dumps(point, separators=(",", ":")) for point in record["points"]]
+    text = json.dumps(head, indent=1)[:-2] + ',\n "points": [\n' + ",\n".join(lines) + "\n ]\n}\n"
+    path.write_text(text, encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> None:
     """Compute and write the exact fronts from the command line."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -557,7 +565,7 @@ def main(argv: list[str] | None = None) -> None:
         }
         record = front_record(objectives, path.name, points, placements, solver)
         name = front_name(path)
-        (args.out / f"{name}.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+        write_points_json(args.out / f"{name}.json", record)
         summary[name] = {key: value for key, value in record.items() if key != "points"}
         print(
             f"{name}: {record['num_points']} points, {record['num_supported']} supported, "
