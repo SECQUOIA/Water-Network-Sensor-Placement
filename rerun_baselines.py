@@ -18,9 +18,23 @@ A read is feasible when its node variables place exactly s sensors (equality bud
 feasible and its objective f, computed from the node variables, is within OPT_TOL of the Gurobi optimum
 of the same budget and budget type. TTS99 uses the time of one read, t = run time / number of reads.
 
+Gurobi solves every budget twice (issue #34). The constrained model, with the budget as a constraint,
+gives f*. Gurobi then minimizes the QUBO of every penalty under the time limit. A MIPSOL callback logs
+every incumbent with Gurobi's runtime and the objective f computed from its node variables. Each solve
+reports two times. The time to optimum is the first incumbent that meets the budget with f within OPT_TOL
+of f*, which is the number to compare with the samplers' TTS. The time to proof is Gurobi's runtime when
+it proves optimality, and None when the time limit stops it first, in which case the final MIP gap is
+kept.
+
+Every solver gets the same resources: one thread and the same time limit per run (--time-limit, 600 s by
+default). Gurobi gets it as its time limit on the QUBO, and each sampler samples in chunks until it has
+used the limit, so a fast sampler makes more reads. --num-reads caps the reads of a sampler run, for quick
+checks. Run three at a time (--workers 3) on an otherwise idle machine, as the stored results were.
+
 Usage:
-    python rerun_baselines.py                       # every network, solver, budget and penalty
-    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100
+    python rerun_baselines.py --gurobi-only --workers 3   # only gurobi.json, three QUBO solves at a time
+    python rerun_baselines.py --reuse-gurobi --workers 3  # the samplers, against the stored gurobi.json
+    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100 --time-limit 10
 
 Needs gurobipy (with a license) for the optima and openjij for simulated quantum annealing.
 """
@@ -32,6 +46,7 @@ import csv
 import importlib.metadata
 import json
 import math
+import os
 import platform
 import time
 import zlib
@@ -50,6 +65,7 @@ SOLVERS = ("SimulatedAnnealing", "TabuSearch", "SimulatedQuantumAnnealing")
 BUDGET_TYPES = (EQUALITY, INEQUALITY)
 PENALTIES = ("2", "nb")
 OPT_TOL = 1e-6
+CLOCK_ATTEMPTS = 3  # a QUBO solve that a clock jump spoils is run again, at most this many times in all
 PACKAGES = ("numpy", "networkx", "dimod", "dwave-samplers", "dwave-neal", "dwave-tabu", "openjij", "gurobipy")
 
 
@@ -119,10 +135,104 @@ def summarize_reads(X, occurrences, n, s, budget, c, edge_index, w, f_star, run_
     }
 
 
-def gurobi_solve(c, edge_index, w, s=None, budget=EQUALITY):
-    """Solve min f with Gurobi and return (f*, sorted indices of the sensors, run time in seconds).
+def time_to_optimum(incumbents, f_star, tol=OPT_TOL):
+    """Return the time of the first feasible incumbent whose objective f is within tol of f_star.
 
-    s = None imposes no budget. Uses one thread and a zero optimality gap."""
+    incumbents is the log of _optimize_logged, in the order Gurobi found them. The answer is the time at
+    which Gurobi first held an optimal placement, so a later incumbent, better or worse in f, never moves
+    it. Returns None when no incumbent reached f_star."""
+    for entry in incumbents:
+        if entry["feasible"] and entry["f"] <= f_star + tol:
+            return entry["time_seconds"]
+    return None
+
+
+class ClockJumpError(RuntimeError):
+    """Gurobi's runtime and the monotonic clock disagree, as when the machine sleeps during a solve."""
+
+
+def check_clock(runtime, monotonic_seconds):
+    """Raise ClockJumpError when Gurobi's runtime and the monotonic clock differ by more than 1 s plus 5%.
+
+    A laptop that sleeps or a virtual machine that pauses during a solve can move one clock and not the
+    other, which would corrupt the solve's times and cut its time limit short."""
+    if abs(runtime - monotonic_seconds) > 1.0 + 0.05 * monotonic_seconds:
+        raise ClockJumpError(f"Gurobi ran {runtime:.1f} s but the monotonic clock moved {monotonic_seconds:.1f} s")
+
+
+def incumbent_entry(node_values, runtime, energy, c, edge_index, w, s, budget):
+    """Return the log entry of one incumbent: the Gurobi runtime and model objective (the energy, which for
+    a QUBO includes the penalty), the objective f computed from the node values, the number of sensors and
+    whether the placement meets the budget (s = None imposes no budget)."""
+    x = np.asarray(node_values, dtype=float) > 0.5
+    count = int(x.sum())
+    return {
+        "time_seconds": float(runtime),
+        "energy": float(energy),
+        "f": float(objective(x[None, :], c, edge_index, w)[0]),
+        "sensors": count,
+        "feasible": bool(s is None or (count == s if budget == EQUALITY else count <= s)),
+    }
+
+
+def _optimize_logged(model, variables, n, c, edge_index, w, s, budget):
+    """Optimize a Gurobi model and return the log of its incumbents.
+
+    variables are the model's binary variables with the n node variables first (slack bits after them are
+    ignored). A MIPSOL callback records, for every new incumbent, the Gurobi runtime in seconds, the
+    objective f computed from the node variables (not the penalized QUBO energy), the number of sensors
+    and whether the placement meets the budget (s = None imposes no budget).
+
+    Raises RuntimeError when Gurobi ends with a solution that is not in the log, which happens when the
+    callback fails, since Gurobi ignores errors raised there."""
+    import gurobipy as gp
+
+    incumbents = []
+
+    def log_incumbent(m, where):
+        if where == gp.GRB.Callback.MIPSOL:
+            incumbents.append(incumbent_entry(m.cbGetSolution(variables[:n]), m.cbGet(gp.GRB.Callback.RUNTIME),
+                                              m.cbGet(gp.GRB.Callback.MIPSOL_OBJ), c, edge_index, w, s, budget))
+
+    start = time.monotonic()
+    model.optimize(log_incumbent)
+    check_clock(model.Runtime, time.monotonic() - start)
+    if model.SolCount > 0:
+        final = float(model.ObjVal)
+        if not any(abs(entry["energy"] - final) <= 1e-6 * max(1.0, abs(final)) for entry in incumbents):
+            raise RuntimeError("Gurobi's final solution is missing from the incumbent log")
+    return incumbents
+
+
+def _solve_record(model, variables, n, c, edge_index, w, s, budget, incumbents):
+    """Summarize a finished Gurobi solve: the placement it ended with, its objective f, whether it meets
+    the budget, the status, the final MIP gap, the run time, and the time to proof (the run time when
+    Gurobi proved optimality, else None)."""
+    import gurobipy as gp
+
+    if model.SolCount == 0:
+        raise RuntimeError(f"Gurobi found no solution, status {model.Status}")
+    x = np.array([v.X for v in variables[:n]]) > 0.5
+    count = int(x.sum())
+    proved = model.Status == gp.GRB.OPTIMAL
+    return {
+        "f": float(objective(x[None, :], c, edge_index, w)[0]),
+        "sensors": [int(i) for i in np.flatnonzero(x)],
+        "feasible": bool(s is None or (count == s if budget == EQUALITY else count <= s)),
+        "status": {gp.GRB.OPTIMAL: "optimal", gp.GRB.TIME_LIMIT: "time_limit"}.get(model.Status, str(model.Status)),
+        "mip_gap": float(model.MIPGap) if model.IsMIP else 0.0,
+        "runtime_seconds": float(model.Runtime),
+        "time_to_proof_seconds": float(model.Runtime) if proved else None,
+        "incumbents": incumbents,
+    }
+
+
+def gurobi_solve(c, edge_index, w, s=None, budget=EQUALITY, time_limit=None):
+    """Solve min f subject to the budget with Gurobi and log its incumbents.
+
+    s = None imposes no budget. Uses one thread and a zero optimality gap. Returns the record of
+    _solve_record, with time_to_optimum_seconds measured against the optimum Gurobi proved (None when the
+    time limit stopped it first)."""
     import gurobipy as gp
 
     n = len(c)
@@ -136,64 +246,162 @@ def gurobi_solve(c, edge_index, w, s=None, budget=EQUALITY):
         if s is not None:
             total = gp.quicksum(x[i] for i in range(n))
             model.addConstr(total == s if budget == EQUALITY else total <= s)
-        model.optimize()
-        if model.Status != gp.GRB.OPTIMAL:
-            raise RuntimeError(f"Gurobi status {model.Status}")
-        sensors = [i for i in range(n) if x[i].X > 0.5]
-        return float(model.ObjVal), sensors, float(model.Runtime)
+        if time_limit is not None:
+            model.Params.TimeLimit = time_limit
+        variables = [x[i] for i in range(n)]
+        incumbents = _optimize_logged(model, variables, n, c, edge_index, w, s, budget)
+        record = _solve_record(model, variables, n, c, edge_index, w, s, budget, incumbents)
+    proved = record["time_to_proof_seconds"] is not None
+    record["time_to_optimum_seconds"] = time_to_optimum(incumbents, record["f"]) if proved else None
+    return record
+
+
+def gurobi_qubo_solve(Q, cQ, n, c, edge_index, w, s, budget, f_star, time_limit):
+    """Minimize the QUBO z^T Q z + cQ with Gurobi under a time limit and log its incumbents.
+
+    The first n variables of z are the nodes and the rest are slack bits. Uses one thread and a zero
+    optimality gap. Returns the record of _solve_record plus the time limit, the energy and bound Gurobi
+    ended with, the gap in percent of the final f to f_star (the optimum of the constrained problem,
+    None when the final placement breaks the budget), and time_to_optimum_seconds, the time of the first
+    incumbent that meets the budget with f within OPT_TOL of f_star (None when none did)."""
+    import gurobipy as gp
+
+    Q = np.asarray(Q, dtype=float)
+    with gp.Env(params={"OutputFlag": 0, "Threads": 1, "MIPGap": 0.0}) as env, gp.Model(env=env) as model:
+        z = model.addMVar(Q.shape[0], vtype=gp.GRB.BINARY)
+        model.setObjective(z @ Q @ z + float(np.ravel(cQ)[0]), gp.GRB.MINIMIZE)
+        model.Params.TimeLimit = time_limit
+        variables = z.tolist()
+        incumbents = _optimize_logged(model, variables, n, c, edge_index, w, s, budget)
+        record = _solve_record(model, variables, n, c, edge_index, w, s, budget, incumbents)
+        record.update({"time_limit_seconds": float(time_limit), "energy": float(model.ObjVal),
+                       "bound": float(model.ObjBound)})
+    best = record["f"]
+    record["gap_percent"] = (None if not record["feasible"]
+                             else 0.0 if best <= f_star + OPT_TOL else 100 * (best - f_star) / f_star)
+    record["time_to_optimum_seconds"] = time_to_optimum(incumbents, f_star)
+    return record
 
 
 def gurobi_optima(city):
-    """Return the Gurobi optima of a network: s*, and f* for every budget and budget type."""
+    """Return the Gurobi optima of a network: s*, and f* for every budget and budget type, each solve with
+    its time to optimum, its time to proof and its incumbent log."""
     _, nodes, c, edge_index, w, _, _ = load_network(city)
-    f0, sensors0, t0 = gurobi_solve(c, edge_index, w)
-    s_star = len(sensors0)
+    unconstrained = gurobi_solve(c, edge_index, w)
+    s_star = len(unconstrained["sensors"])
     budgets = [s_star] + ([s_star // 2] if s_star // 2 >= 1 else [])
-    record = {"n": len(nodes), "pipes": len(w), "s_star": s_star, "f_unconstrained": f0,
-              "unconstrained_time_seconds": t0, "budgets": {}}
+    record = {"n": len(nodes), "pipes": len(w), "s_star": s_star, "f_unconstrained": unconstrained["f"],
+              "unconstrained_time_seconds": unconstrained["time_to_proof_seconds"],
+              "unconstrained_time_to_optimum_seconds": unconstrained["time_to_optimum_seconds"], "budgets": {}}
     for s in budgets:
         for budget in BUDGET_TYPES:
-            f, sensors, t = gurobi_solve(c, edge_index, w, s, budget)
+            mip = gurobi_solve(c, edge_index, w, s, budget)
             record["budgets"][f"{s}_{budget}"] = {
-                "s": s, "budget": budget, "f_star": f, "sensors": [str(nodes[k]) for k in sensors],
-                "time_seconds": t,
+                "s": s, "budget": budget, "f_star": mip["f"], "sensors": [str(nodes[k]) for k in mip["sensors"]],
+                "time_seconds": mip["time_to_proof_seconds"],
+                "time_to_optimum_seconds": mip["time_to_optimum_seconds"],
+                "time_to_proof_seconds": mip["time_to_proof_seconds"],
+                "incumbents": mip["incumbents"],
             }
     return record
+
+
+def run_qubo(task):
+    """Minimize the QUBO of one (network, budget, budget type, penalty) with Gurobi under a time limit.
+
+    Returns (city, budget key, penalty label, record), where the record is that of gurobi_qubo_solve with
+    the penalty, the number of QUBO variables and the sensors as node labels."""
+    city, s, budget, penalty, f_star, time_limit = task
+    G, nodes, c, edge_index, w, VC, EB = load_network(city)
+    rho = penalty_value(penalty, c)
+    Q, cQ = build_Q_matrix(G, VC, EB, s, rho, budget=budget)
+    for attempt in range(1, CLOCK_ATTEMPTS + 1):
+        try:
+            solve = gurobi_qubo_solve(Q, cQ, len(nodes), c, edge_index, w, s, budget, f_star, time_limit)
+            break
+        except ClockJumpError:
+            if attempt == CLOCK_ATTEMPTS:
+                raise
+    solve["attempts"] = attempt
+    solve["sensors"] = [str(nodes[k]) for k in solve["sensors"]]
+    return city, f"{s}_{budget}", penalty, {"rho": rho, "num_variables": int(Q.shape[0]), **solve}
 
 
 def run_name(city, s, budget, penalty, solver):
     return f"{city}_s{s}_{budget}_rho{penalty}_{solver}"
 
 
-def sample(solver, bqm, num_reads, seed):
-    """Sample a BQM with one solver and return (sampleset, wall-clock seconds, solver settings)."""
+PILOT_READS = 10  # reads of the first sampler call, which measures the time of one read
+MAX_CHUNK = 50_000  # most reads of one sampler call, so the time of one read is measured again
+FILL_FRACTION = 0.9  # share of the time left that the next call is sized to fill
+
+
+def _sample_call(solver, bqm, num_reads, seed):
+    """Make one call to a sampler and return (sampleset, monotonic seconds of the call, solver settings)."""
     if solver == "SimulatedAnnealing":
         import neal
 
-        settings = {"num_reads": num_reads, "num_sweeps": 1000, "beta_schedule_type": "geometric"}
-        start = time.time()
+        settings = {"num_sweeps": 1000, "beta_schedule_type": "geometric"}
+        start = time.perf_counter()
         result = neal.SimulatedAnnealingSampler().sample(bqm, num_reads=num_reads, seed=seed)
-        elapsed = time.time() - start
+        elapsed = time.perf_counter() - start
         settings["beta_range"] = [float(b) for b in result.info.get("beta_range", [])]
     elif solver == "TabuSearch":
         import tabu
 
-        settings = {"num_reads": num_reads, "timeout_ms": 20, "tenure": "default"}
-        start = time.time()
+        settings = {"timeout_ms": 20, "tenure": "default"}
+        start = time.perf_counter()
         result = tabu.TabuSampler().sample(bqm, num_reads=num_reads, seed=seed, timeout=20)
-        elapsed = time.time() - start
+        elapsed = time.perf_counter() - start
     elif solver == "SimulatedQuantumAnnealing":
         import openjij as oj
 
-        settings = {"num_reads": num_reads, "num_sweeps": 1000, "trotter": 8, "schedule": "geometric_sqa_schedule",
-                    "num_threads": 1}
-        start = time.time()
+        settings = {"num_sweeps": 1000, "trotter": 8, "schedule": "geometric_sqa_schedule", "num_threads": 1}
+        start = time.perf_counter()
         result = oj.SQASampler().sample(bqm, num_reads=num_reads, num_sweeps=1000, trotter=8, seed=seed,
                                         num_threads=1)
-        elapsed = time.time() - start
+        elapsed = time.perf_counter() - start
     else:
         raise ValueError(f"unknown solver {solver!r}")
     return result, elapsed, settings
+
+
+def sample(solver, bqm, num_reads, seed, time_limit=None):
+    """Sample a BQM with one solver on one thread and return (sampleset, seconds, solver settings).
+
+    With a time limit the sampler keeps sampling until the limit is used. A first call of PILOT_READS reads
+    gives the time of one read. Each further call is sized to fill FILL_FRACTION of what is left of the
+    limit, at most MAX_CHUNK reads, with the slower of the mean and the last call's time per read, and the
+    seed increased by one per call. So the time left shrinks geometrically and the run stops within about
+    one read of the limit without passing it. num_reads, when given, caps
+    the reads in all; None means no cap. So every solver gets the same time, and a slow one makes fewer
+    reads instead of running longer. The seconds are the monotonic time of the sampler calls only."""
+    import dimod
+
+    if time_limit is None:
+        if num_reads is None:
+            raise ValueError("give num_reads, a time limit or both")
+        result, elapsed, settings = _sample_call(solver, bqm, num_reads, seed)
+        settings.update({"num_reads_requested": num_reads, "time_limit_seconds": None, "stopped_by": "reads",
+                         "sampler_calls": 1})
+        return result, elapsed, settings
+    cap = math.inf if num_reads is None else num_reads
+    reads = int(min(PILOT_READS, cap))
+    result, elapsed, settings = _sample_call(solver, bqm, reads, seed)
+    results = [result]
+    per_read = elapsed / reads
+    while reads < cap:
+        more = int(min(cap - reads, MAX_CHUNK, FILL_FRACTION * max(0.0, time_limit - elapsed) // per_read))
+        if more <= 0:
+            break
+        result, seconds, _ = _sample_call(solver, bqm, more, seed + len(results))
+        results.append(result)
+        elapsed += seconds
+        reads += more
+        per_read = max(elapsed / reads, seconds / more)
+    settings.update({"num_reads_requested": num_reads, "time_limit_seconds": time_limit,
+                     "stopped_by": "reads" if reads >= cap else "time_limit", "sampler_calls": len(results)})
+    return (dimod.concatenate(results) if len(results) > 1 else results[0]), elapsed, settings
 
 
 def reads_matrix(sampleset, num_variables):
@@ -211,14 +419,14 @@ def reads_matrix(sampleset, num_variables):
 
 def run_one(task):
     """Run one (network, budget, budget type, penalty, solver) and write its JSON file."""
-    city, s, budget, penalty, solver, f_star, num_reads, out_dir = task
+    city, s, budget, penalty, solver, f_star, num_reads, out_dir, time_limit = task
     G, nodes, c, edge_index, w, VC, EB = load_network(city)
     rho = penalty_value(penalty, c)
     Q, cQ = build_Q_matrix(G, VC, EB, s, rho, budget=budget)
     bqm = QUBO_dimod(Q, float(np.ravel(cQ)[0]))
     name = run_name(city, s, budget, penalty, solver)
     seed = zlib.crc32(name.encode()) % (2**31)
-    result, elapsed, settings = sample(solver, bqm, num_reads, seed)
+    result, elapsed, settings = sample(solver, bqm, num_reads, seed, time_limit)
     X, occurrences = reads_matrix(result, Q.shape[0])
     summary = summarize_reads(X, occurrences, len(nodes), s, budget, c, edge_index, w, f_star, elapsed)
     feasible_rows = X[:, : len(nodes)]
@@ -280,20 +488,59 @@ def write_summary(records, path):
                              for k in columns})
 
 
+def run_gurobi(args, out_dir):
+    """Solve every network with Gurobi, minimize every QUBO under args.time_limit unless args.skip_qubo,
+    write gurobi.json with the settings and return the optima."""
+    settings = {"threads": 1, "mip_gap": 0.0, "qubo_time_limit_seconds": None if args.skip_qubo else args.time_limit,
+                "workers": args.workers, "load_average_at_start": list(os.getloadavg())}
+    optima = {city: gurobi_optima(city) for city in args.networks}
+    if not args.skip_qubo:
+        qubo_tasks = [(city, entry["s"], entry["budget"], penalty, entry["f_star"], args.time_limit)
+                      for city, record in optima.items() for entry in record["budgets"].values()
+                      for penalty in args.penalties]
+        qubo_tasks.sort(key=lambda task: optima[task[0]]["n"], reverse=True)
+        if args.workers > 1:
+            with Pool(args.workers) as pool:
+                solved = pool.map(run_qubo, qubo_tasks, chunksize=1)
+        else:
+            solved = [run_qubo(task) for task in qubo_tasks]
+        for city, key, penalty, record in solved:
+            optima[city]["budgets"][key].setdefault("qubo", {})[penalty] = record
+    (out_dir / "gurobi.json").write_text(
+        json.dumps({"versions": versions(), "settings": settings, "networks": optima}, indent=1) + "\n")
+    return optima
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--networks", nargs="+", default=list(NETWORKS))
     parser.add_argument("--solvers", nargs="+", default=list(SOLVERS), choices=SOLVERS)
     parser.add_argument("--penalties", nargs="+", default=list(PENALTIES), choices=PENALTIES)
-    parser.add_argument("--num-reads", type=int, default=1000)
+    parser.add_argument("--num-reads", type=int, default=None,
+                        help="cap on the reads of a sampler run; by default none, so it samples until the time limit")
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--time-limit", type=float, default=600.0,
+                        help="seconds every solver gets per run: each Gurobi QUBO solve and each sampler run")
+    parser.add_argument("--skip-qubo", action="store_true", help="skip the Gurobi QUBO solves")
+    parser.add_argument("--gurobi-only", action="store_true", help="write gurobi.json and skip the samplers")
+    parser.add_argument("--reuse-gurobi", action="store_true",
+                        help="read gurobi.json from --out instead of solving again, and run only the samplers")
     parser.add_argument("--out", default="logs/reruns")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    optima = {city: gurobi_optima(city) for city in args.networks}
-    (out_dir / "gurobi.json").write_text(json.dumps({"versions": versions(), "networks": optima}, indent=1) + "\n")
+    if args.reuse_gurobi:
+        stored = json.loads((out_dir / "gurobi.json").read_text())
+        limit = stored.get("settings", {}).get("qubo_time_limit_seconds")
+        if limit is not None and limit != args.time_limit:
+            raise SystemExit(f"gurobi.json used a {limit} s limit, so the samplers must use it too, not {args.time_limit} s")
+        optima = {city: stored["networks"][city] for city in args.networks}
+    else:
+        optima = run_gurobi(args, out_dir)
+        if args.gurobi_only:
+            print(f"Gurobi optima of {len(optima)} networks written to {out_dir / 'gurobi.json'}")
+            return
 
     tasks = []
     for city, record in optima.items():
@@ -301,14 +548,16 @@ def main(argv=None):
             for penalty in args.penalties:
                 for solver in args.solvers:
                     tasks.append((city, entry["s"], entry["budget"], penalty, solver, entry["f_star"],
-                                  args.num_reads, str(out_dir)))
+                                  args.num_reads, str(out_dir), args.time_limit))
+    load_average = list(os.getloadavg())
     tasks.sort(key=expected_cost, reverse=True)
     if args.workers > 1:
         with Pool(args.workers) as pool:
             records = pool.map(run_one, tasks, chunksize=1)
     else:
         records = [run_one(task) for task in tasks]
-    meta = {"versions": versions(), "num_reads": args.num_reads, "opt_tol": OPT_TOL}
+    meta = {"versions": versions(), "num_reads": args.num_reads, "opt_tol": OPT_TOL, "threads": 1,
+            "time_limit_seconds": args.time_limit, "workers": args.workers, "load_average_at_start": load_average}
     (out_dir / "run_settings.json").write_text(json.dumps(meta, indent=1) + "\n")
     write_summary(records, out_dir / "summary.csv")
     print(f"{len(records)} runs written to {out_dir}")

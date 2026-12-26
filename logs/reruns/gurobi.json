@@ -1,6 +1,6 @@
 {
  "versions": {
-  "python": "3.12.14",
+  "python": "3.12.3",
   "numpy": "2.5.3",
   "networkx": "3.7",
   "dimod": "0.12.22",
@@ -10,13 +10,25 @@
   "openjij": "0.13.0",
   "gurobipy": "13.0.2"
  },
+ "settings": {
+  "threads": 1,
+  "mip_gap": 0.0,
+  "qubo_time_limit_seconds": 600.0,
+  "workers": 3,
+  "load_average_at_start": [
+   1.03173828125,
+   0.78271484375,
+   1.92138671875
+  ]
+ },
  "networks": {
   "Apulia": {
    "n": 24,
    "pipes": 34,
    "s_star": 6,
    "f_unconstrained": 2.477741197301845,
-   "unconstrained_time_seconds": 0.0006999969482421875,
+   "unconstrained_time_seconds": 0.0019237995147705078,
+   "unconstrained_time_to_optimum_seconds": 0.0011718273162841797,
    "budgets": {
     "6_equality": {
      "s": 6,
@@ -30,7 +42,121 @@
       "J-13",
       "J-20"
      ],
-     "time_seconds": 0.0034477710723876953
+     "time_seconds": 0.005009174346923828,
+     "time_to_optimum_seconds": 0.004745006561279297,
+     "time_to_proof_seconds": 0.005009174346923828,
+     "incumbents": [
+      {
+       "time_seconds": 9.799003601074219e-05,
+       "energy": 4.230796448226491,
+       "f": 4.23079644822649,
+       "sensors": 6,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.004745006561279297,
+       "energy": 2.4777411973018455,
+       "f": 2.477741197301845,
+       "sensors": 6,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 24,
+       "f": 2.477741197301845,
+       "sensors": [
+        "J-1",
+        "J-3",
+        "J-6",
+        "J-8",
+        "J-13",
+        "J-20"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 75.47895383834839,
+       "time_to_proof_seconds": 75.47895383834839,
+       "incumbents": [
+        {
+         "time_seconds": 5.0067901611328125e-05,
+         "energy": 75.40217391304348,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0008099079132080078,
+         "energy": 2.477741197301853,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        },
+        {
+         "time_seconds": 75.47879385948181,
+         "energy": 2.477741197301853,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.477741197301853,
+       "bound": 2.477741197301853,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0008099079132080078,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 7.207876046425751,
+       "num_variables": 24,
+       "f": 2.477741197301845,
+       "sensors": [
+        "J-1",
+        "J-3",
+        "J-6",
+        "J-8",
+        "J-13",
+        "J-20"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 93.0960648059845,
+       "time_to_proof_seconds": 93.0960648059845,
+       "incumbents": [
+        {
+         "time_seconds": 5.793571472167969e-05,
+         "energy": 262.88571158437054,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0009829998016357422,
+         "energy": 2.4777411973018957,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        },
+        {
+         "time_seconds": 93.09590697288513,
+         "energy": 2.4777411973018957,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.4777411973018957,
+       "bound": 2.4777411973018957,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0009829998016357422,
+       "attempts": 1
+      }
+     }
     },
     "6_inequality": {
      "s": 6,
@@ -44,7 +170,135 @@
       "J-13",
       "J-20"
      ],
-     "time_seconds": 0.0012631416320800781
+     "time_seconds": 0.002476930618286133,
+     "time_to_optimum_seconds": 0.0022668838500976562,
+     "time_to_proof_seconds": 0.002476930618286133,
+     "incumbents": [
+      {
+       "time_seconds": 9.894371032714844e-05,
+       "energy": 3.4021739130434785,
+       "f": 3.4021739130434785,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.0022668838500976562,
+       "energy": 2.4777411973018455,
+       "f": 2.477741197301845,
+       "sensors": 6,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 27,
+       "f": 2.477741197301845,
+       "sensors": [
+        "J-1",
+        "J-3",
+        "J-6",
+        "J-8",
+        "J-13",
+        "J-20"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 101.08131885528564,
+       "time_to_proof_seconds": 101.08131885528564,
+       "incumbents": [
+        {
+         "time_seconds": 5.0067901611328125e-05,
+         "energy": 75.40217391304348,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0006248950958251953,
+         "energy": 2.54468544753378,
+         "f": 2.544685447533765,
+         "sensors": 5,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0008099079132080078,
+         "energy": 2.477741197301853,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        },
+        {
+         "time_seconds": 101.081139087677,
+         "energy": 2.477741197301853,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.477741197301853,
+       "bound": 2.477741197301853,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0008099079132080078,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 7.207876046425751,
+       "num_variables": 27,
+       "f": 2.477741197301845,
+       "sensors": [
+        "J-1",
+        "J-3",
+        "J-6",
+        "J-8",
+        "J-13",
+        "J-20"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 138.93841314315796,
+       "time_to_proof_seconds": 138.93841314315796,
+       "incumbents": [
+        {
+         "time_seconds": 5.817413330078125e-05,
+         "energy": 262.88571158437054,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0007181167602539062,
+         "energy": 2.5446854475338796,
+         "f": 2.544685447533765,
+         "sensors": 5,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0008690357208251953,
+         "energy": 2.4777411973019525,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        },
+        {
+         "time_seconds": 138.93814897537231,
+         "energy": 2.4777411973019525,
+         "f": 2.477741197301845,
+         "sensors": 6,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.4777411973019525,
+       "bound": 2.4777411973019525,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0008690357208251953,
+       "attempts": 1
+      }
+     }
     },
     "3_equality": {
      "s": 3,
@@ -55,7 +309,101 @@
       "J-6",
       "J-8"
      ],
-     "time_seconds": 0.0029850006103515625
+     "time_seconds": 0.004930019378662109,
+     "time_to_optimum_seconds": 0.004567146301269531,
+     "time_to_proof_seconds": 0.004930019378662109,
+     "incumbents": [
+      {
+       "time_seconds": 0.00013899803161621094,
+       "energy": 4.110147730305715,
+       "f": 4.110147730305715,
+       "sensors": 3,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.004567146301269531,
+       "energy": 2.7042927159612318,
+       "f": 2.7042927159612313,
+       "sensors": 3,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 24,
+       "f": 2.7042927159612313,
+       "sensors": [
+        "J-3",
+        "J-6",
+        "J-8"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 2.4200968742370605,
+       "time_to_proof_seconds": 2.4200968742370605,
+       "incumbents": [
+        {
+         "time_seconds": 5.1975250244140625e-05,
+         "energy": 21.402173913043477,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0004930496215820312,
+         "energy": 2.7042927159612304,
+         "f": 2.7042927159612313,
+         "sensors": 3,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.7042927159612304,
+       "bound": 2.7042927159612304,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0004930496215820312,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 7.207876046425751,
+       "num_variables": 24,
+       "f": 2.7042927159612313,
+       "sensors": [
+        "J-3",
+        "J-6",
+        "J-8"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 3.2964670658111572,
+       "time_to_proof_seconds": 3.2964670658111572,
+       "incumbents": [
+        {
+         "time_seconds": 7.891654968261719e-05,
+         "energy": 68.27305833087524,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0008978843688964844,
+         "energy": 2.7042927159612447,
+         "f": 2.7042927159612313,
+         "sensors": 3,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.7042927159612447,
+       "bound": 2.7042927159612447,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0008978843688964844,
+       "attempts": 1
+      }
+     }
     },
     "3_inequality": {
      "s": 3,
@@ -66,7 +414,101 @@
       "J-6",
       "J-8"
      ],
-     "time_seconds": 0.0012161731719970703
+     "time_seconds": 0.0027289390563964844,
+     "time_to_optimum_seconds": 0.002368927001953125,
+     "time_to_proof_seconds": 0.0027289390563964844,
+     "incumbents": [
+      {
+       "time_seconds": 7.700920104980469e-05,
+       "energy": 3.4021739130434785,
+       "f": 3.4021739130434785,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.002368927001953125,
+       "energy": 2.7042927159612318,
+       "f": 2.7042927159612313,
+       "sensors": 3,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 26,
+       "f": 2.7042927159612313,
+       "sensors": [
+        "J-3",
+        "J-6",
+        "J-8"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 2.8199870586395264,
+       "time_to_proof_seconds": 2.8199870586395264,
+       "incumbents": [
+        {
+         "time_seconds": 8.702278137207031e-05,
+         "energy": 21.402173913043477,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0014450550079345703,
+         "energy": 2.7042927159612304,
+         "f": 2.7042927159612313,
+         "sensors": 3,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.7042927159612304,
+       "bound": 2.7042927159612304,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0014450550079345703,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 7.207876046425751,
+       "num_variables": 26,
+       "f": 2.7042927159612313,
+       "sensors": [
+        "J-3",
+        "J-6",
+        "J-8"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 3.0638530254364014,
+       "time_to_proof_seconds": 3.0638530254364014,
+       "incumbents": [
+        {
+         "time_seconds": 4.9114227294921875e-05,
+         "energy": 68.27305833087524,
+         "f": 3.4021739130434785,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0009150505065917969,
+         "energy": 2.7042927159612447,
+         "f": 2.7042927159612313,
+         "sensors": 3,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 2.7042927159612447,
+       "bound": 2.7042927159612447,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0009150505065917969,
+       "attempts": 1
+      }
+     }
     }
    }
   },
@@ -74,26 +516,207 @@
    "n": 37,
    "pipes": 58,
    "s_star": 1,
-   "f_unconstrained": 3.643393393393392,
-   "unconstrained_time_seconds": 0.0006239414215087891,
+   "f_unconstrained": 3.6433933933933926,
+   "unconstrained_time_seconds": 0.0023310184478759766,
+   "unconstrained_time_to_optimum_seconds": 0.0017299652099609375,
    "budgets": {
     "1_equality": {
      "s": 1,
      "budget": "equality",
-     "f_star": 3.643393393393392,
+     "f_star": 3.6433933933933926,
      "sensors": [
       "T-1"
      ],
-     "time_seconds": 0.0037810802459716797
+     "time_seconds": 0.010465860366821289,
+     "time_to_optimum_seconds": 0.01014089584350586,
+     "time_to_proof_seconds": 0.010465860366821289,
+     "incumbents": [
+      {
+       "time_seconds": 7.104873657226562e-05,
+       "energy": 3.734830799682283,
+       "f": 3.7348307996822845,
+       "sensors": 1,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.01014089584350586,
+       "energy": 3.6433933933933917,
+       "f": 3.6433933933933926,
+       "sensors": 1,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 37,
+       "f": 3.6433933933933926,
+       "sensors": [
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 0.005699872970581055,
+       "time_to_proof_seconds": 0.005699872970581055,
+       "incumbents": [
+        {
+         "time_seconds": 5.793571472167969e-05,
+         "energy": 5.669669669669668,
+         "f": 3.6696696696696693,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0012488365173339844,
+         "energy": 3.6433933933933917,
+         "f": 3.6433933933933926,
+         "sensors": 1,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 3.6433933933933917,
+       "bound": 3.6433933933933917,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0012488365173339844,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 21.00935093509351,
+       "num_variables": 37,
+       "f": 3.6433933933933926,
+       "sensors": [
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 0.005446910858154297,
+       "time_to_proof_seconds": 0.005446910858154297,
+       "incumbents": [
+        {
+         "time_seconds": 5.507469177246094e-05,
+         "energy": 24.67902060476318,
+         "f": 3.6696696696696693,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0011529922485351562,
+         "energy": 3.643393393393392,
+         "f": 3.6433933933933926,
+         "sensors": 1,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 3.643393393393392,
+       "bound": 3.643393393393392,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0011529922485351562,
+       "attempts": 1
+      }
+     }
     },
     "1_inequality": {
      "s": 1,
      "budget": "inequality",
-     "f_star": 3.643393393393392,
+     "f_star": 3.6433933933933926,
      "sensors": [
       "T-1"
      ],
-     "time_seconds": 0.00015783309936523438
+     "time_seconds": 0.0012669563293457031,
+     "time_to_optimum_seconds": 0.0010700225830078125,
+     "time_to_proof_seconds": 0.0012669563293457031,
+     "incumbents": [
+      {
+       "time_seconds": 0.00011086463928222656,
+       "energy": 3.669669669669668,
+       "f": 3.6696696696696693,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.0010700225830078125,
+       "energy": 3.6433933933933917,
+       "f": 3.6433933933933926,
+       "sensors": 1,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 38,
+       "f": 3.6433933933933926,
+       "sensors": [
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 0.005589962005615234,
+       "time_to_proof_seconds": 0.005589962005615234,
+       "incumbents": [
+        {
+         "time_seconds": 5.602836608886719e-05,
+         "energy": 5.669669669669668,
+         "f": 3.6696696696696693,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0011479854583740234,
+         "energy": 3.6433933933933917,
+         "f": 3.6433933933933926,
+         "sensors": 1,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 3.6433933933933917,
+       "bound": 3.6433933933933917,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0011479854583740234,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 21.00935093509351,
+       "num_variables": 38,
+       "f": 3.6433933933933926,
+       "sensors": [
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 0.0054700374603271484,
+       "time_to_proof_seconds": 0.0054700374603271484,
+       "incumbents": [
+        {
+         "time_seconds": 5.3882598876953125e-05,
+         "energy": 24.67902060476318,
+         "f": 3.6696696696696693,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.00102996826171875,
+         "energy": 3.643393393393392,
+         "f": 3.6433933933933926,
+         "sensors": 1,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 3.643393393393392,
+       "bound": 3.643393393393392,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.00102996826171875,
+       "attempts": 1
+      }
+     }
     }
    }
   },
@@ -102,7 +725,8 @@
    "pipes": 164,
    "s_star": 15,
    "f_unconstrained": 5.5606982181778735,
-   "unconstrained_time_seconds": 0.0035657882690429688,
+   "unconstrained_time_seconds": 0.011666059494018555,
+   "unconstrained_time_to_optimum_seconds": 0.009495973587036133,
    "budgets": {
     "15_equality": {
      "s": 15,
@@ -125,7 +749,139 @@
       "J-81",
       "J-110"
      ],
-     "time_seconds": 0.00410914421081543
+     "time_seconds": 0.015437126159667969,
+     "time_to_optimum_seconds": 0.015095949172973633,
+     "time_to_proof_seconds": 0.015437126159667969,
+     "incumbents": [
+      {
+       "time_seconds": 0.00013899803161621094,
+       "energy": 11.752266624371206,
+       "f": 11.752266624371204,
+       "sensors": 15,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.015095949172973633,
+       "energy": 5.5606982181778735,
+       "f": 5.5606982181778735,
+       "sensors": 15,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 114,
+       "f": 5.5606982181778735,
+       "sensors": [
+        "J-19",
+        "J-30",
+        "J-32",
+        "J-35",
+        "J-37",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-57",
+        "J-64",
+        "J-69",
+        "J-74",
+        "J-79",
+        "J-81",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 215.06235822352122,
+       "runtime_seconds": 600.0013890266418,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00011992454528808594,
+         "energy": 458.9082440614811,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.015231847763061523,
+         "energy": 5.5606982181778335,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0009608268738,
+         "energy": 5.5606982181778335,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 5.5606982181778335,
+       "bound": -1190.3361739524796,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.015231847763061523,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 26.536371061456702,
+       "num_variables": 114,
+       "f": 5.5606982181778735,
+       "sensors": [
+        "J-19",
+        "J-30",
+        "J-32",
+        "J-35",
+        "J-37",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-57",
+        "J-64",
+        "J-69",
+        "J-74",
+        "J-79",
+        "J-81",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 1.381682621276539,
+       "runtime_seconds": 600.001277923584,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00022292137145996094,
+         "energy": 5979.591732889239,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.020952939987182617,
+         "energy": 5.5606982181770945,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0009450912476,
+         "energy": 5.5606982181770945,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 5.5606982181770945,
+       "bound": -2.1224218720416133,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.020952939987182617,
+       "attempts": 1
+      }
+     }
     },
     "15_inequality": {
      "s": 15,
@@ -148,7 +904,153 @@
       "J-81",
       "J-110"
      ],
-     "time_seconds": 0.0007770061492919922
+     "time_seconds": 0.0041351318359375,
+     "time_to_optimum_seconds": 0.0038030147552490234,
+     "time_to_proof_seconds": 0.0041351318359375,
+     "incumbents": [
+      {
+       "time_seconds": 0.00011491775512695312,
+       "energy": 8.908244061481138,
+       "f": 8.908244061481136,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.0038030147552490234,
+       "energy": 5.5606982181778735,
+       "f": 5.5606982181778735,
+       "sensors": 15,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 118,
+       "f": 5.5606982181778735,
+       "sensors": [
+        "J-19",
+        "J-30",
+        "J-32",
+        "J-35",
+        "J-37",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-57",
+        "J-64",
+        "J-69",
+        "J-74",
+        "J-79",
+        "J-81",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 29.669748012695557,
+       "runtime_seconds": 600.0008039474487,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00014400482177734375,
+         "energy": 458.9082440614811,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.007235050201416016,
+         "energy": 5.571391295620344,
+         "f": 5.57139129562036,
+         "sensors": 13,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.01108098030090332,
+         "energy": 5.5606982181778335,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0005300045013,
+         "energy": 5.5606982181778335,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 5.5606982181778335,
+       "bound": -159.42381668980366,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.01108098030090332,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 26.536371061456702,
+       "num_variables": 118,
+       "f": 5.5606982181778735,
+       "sensors": [
+        "J-19",
+        "J-30",
+        "J-32",
+        "J-35",
+        "J-37",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-57",
+        "J-64",
+        "J-69",
+        "J-74",
+        "J-79",
+        "J-81",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 1168.6943039900964,
+       "runtime_seconds": 600.0007688999176,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00021600723266601562,
+         "energy": 5979.591732889239,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.012158870697021484,
+         "energy": 5.571391295619833,
+         "f": 5.57139129562036,
+         "sensors": 13,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.01621103286743164,
+         "energy": 5.5606982181770945,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0005378723145,
+         "energy": 5.5606982181770945,
+         "f": 5.5606982181778735,
+         "sensors": 15,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 5.5606982181770945,
+       "bound": -6493.195635573271,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.01621103286743164,
+       "attempts": 1
+      }
+     }
     },
     "7_equality": {
      "s": 7,
@@ -163,7 +1065,137 @@
       "J-79",
       "J-110"
      ],
-     "time_seconds": 0.004049062728881836
+     "time_seconds": 0.01772284507751465,
+     "time_to_optimum_seconds": 0.017333984375,
+     "time_to_proof_seconds": 0.01772284507751465,
+     "incumbents": [
+      {
+       "time_seconds": 0.00011992454528808594,
+       "energy": 10.137214513393157,
+       "f": 10.137214513393157,
+       "sensors": 7,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.017333984375,
+       "energy": 6.011699016519248,
+       "f": 6.011699016519248,
+       "sensors": 7,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 114,
+       "f": 6.011699016519248,
+       "sensors": [
+        "J-32",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-69",
+        "J-79",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 56.83590872237802,
+       "runtime_seconds": 600.0007379055023,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0003399848937988281,
+         "energy": 106.90824406148114,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.0366060733795166,
+         "energy": 6.069850999781963,
+         "f": 6.069850999781952,
+         "sensors": 7,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.0416409969329834,
+         "energy": 6.011699016519259,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0005099773407,
+         "energy": 6.011699016519259,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 6.011699016519259,
+       "bound": -335.66867755277906,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.0416409969329834,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 26.536371061456702,
+       "num_variables": 114,
+       "f": 6.011699016519248,
+       "sensors": [
+        "J-32",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-69",
+        "J-79",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 0.41382707436382743,
+       "runtime_seconds": 600.00070977211,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00018978118896484375,
+         "energy": 1309.1904260728595,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.019763946533203125,
+         "energy": 6.069850999781693,
+         "f": 6.069850999781952,
+         "sensors": 7,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.023128986358642578,
+         "energy": 6.011699016519287,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.00048995018,
+         "energy": 6.011699016519287,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 6.011699016519287,
+       "bound": 3.523895200557212,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.023128986358642578,
+       "attempts": 1
+      }
+     }
     },
     "7_inequality": {
      "s": 7,
@@ -178,7 +1210,130 @@
       "J-79",
       "J-110"
      ],
-     "time_seconds": 0.0007309913635253906
+     "time_seconds": 0.004073143005371094,
+     "time_to_optimum_seconds": 0.0036699771881103516,
+     "time_to_proof_seconds": 0.004073143005371094,
+     "incumbents": [
+      {
+       "time_seconds": 0.00013709068298339844,
+       "energy": 8.908244061481138,
+       "f": 8.908244061481136,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.0036699771881103516,
+       "energy": 6.011699016519248,
+       "f": 6.011699016519248,
+       "sensors": 7,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 117,
+       "f": 6.011699016519248,
+       "sensors": [
+        "J-32",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-69",
+        "J-79",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "optimal",
+       "mip_gap": 0.0,
+       "runtime_seconds": 0.2338240146636963,
+       "time_to_proof_seconds": 0.2338240146636963,
+       "incumbents": [
+        {
+         "time_seconds": 0.00012087821960449219,
+         "energy": 106.90824406148114,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.016789913177490234,
+         "energy": 6.523762392052177,
+         "f": 6.523762392052182,
+         "sensors": 5,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.017997026443481445,
+         "energy": 6.011699016519245,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 6.011699016519245,
+       "bound": 6.011699016519245,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.017997026443481445,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 26.536371061456702,
+       "num_variables": 117,
+       "f": 6.011699016519248,
+       "sensors": [
+        "J-32",
+        "J-43",
+        "J-45",
+        "J-46",
+        "J-69",
+        "J-79",
+        "J-110"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 683.8877631293643,
+       "runtime_seconds": 600.0006778240204,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00020885467529296875,
+         "energy": 1309.1904260728595,
+         "f": 8.908244061481136,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.02092885971069336,
+         "energy": 6.523762392051822,
+         "f": 6.523762392052182,
+         "sensors": 5,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.02215290069580078,
+         "energy": 6.01169901651906,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.000452041626,
+         "energy": 6.01169901651906,
+         "f": 6.011699016519248,
+         "sensors": 7,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 6.01169901651906,
+       "bound": -4105.315693997701,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.02215290069580078,
+       "attempts": 1
+      }
+     }
     }
    }
   },
@@ -186,13 +1341,14 @@
    "n": 272,
    "pipes": 317,
    "s_star": 82,
-   "f_unconstrained": 8.743703183521827,
-   "unconstrained_time_seconds": 0.00481414794921875,
+   "f_unconstrained": 8.74370318352182,
+   "unconstrained_time_seconds": 0.03710794448852539,
+   "unconstrained_time_to_optimum_seconds": 0.03687000274658203,
    "budgets": {
     "82_equality": {
      "s": 82,
      "budget": "equality",
-     "f_star": 8.743703183521824,
+     "f_star": 8.74370318352182,
      "sensors": [
       "J-7",
       "J-11",
@@ -277,12 +1433,327 @@
       "T-271",
       "T-272"
      ],
-     "time_seconds": 0.0050351619720458984
+     "time_seconds": 0.022053003311157227,
+     "time_to_optimum_seconds": 0.02154397964477539,
+     "time_to_proof_seconds": 0.022053003311157227,
+     "incumbents": [
+      {
+       "time_seconds": 0.0002319812774658203,
+       "energy": 24.761429609170676,
+       "f": 24.76142960917067,
+       "sensors": 82,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.02154397964477539,
+       "energy": 8.743703183521824,
+       "f": 8.74370318352182,
+       "sensors": 82,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 272,
+       "f": 8.74370318352182,
+       "sensors": [
+        "J-7",
+        "J-11",
+        "J-12",
+        "J-16",
+        "J-19",
+        "J-27",
+        "J-30",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-59",
+        "J-65",
+        "J-67",
+        "J-72",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-99",
+        "J-104",
+        "J-105",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-119",
+        "J-124",
+        "J-126",
+        "J-140",
+        "J-141",
+        "J-142",
+        "J-145",
+        "J-148",
+        "J-156",
+        "J-157",
+        "J-160",
+        "J-161",
+        "J-163",
+        "J-166",
+        "J-168",
+        "J-173",
+        "J-174",
+        "J-176",
+        "J-177",
+        "J-178",
+        "J-181",
+        "J-184",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-199",
+        "J-202",
+        "J-205",
+        "J-208",
+        "J-211",
+        "J-221",
+        "J-222",
+        "J-225",
+        "J-228",
+        "J-232",
+        "J-243",
+        "J-244",
+        "J-246",
+        "J-247",
+        "J-248",
+        "J-253",
+        "J-254",
+        "J-257",
+        "J-258",
+        "J-260",
+        "J-261",
+        "J-262",
+        "J-265",
+        "T-270",
+        "T-271",
+        "T-272"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 0.6683128136374048,
+       "runtime_seconds": 600.0021939277649,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0006968975067138672,
+         "energy": 13462.044714564792,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.04776906967163086,
+         "energy": 8.798085598544276,
+         "f": 8.798085598546042,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.23361706733703613,
+         "energy": 8.795338475254539,
+         "f": 8.79533847525364,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.24381494522094727,
+         "energy": 8.755323121858964,
+         "f": 8.755323121859817,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.24500203132629395,
+         "energy": 8.754267155649359,
+         "f": 8.754267155650737,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.3560218811035156,
+         "energy": 8.750038988368033,
+         "f": 8.750038988369065,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.0784339904785156,
+         "energy": 8.743703183521575,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0018799304962,
+         "energy": 8.743703183521575,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 8.743703183521575,
+       "bound": 2.9001743073319375,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 1.0784339904785156,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 46.31097230718875,
+       "num_variables": 272,
+       "f": 8.74370318352182,
+       "sensors": [
+        "J-7",
+        "J-11",
+        "J-12",
+        "J-16",
+        "J-19",
+        "J-27",
+        "J-30",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-59",
+        "J-65",
+        "J-67",
+        "J-72",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-99",
+        "J-104",
+        "J-105",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-119",
+        "J-124",
+        "J-126",
+        "J-140",
+        "J-141",
+        "J-142",
+        "J-145",
+        "J-148",
+        "J-156",
+        "J-157",
+        "J-160",
+        "J-161",
+        "J-163",
+        "J-166",
+        "J-168",
+        "J-173",
+        "J-174",
+        "J-176",
+        "J-177",
+        "J-178",
+        "J-181",
+        "J-184",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-199",
+        "J-202",
+        "J-205",
+        "J-208",
+        "J-211",
+        "J-221",
+        "J-222",
+        "J-225",
+        "J-228",
+        "J-232",
+        "J-243",
+        "J-244",
+        "J-246",
+        "J-247",
+        "J-248",
+        "J-253",
+        "J-254",
+        "J-257",
+        "J-258",
+        "J-260",
+        "J-261",
+        "J-262",
+        "J-265",
+        "T-270",
+        "T-271",
+        "T-272"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 477.0119494931095,
+       "runtime_seconds": 600.0018639564514,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00033593177795410156,
+         "energy": 311409.02250810195,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.03793692588806152,
+         "energy": 8.798085599381011,
+         "f": 8.798085598546042,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.10490679740905762,
+         "energy": 8.798085599381011,
+         "f": 8.798085598546042,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.2719860076904297,
+         "energy": 8.743703184823971,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0015587806702,
+         "energy": 8.743703184823971,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 8.743703184823971,
+       "bound": -4162.107198797169,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.2719860076904297,
+       "attempts": 1
+      }
+     }
     },
     "82_inequality": {
      "s": 82,
      "budget": "inequality",
-     "f_star": 8.743703183521824,
+     "f_star": 8.74370318352182,
      "sensors": [
       "J-7",
       "J-11",
@@ -367,12 +1838,313 @@
       "T-271",
       "T-272"
      ],
-     "time_seconds": 0.0013659000396728516
+     "time_seconds": 0.006987094879150391,
+     "time_to_optimum_seconds": 0.006624937057495117,
+     "time_to_proof_seconds": 0.006987094879150391,
+     "incumbents": [
+      {
+       "time_seconds": 0.00013303756713867188,
+       "energy": 14.044714564792713,
+       "f": 14.044714564792711,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.006624937057495117,
+       "energy": 8.743703183521824,
+       "f": 8.74370318352182,
+       "sensors": 82,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 279,
+       "f": 8.74370318352182,
+       "sensors": [
+        "J-7",
+        "J-11",
+        "J-12",
+        "J-16",
+        "J-19",
+        "J-27",
+        "J-30",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-59",
+        "J-65",
+        "J-67",
+        "J-72",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-99",
+        "J-104",
+        "J-105",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-119",
+        "J-124",
+        "J-126",
+        "J-140",
+        "J-141",
+        "J-142",
+        "J-145",
+        "J-148",
+        "J-156",
+        "J-157",
+        "J-160",
+        "J-161",
+        "J-163",
+        "J-166",
+        "J-168",
+        "J-173",
+        "J-174",
+        "J-176",
+        "J-177",
+        "J-178",
+        "J-181",
+        "J-184",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-199",
+        "J-202",
+        "J-205",
+        "J-208",
+        "J-211",
+        "J-221",
+        "J-222",
+        "J-226",
+        "J-228",
+        "J-232",
+        "J-243",
+        "J-244",
+        "J-246",
+        "J-247",
+        "J-248",
+        "J-253",
+        "J-254",
+        "J-257",
+        "J-258",
+        "J-260",
+        "J-261",
+        "J-262",
+        "J-265",
+        "T-270",
+        "T-271",
+        "T-272"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 359.2977334935573,
+       "runtime_seconds": 600.0012998580933,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00040078163146972656,
+         "energy": 13462.044714564792,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.05219697952270508,
+         "energy": 8.753846606421575,
+         "f": 8.753846606420064,
+         "sensors": 80,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.18777990341186523,
+         "energy": 8.750038988369852,
+         "f": 8.750038988369065,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.2609398365020752,
+         "energy": 8.743703183521575,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0010628700256,
+         "energy": 8.743703183521575,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 8.743703183521575,
+       "bound": -3132.849032996182,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 1.2609398365020752,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 46.31097230718875,
+       "num_variables": 279,
+       "f": 8.74370318352182,
+       "sensors": [
+        "J-7",
+        "J-11",
+        "J-12",
+        "J-16",
+        "J-19",
+        "J-27",
+        "J-30",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-59",
+        "J-65",
+        "J-67",
+        "J-72",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-99",
+        "J-104",
+        "J-105",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-119",
+        "J-124",
+        "J-126",
+        "J-140",
+        "J-141",
+        "J-142",
+        "J-145",
+        "J-148",
+        "J-156",
+        "J-157",
+        "J-160",
+        "J-161",
+        "J-163",
+        "J-166",
+        "J-168",
+        "J-173",
+        "J-174",
+        "J-176",
+        "J-177",
+        "J-178",
+        "J-181",
+        "J-184",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-199",
+        "J-202",
+        "J-205",
+        "J-208",
+        "J-211",
+        "J-221",
+        "J-222",
+        "J-225",
+        "J-228",
+        "J-232",
+        "J-243",
+        "J-244",
+        "J-246",
+        "J-247",
+        "J-248",
+        "J-253",
+        "J-254",
+        "J-257",
+        "J-258",
+        "J-260",
+        "J-261",
+        "J-262",
+        "J-265",
+        "T-270",
+        "T-271",
+        "T-272"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 13114.124317049613,
+       "runtime_seconds": 600.0031039714813,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.00043392181396484375,
+         "energy": 311409.02250810195,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.06581282615661621,
+         "energy": 8.753846607462037,
+         "f": 8.753846606420064,
+         "sensors": 80,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.15773582458496094,
+         "energy": 8.753846607462037,
+         "f": 8.753846606420064,
+         "sensors": 80,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.18782281875610352,
+         "energy": 8.750038989703171,
+         "f": 8.750038988369065,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.1559538841247559,
+         "energy": 8.743703185056802,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0028169155121,
+         "energy": 8.743703185056802,
+         "f": 8.74370318352182,
+         "sensors": 82,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 8.743703185056802,
+       "bound": -114657.2668570325,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 1.1559538841247559,
+       "attempts": 1
+      }
+     }
     },
     "41_equality": {
      "s": 41,
      "budget": "equality",
-     "f_star": 9.52235085295149,
+     "f_star": 9.522350852951483,
      "sensors": [
       "J-1",
       "J-11",
@@ -416,12 +2188,217 @@
       "J-258",
       "J-260"
      ],
-     "time_seconds": 0.006574869155883789
+     "time_seconds": 0.013247013092041016,
+     "time_to_optimum_seconds": 0.012904882431030273,
+     "time_to_proof_seconds": 0.013247013092041016,
+     "incumbents": [
+      {
+       "time_seconds": 0.00019884109497070312,
+       "energy": 20.384121277143024,
+       "f": 20.38412127714302,
+       "sensors": 41,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.012904882431030273,
+       "energy": 9.522350852951488,
+       "f": 9.522350852951483,
+       "sensors": 41,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 272,
+       "f": 9.522350852951483,
+       "sensors": [
+        "J-1",
+        "J-11",
+        "J-16",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-65",
+        "J-67",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-124",
+        "J-142",
+        "J-148",
+        "J-156",
+        "J-174",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-205",
+        "J-211",
+        "J-222",
+        "J-226",
+        "J-228",
+        "J-232",
+        "J-244",
+        "J-246",
+        "J-257",
+        "J-258",
+        "J-260"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 0.3707373243238378,
+       "runtime_seconds": 600.0020968914032,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0003459453582763672,
+         "energy": 3376.0447145647927,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.10568785667419434,
+         "energy": 9.543501805394044,
+         "f": 9.543501805394424,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.2541370391845703,
+         "energy": 9.522350852951604,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0017149448395,
+         "energy": 9.522350852951604,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 9.522350852951604,
+       "bound": 5.992059976455511,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.2541370391845703,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 46.31097230718875,
+       "num_variables": 272,
+       "f": 9.522350852951483,
+       "sensors": [
+        "J-1",
+        "J-11",
+        "J-16",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-65",
+        "J-67",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-124",
+        "J-142",
+        "J-148",
+        "J-156",
+        "J-174",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-205",
+        "J-211",
+        "J-222",
+        "J-226",
+        "J-228",
+        "J-232",
+        "J-244",
+        "J-246",
+        "J-257",
+        "J-258",
+        "J-260"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 0.3789863365603119,
+       "runtime_seconds": 600.0023338794708,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0003349781036376953,
+         "energy": 77862.78916294908,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 0.10688400268554688,
+         "energy": 9.543501805281267,
+         "f": 9.543501805394424,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.18339991569519043,
+         "energy": 9.543501805281267,
+         "f": 9.543501805394424,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.2702629566192627,
+         "energy": 9.52235085281427,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.001925945282,
+         "energy": 9.52235085281427,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 9.52235085281427,
+       "bound": 5.913509987664228,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.2702629566192627,
+       "attempts": 1
+      }
+     }
     },
     "41_inequality": {
      "s": 41,
      "budget": "inequality",
-     "f_star": 9.52235085295149,
+     "f_star": 9.522350852951483,
      "sensors": [
       "J-1",
       "J-11",
@@ -465,7 +2442,212 @@
       "J-258",
       "J-260"
      ],
-     "time_seconds": 0.0014958381652832031
+     "time_seconds": 0.005483865737915039,
+     "time_to_optimum_seconds": 0.005079030990600586,
+     "time_to_proof_seconds": 0.005483865737915039,
+     "incumbents": [
+      {
+       "time_seconds": 0.00018286705017089844,
+       "energy": 14.044714564792713,
+       "f": 14.044714564792711,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.005079030990600586,
+       "energy": 9.522350852951488,
+       "f": 9.522350852951483,
+       "sensors": 41,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 278,
+       "f": 9.522350852951483,
+       "sensors": [
+        "J-1",
+        "J-11",
+        "J-16",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-65",
+        "J-67",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-124",
+        "J-142",
+        "J-148",
+        "J-156",
+        "J-174",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-205",
+        "J-211",
+        "J-222",
+        "J-226",
+        "J-228",
+        "J-232",
+        "J-244",
+        "J-246",
+        "J-257",
+        "J-258",
+        "J-260"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 217.99689453560728,
+       "runtime_seconds": 600.0024840831757,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0007240772247314453,
+         "energy": 3376.0447145647927,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.1213991641998291,
+         "energy": 9.543501805394499,
+         "f": 9.543501805394424,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.30820798873901367,
+         "energy": 9.522350852951604,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0022139549255,
+         "energy": 9.522350852951604,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 9.522350852951604,
+       "bound": -2066.3205637689894,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.30820798873901367,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 46.31097230718875,
+       "num_variables": 278,
+       "f": 9.522350852951483,
+       "sensors": [
+        "J-1",
+        "J-11",
+        "J-16",
+        "J-31",
+        "J-35",
+        "J-52",
+        "J-54",
+        "J-57",
+        "J-65",
+        "J-67",
+        "J-75",
+        "J-83",
+        "J-86",
+        "J-89",
+        "J-91",
+        "J-93",
+        "J-108",
+        "J-110",
+        "J-111",
+        "J-112",
+        "J-118",
+        "J-124",
+        "J-142",
+        "J-148",
+        "J-156",
+        "J-174",
+        "J-187",
+        "J-188",
+        "J-195",
+        "J-196",
+        "J-205",
+        "J-211",
+        "J-222",
+        "J-226",
+        "J-228",
+        "J-232",
+        "J-244",
+        "J-246",
+        "J-257",
+        "J-258",
+        "J-260"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 10593.302147070435,
+       "runtime_seconds": 600.0023808479309,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.000865936279296875,
+         "energy": 77862.78916294908,
+         "f": 14.044714564792711,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.133681058883667,
+         "energy": 9.543501805266715,
+         "f": 9.543501805394424,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.20688700675964355,
+         "energy": 9.543501805266715,
+         "f": 9.543501805394424,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 0.43435192108154297,
+         "energy": 9.52235085281427,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        },
+        {
+         "time_seconds": 600.0020270347595,
+         "energy": 9.52235085281427,
+         "f": 9.522350852951483,
+         "sensors": 41,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 9.52235085281427,
+       "bound": -100863.61738342259,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 0.43435192108154297,
+       "attempts": 1
+      }
+     }
     }
    }
   },
@@ -473,13 +2655,14 @@
    "n": 859,
    "pipes": 985,
    "s_star": 151,
-   "f_unconstrained": 12.479916648601785,
-   "unconstrained_time_seconds": 0.00695490837097168,
+   "f_unconstrained": 12.479916648601597,
+   "unconstrained_time_seconds": 0.023294925689697266,
+   "unconstrained_time_to_optimum_seconds": 0.022972822189331055,
    "budgets": {
     "151_equality": {
      "s": 151,
      "budget": "equality",
-     "f_star": 12.479916648601785,
+     "f_star": 12.479916648601597,
      "sensors": [
       "J-2",
       "J-6",
@@ -633,12 +2816,500 @@
       "T-5",
       "T-1"
      ],
-     "time_seconds": 0.011013984680175781
+     "time_seconds": 0.02862405776977539,
+     "time_to_optimum_seconds": 0.028100013732910156,
+     "time_to_proof_seconds": 0.02862405776977539,
+     "incumbents": [
+      {
+       "time_seconds": 0.0004949569702148438,
+       "energy": 25.863216128466487,
+       "f": 25.8632161284663,
+       "sensors": 151,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.028100013732910156,
+       "energy": 12.479916648601783,
+       "f": 12.479916648601597,
+       "sensors": 151,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 859,
+       "f": 12.483548462075582,
+       "sensors": [
+        "J-2",
+        "J-5",
+        "J-8",
+        "J-9",
+        "J-13",
+        "J-18",
+        "J-20",
+        "J-21",
+        "J-23",
+        "J-25",
+        "J-26",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-40",
+        "J-44",
+        "J-47",
+        "J-49",
+        "J-53",
+        "J-54",
+        "J-58",
+        "J-59",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-68",
+        "J-72",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-90",
+        "J-97",
+        "J-98",
+        "J-101",
+        "J-106",
+        "J-109",
+        "J-111",
+        "J-112",
+        "J-114",
+        "J-203",
+        "J-204",
+        "J-218",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-245",
+        "J-256",
+        "J-261",
+        "J-262",
+        "J-270",
+        "J-285",
+        "J-286",
+        "J-290",
+        "J-305",
+        "J-309",
+        "J-323",
+        "J-324",
+        "J-328",
+        "J-331",
+        "J-339",
+        "J-354",
+        "J-356",
+        "J-359",
+        "J-380",
+        "J-400",
+        "J-408",
+        "J-410",
+        "J-427",
+        "J-433",
+        "J-437",
+        "J-447",
+        "J-457",
+        "J-461",
+        "J-464",
+        "J-468",
+        "J-470",
+        "J-473",
+        "J-489",
+        "J-503",
+        "J-524",
+        "J-556",
+        "J-559",
+        "J-562",
+        "J-658",
+        "J-732",
+        "J-788",
+        "J-885",
+        "J-934",
+        "J-969",
+        "J-988",
+        "J-1026",
+        "J-1027",
+        "J-1060",
+        "J-1061",
+        "J-1071",
+        "J-1207",
+        "J-1302",
+        "J-1363",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1448",
+        "J-1457",
+        "J-1480",
+        "J-1481",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1611",
+        "J-1628",
+        "J-1647",
+        "J-1652",
+        "J-1776",
+        "J-1820",
+        "J-1822",
+        "J-1828",
+        "J-1849",
+        "J-1856",
+        "J-1910",
+        "J-1923",
+        "J-2039",
+        "J-2066",
+        "J-2074",
+        "J-2080",
+        "J-2162",
+        "J-2164",
+        "J-2204",
+        "J-2256",
+        "J-2277",
+        "J-2307",
+        "J-2330",
+        "J-2353",
+        "J-2371",
+        "J-2460",
+        "J-2578",
+        "J-2616",
+        "J-2641",
+        "J-2645",
+        "J-2767",
+        "J-2783",
+        "J-3346",
+        "J-3347",
+        "J-3348",
+        "O-Pump-2",
+        "R-1",
+        "T-5",
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 1.343774441474274,
+       "runtime_seconds": 600.0031991004944,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.003426074981689453,
+         "energy": 45626.8419260212,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 1.028217077255249,
+         "energy": 12.72808565077139,
+         "f": 12.728085650780491,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.2285912036895752,
+         "energy": 12.605735887191258,
+         "f": 12.605735887196335,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 5.137686014175415,
+         "energy": 12.563629251133534,
+         "f": 12.563629251142409,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 5.559579133987427,
+         "energy": 12.53594692592742,
+         "f": 12.535946925941827,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 47.80730199813843,
+         "energy": 12.503665406402433,
+         "f": 12.503665406415251,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 84.39231300354004,
+         "energy": 12.490500642627012,
+         "f": 12.490500642636365,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 85.44403719902039,
+         "energy": 12.488380786024209,
+         "f": 12.488380786034552,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 85.92201113700867,
+         "energy": 12.485938130339491,
+         "f": 12.485938130355821,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 104.95187997817993,
+         "energy": 12.484772629177314,
+         "f": 12.484772629190319,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 105.39451599121094,
+         "energy": 12.483548462063482,
+         "f": 12.483548462075582,
+         "sensors": 151,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 12.483548462063482,
+       "bound": -4.291524900162903,
+       "gap_percent": 0.02910126386454992,
+       "time_to_optimum_seconds": null,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 112.28016428016429,
+       "num_variables": 859,
+       "f": 12.483416322175064,
+       "sensors": [
+        "J-2",
+        "J-5",
+        "J-8",
+        "J-9",
+        "J-13",
+        "J-18",
+        "J-20",
+        "J-21",
+        "J-23",
+        "J-25",
+        "J-26",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-40",
+        "J-44",
+        "J-47",
+        "J-49",
+        "J-53",
+        "J-54",
+        "J-58",
+        "J-59",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-68",
+        "J-72",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-90",
+        "J-97",
+        "J-98",
+        "J-101",
+        "J-106",
+        "J-109",
+        "J-111",
+        "J-112",
+        "J-114",
+        "J-203",
+        "J-204",
+        "J-218",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-245",
+        "J-256",
+        "J-261",
+        "J-262",
+        "J-270",
+        "J-284",
+        "J-286",
+        "J-290",
+        "J-305",
+        "J-309",
+        "J-323",
+        "J-324",
+        "J-328",
+        "J-329",
+        "J-331",
+        "J-339",
+        "J-354",
+        "J-356",
+        "J-359",
+        "J-380",
+        "J-400",
+        "J-408",
+        "J-410",
+        "J-427",
+        "J-433",
+        "J-437",
+        "J-457",
+        "J-461",
+        "J-464",
+        "J-468",
+        "J-473",
+        "J-489",
+        "J-503",
+        "J-524",
+        "J-556",
+        "J-559",
+        "J-562",
+        "J-658",
+        "J-732",
+        "J-788",
+        "J-885",
+        "J-934",
+        "J-969",
+        "J-988",
+        "J-1026",
+        "J-1027",
+        "J-1060",
+        "J-1061",
+        "J-1071",
+        "J-1207",
+        "J-1302",
+        "J-1363",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1448",
+        "J-1457",
+        "J-1480",
+        "J-1481",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1611",
+        "J-1628",
+        "J-1647",
+        "J-1652",
+        "J-1776",
+        "J-1820",
+        "J-1822",
+        "J-1828",
+        "J-1849",
+        "J-1856",
+        "J-1910",
+        "J-1923",
+        "J-2039",
+        "J-2066",
+        "J-2074",
+        "J-2080",
+        "J-2162",
+        "J-2164",
+        "J-2204",
+        "J-2256",
+        "J-2277",
+        "J-2307",
+        "J-2330",
+        "J-2353",
+        "J-2371",
+        "J-2460",
+        "J-2578",
+        "J-2616",
+        "J-2641",
+        "J-2645",
+        "J-2767",
+        "J-2783",
+        "J-2895",
+        "J-3346",
+        "J-3347",
+        "J-3348",
+        "O-Pump-2",
+        "R-1",
+        "T-5",
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 287.65997723771443,
+       "runtime_seconds": 600.047397851944,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.003467082977294922,
+         "energy": 2560124.8676780467,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 1.575976848602295,
+         "energy": 12.645443041808903,
+         "f": 12.645443006993577,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.7969799041748047,
+         "energy": 12.605735917575657,
+         "f": 12.605735887196335,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 3.2100939750671387,
+         "energy": 12.605735917575657,
+         "f": 12.605735887196335,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 10.5173180103302,
+         "energy": 12.532789317891002,
+         "f": 12.53278929157684,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 10.852264881134033,
+         "energy": 12.499448956921697,
+         "f": 12.499448924936422,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 90.14763188362122,
+         "energy": 12.483416347764432,
+         "f": 12.483416322175064,
+         "sensors": 151,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 12.483416347764432,
+       "bound": -3578.4958460990642,
+       "gap_percent": 0.028042443487465662,
+       "time_to_optimum_seconds": null,
+       "attempts": 1
+      }
+     }
     },
     "151_inequality": {
      "s": 151,
      "budget": "inequality",
-     "f_star": 12.479916648601785,
+     "f_star": 12.479916648601597,
      "sensors": [
       "J-2",
       "J-6",
@@ -792,12 +3463,493 @@
       "T-5",
       "T-1"
      ],
-     "time_seconds": 0.0028929710388183594
+     "time_seconds": 0.008497953414916992,
+     "time_to_optimum_seconds": 0.008144855499267578,
+     "time_to_proof_seconds": 0.008497953414916992,
+     "incumbents": [
+      {
+       "time_seconds": 0.00028204917907714844,
+       "energy": 24.841926021204454,
+       "f": 24.841926021204273,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.008144855499267578,
+       "energy": 12.479916648601783,
+       "f": 12.479916648601597,
+       "sensors": 151,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 867,
+       "f": 12.501702697524395,
+       "sensors": [
+        "J-2",
+        "J-5",
+        "J-6",
+        "J-8",
+        "J-9",
+        "J-13",
+        "J-17",
+        "J-19",
+        "J-20",
+        "J-21",
+        "J-23",
+        "J-26",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-40",
+        "J-44",
+        "J-47",
+        "J-49",
+        "J-53",
+        "J-54",
+        "J-58",
+        "J-59",
+        "J-62",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-68",
+        "J-72",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-90",
+        "J-95",
+        "J-97",
+        "J-98",
+        "J-101",
+        "J-106",
+        "J-109",
+        "J-111",
+        "J-114",
+        "J-218",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-245",
+        "J-247",
+        "J-256",
+        "J-261",
+        "J-262",
+        "J-270",
+        "J-285",
+        "J-286",
+        "J-290",
+        "J-305",
+        "J-309",
+        "J-323",
+        "J-324",
+        "J-328",
+        "J-329",
+        "J-331",
+        "J-339",
+        "J-354",
+        "J-356",
+        "J-359",
+        "J-380",
+        "J-400",
+        "J-408",
+        "J-410",
+        "J-427",
+        "J-433",
+        "J-437",
+        "J-457",
+        "J-461",
+        "J-464",
+        "J-470",
+        "J-473",
+        "J-489",
+        "J-491",
+        "J-503",
+        "J-524",
+        "J-556",
+        "J-559",
+        "J-562",
+        "J-658",
+        "J-732",
+        "J-788",
+        "J-885",
+        "J-934",
+        "J-969",
+        "J-988",
+        "J-1026",
+        "J-1027",
+        "J-1060",
+        "J-1061",
+        "J-1071",
+        "J-1207",
+        "J-1302",
+        "J-1363",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1448",
+        "J-1457",
+        "J-1480",
+        "J-1481",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1628",
+        "J-1647",
+        "J-1652",
+        "J-1776",
+        "J-1820",
+        "J-1823",
+        "J-1828",
+        "J-1849",
+        "J-1856",
+        "J-1910",
+        "J-1923",
+        "J-2039",
+        "J-2066",
+        "J-2074",
+        "J-2080",
+        "J-2162",
+        "J-2164",
+        "J-2204",
+        "J-2256",
+        "J-2277",
+        "J-2307",
+        "J-2313",
+        "J-2330",
+        "J-2353",
+        "J-2371",
+        "J-2460",
+        "J-2578",
+        "J-2616",
+        "J-2641",
+        "J-2645",
+        "J-2767",
+        "J-2783",
+        "J-3346",
+        "J-3348",
+        "O-Pump-2",
+        "R-1",
+        "T-5",
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 19.285807305690877,
+       "runtime_seconds": 600.002368927002,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.004354000091552734,
+         "energy": 45626.8419260212,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.6048939228057861,
+         "energy": 12.778528710354294,
+         "f": 12.778528710364778,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 4.041372776031494,
+         "energy": 12.578329217722057,
+         "f": 12.578329217737032,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 8.988716840744019,
+         "energy": 12.569205499639793,
+         "f": 12.5692054996494,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 40.007757902145386,
+         "energy": 12.518301291682292,
+         "f": 12.518301291689681,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 48.89861798286438,
+         "energy": 12.50861520748731,
+         "f": 12.508615207498359,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 71.6683897972107,
+         "energy": 12.506495350884506,
+         "f": 12.506495350896547,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 72.22942590713501,
+         "energy": 12.504052695207065,
+         "f": 12.504052695217815,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 80.03522181510925,
+         "energy": 12.50170269751834,
+         "f": 12.501702697524395,
+         "sensors": 151,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 12.50170269751834,
+       "bound": -228.6037265198562,
+       "gap_percent": 0.17456886561209495,
+       "time_to_optimum_seconds": null,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 112.28016428016429,
+       "num_variables": 867,
+       "f": 12.506172551819628,
+       "sensors": [
+        "J-2",
+        "J-5",
+        "J-6",
+        "J-8",
+        "J-9",
+        "J-13",
+        "J-17",
+        "J-19",
+        "J-20",
+        "J-22",
+        "J-23",
+        "J-26",
+        "J-27",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-40",
+        "J-44",
+        "J-47",
+        "J-49",
+        "J-53",
+        "J-54",
+        "J-58",
+        "J-59",
+        "J-62",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-68",
+        "J-72",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-90",
+        "J-95",
+        "J-97",
+        "J-98",
+        "J-101",
+        "J-106",
+        "J-109",
+        "J-111",
+        "J-114",
+        "J-218",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-245",
+        "J-247",
+        "J-256",
+        "J-261",
+        "J-262",
+        "J-270",
+        "J-285",
+        "J-286",
+        "J-288",
+        "J-290",
+        "J-305",
+        "J-309",
+        "J-323",
+        "J-324",
+        "J-328",
+        "J-329",
+        "J-331",
+        "J-339",
+        "J-354",
+        "J-356",
+        "J-359",
+        "J-380",
+        "J-400",
+        "J-408",
+        "J-410",
+        "J-427",
+        "J-433",
+        "J-437",
+        "J-457",
+        "J-461",
+        "J-464",
+        "J-470",
+        "J-473",
+        "J-489",
+        "J-491",
+        "J-503",
+        "J-524",
+        "J-556",
+        "J-559",
+        "J-562",
+        "J-658",
+        "J-732",
+        "J-788",
+        "J-852",
+        "J-885",
+        "J-934",
+        "J-969",
+        "J-988",
+        "J-1026",
+        "J-1027",
+        "J-1060",
+        "J-1061",
+        "J-1071",
+        "J-1207",
+        "J-1302",
+        "J-1363",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1448",
+        "J-1457",
+        "J-1480",
+        "J-1481",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1628",
+        "J-1647",
+        "J-1652",
+        "J-1776",
+        "J-1820",
+        "J-1823",
+        "J-1828",
+        "J-1849",
+        "J-1856",
+        "J-1910",
+        "J-1923",
+        "J-2039",
+        "J-2066",
+        "J-2074",
+        "J-2080",
+        "J-2162",
+        "J-2164",
+        "J-2204",
+        "J-2256",
+        "J-2277",
+        "J-2307",
+        "J-2330",
+        "J-2353",
+        "J-2371",
+        "J-2460",
+        "J-2578",
+        "J-2616",
+        "J-2641",
+        "J-2645",
+        "J-2767",
+        "J-2783",
+        "J-3346",
+        "J-3348",
+        "O-Pump-2",
+        "R-1",
+        "T-5",
+        "T-1"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 441644.7664161268,
+       "runtime_seconds": 600.0190398693085,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0043790340423583984,
+         "energy": 2560124.8676780467,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.592193841934204,
+         "energy": 12.778528742492199,
+         "f": 12.778528710364778,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 2.956838846206665,
+         "energy": 12.778528742492199,
+         "f": 12.778528710364778,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 4.524915933609009,
+         "energy": 12.578329250682145,
+         "f": 12.578329217737032,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 8.030959844589233,
+         "energy": 12.569205528590828,
+         "f": 12.5692054996494,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 50.66164588928223,
+         "energy": 12.56026776926592,
+         "f": 12.560267741663463,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 57.37265396118164,
+         "energy": 12.517367316875607,
+         "f": 12.517367281291424,
+         "sensors": 151,
+         "feasible": true
+        },
+        {
+         "time_seconds": 153.98600792884827,
+         "energy": 12.506172583438456,
+         "f": 12.506172551819628,
+         "sensors": 151,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 12.506172583438456,
+       "bound": -5523273.163199862,
+       "gap_percent": 0.2103852450086114,
+       "time_to_optimum_seconds": null,
+       "attempts": 1
+      }
+     }
     },
     "75_equality": {
      "s": 75,
      "budget": "equality",
-     "f_star": 13.414843936910565,
+     "f_star": 13.414843936910376,
      "sensors": [
       "J-2",
       "J-6",
@@ -875,12 +4027,348 @@
       "J-2578",
       "J-2645"
      ],
-     "time_seconds": 0.011897087097167969
+     "time_seconds": 0.04888010025024414,
+     "time_to_optimum_seconds": 0.0483241081237793,
+     "time_to_proof_seconds": 0.04888010025024414,
+     "incumbents": [
+      {
+       "time_seconds": 0.0004570484161376953,
+       "energy": 22.407184899726335,
+       "f": 22.407184899726154,
+       "sensors": 75,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.0483241081237793,
+       "energy": 13.414843936910565,
+       "f": 13.414843936910376,
+       "sensors": 75,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 859,
+       "f": 13.415119935314333,
+       "sensors": [
+        "J-2",
+        "J-6",
+        "J-8",
+        "J-14",
+        "J-17",
+        "J-19",
+        "J-21",
+        "J-23",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-44",
+        "J-47",
+        "J-54",
+        "J-58",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-88",
+        "J-90",
+        "J-97",
+        "J-98",
+        "J-108",
+        "J-109",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-247",
+        "J-256",
+        "J-262",
+        "J-270",
+        "J-308",
+        "J-324",
+        "J-331",
+        "J-339",
+        "J-356",
+        "J-399",
+        "J-410",
+        "J-437",
+        "J-464",
+        "J-473",
+        "J-489",
+        "J-559",
+        "J-732",
+        "J-788",
+        "J-934",
+        "J-1060",
+        "J-1071",
+        "J-1207",
+        "J-1311",
+        "J-1363",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1457",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1652",
+        "J-1856",
+        "J-1923",
+        "J-2081",
+        "J-2162",
+        "J-2164",
+        "J-2306",
+        "J-2460",
+        "J-2578",
+        "J-2645"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 0.5467058405511488,
+       "runtime_seconds": 600.0059142112732,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0065310001373291016,
+         "energy": 11274.841926021205,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 1.757627010345459,
+         "energy": 13.556832758684322,
+         "f": 13.556832758682543,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.8892791271209717,
+         "energy": 13.52434005696341,
+         "f": 13.524340056960774,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 4.771650075912476,
+         "energy": 13.468922903517523,
+         "f": 13.468922903515105,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 5.519695997238159,
+         "energy": 13.436197139648357,
+         "f": 13.436197139648481,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 5.5316901206970215,
+         "energy": 13.426276173910082,
+         "f": 13.42627617390736,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 62.69868302345276,
+         "energy": 13.416467717348496,
+         "f": 13.41646771734673,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 387.1896171569824,
+         "energy": 13.415119935316397,
+         "f": 13.415119935314333,
+         "sensors": 75,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 13.415119935316397,
+       "bound": 6.080995514984774,
+       "gap_percent": 0.002057410471974941,
+       "time_to_optimum_seconds": null,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 112.28016428016429,
+       "num_variables": 859,
+       "f": 13.414843936910376,
+       "sensors": [
+        "J-2",
+        "J-6",
+        "J-8",
+        "J-14",
+        "J-17",
+        "J-19",
+        "J-21",
+        "J-23",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-44",
+        "J-47",
+        "J-54",
+        "J-58",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-88",
+        "J-90",
+        "J-97",
+        "J-98",
+        "J-108",
+        "J-109",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-247",
+        "J-256",
+        "J-262",
+        "J-270",
+        "J-308",
+        "J-324",
+        "J-331",
+        "J-339",
+        "J-356",
+        "J-399",
+        "J-410",
+        "J-437",
+        "J-464",
+        "J-473",
+        "J-489",
+        "J-556",
+        "J-559",
+        "J-732",
+        "J-787",
+        "J-934",
+        "J-1060",
+        "J-1071",
+        "J-1207",
+        "J-1311",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1457",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1652",
+        "J-1856",
+        "J-1923",
+        "J-2081",
+        "J-2162",
+        "J-2164",
+        "J-2306",
+        "J-2460",
+        "J-2578",
+        "J-2645"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 319.0275364994681,
+       "runtime_seconds": 600.0973970890045,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.0031461715698242188,
+         "energy": 631600.7660019452,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": false
+        },
+        {
+         "time_seconds": 1.6683461666107178,
+         "energy": 13.556832758011296,
+         "f": 13.556832758682543,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.784872055053711,
+         "energy": 13.524340056232177,
+         "f": 13.524340056960774,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 3.1957430839538574,
+         "energy": 13.524340056232177,
+         "f": 13.524340056960774,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 6.108021974563599,
+         "energy": 13.510077278013341,
+         "f": 13.510077278591414,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 7.999439001083374,
+         "energy": 13.489741276251152,
+         "f": 13.489741276919862,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 8.509298086166382,
+         "energy": 13.457766664214432,
+         "f": 13.457766664922081,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 47.44467115402222,
+         "energy": 13.440838915877976,
+         "f": 13.44083891664189,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 201.26170420646667,
+         "energy": 13.41646771656815,
+         "f": 13.41646771734673,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 240.8118441104889,
+         "energy": 13.414843936217949,
+         "f": 13.414843936910376,
+         "sensors": 75,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 13.414843936217949,
+       "bound": -4266.289769560222,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 240.8118441104889,
+       "attempts": 1
+      }
+     }
     },
     "75_inequality": {
      "s": 75,
      "budget": "inequality",
-     "f_star": 13.414843936910565,
+     "f_star": 13.414843936910376,
      "sensors": [
       "J-2",
       "J-6",
@@ -958,7 +4446,315 @@
       "J-2578",
       "J-2645"
      ],
-     "time_seconds": 0.0031099319458007812
+     "time_seconds": 0.011875152587890625,
+     "time_to_optimum_seconds": 0.011322021484375,
+     "time_to_proof_seconds": 0.011875152587890625,
+     "incumbents": [
+      {
+       "time_seconds": 0.0002830028533935547,
+       "energy": 24.841926021204454,
+       "f": 24.841926021204273,
+       "sensors": 0,
+       "feasible": true
+      },
+      {
+       "time_seconds": 0.011322021484375,
+       "energy": 13.414843936910565,
+       "f": 13.414843936910376,
+       "sensors": 75,
+       "feasible": true
+      }
+     ],
+     "qubo": {
+      "2": {
+       "rho": 2.0,
+       "num_variables": 866,
+       "f": 13.414843936910376,
+       "sensors": [
+        "J-2",
+        "J-6",
+        "J-8",
+        "J-14",
+        "J-17",
+        "J-19",
+        "J-21",
+        "J-23",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-44",
+        "J-47",
+        "J-54",
+        "J-58",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-88",
+        "J-90",
+        "J-97",
+        "J-98",
+        "J-108",
+        "J-109",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-247",
+        "J-256",
+        "J-262",
+        "J-270",
+        "J-308",
+        "J-324",
+        "J-331",
+        "J-339",
+        "J-356",
+        "J-399",
+        "J-410",
+        "J-437",
+        "J-464",
+        "J-473",
+        "J-489",
+        "J-556",
+        "J-559",
+        "J-732",
+        "J-787",
+        "J-934",
+        "J-1060",
+        "J-1071",
+        "J-1207",
+        "J-1311",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1457",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1652",
+        "J-1856",
+        "J-1923",
+        "J-2081",
+        "J-2162",
+        "J-2164",
+        "J-2306",
+        "J-2460",
+        "J-2578",
+        "J-2645"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 869.9010934698405,
+       "runtime_seconds": 600.0171790122986,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.002647876739501953,
+         "energy": 11274.841926021205,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.1682538986206055,
+         "energy": 13.522467040787888,
+         "f": 13.522467040786486,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 4.472630977630615,
+         "energy": 13.416467717346677,
+         "f": 13.41646771734673,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 196.29345703125,
+         "energy": 13.415119935316397,
+         "f": 13.415119935314333,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 235.41376090049744,
+         "energy": 13.414843936910984,
+         "f": 13.414843936910376,
+         "sensors": 75,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 13.414843936910984,
+       "bound": -11656.172565509214,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 235.41376090049744,
+       "attempts": 1
+      },
+      "nb": {
+       "rho": 112.28016428016429,
+       "num_variables": 866,
+       "f": 13.414843936910376,
+       "sensors": [
+        "J-2",
+        "J-6",
+        "J-8",
+        "J-14",
+        "J-17",
+        "J-19",
+        "J-21",
+        "J-23",
+        "J-27",
+        "J-28",
+        "J-29",
+        "J-31",
+        "J-38",
+        "J-44",
+        "J-47",
+        "J-54",
+        "J-58",
+        "J-63",
+        "J-64",
+        "J-67",
+        "J-75",
+        "J-76",
+        "J-77",
+        "J-82",
+        "J-88",
+        "J-90",
+        "J-97",
+        "J-98",
+        "J-108",
+        "J-109",
+        "J-226",
+        "J-230",
+        "J-239",
+        "J-247",
+        "J-256",
+        "J-262",
+        "J-270",
+        "J-308",
+        "J-324",
+        "J-331",
+        "J-339",
+        "J-356",
+        "J-399",
+        "J-410",
+        "J-437",
+        "J-464",
+        "J-473",
+        "J-489",
+        "J-556",
+        "J-559",
+        "J-732",
+        "J-787",
+        "J-934",
+        "J-1060",
+        "J-1071",
+        "J-1207",
+        "J-1311",
+        "J-1410",
+        "J-1416",
+        "J-1427",
+        "J-1447",
+        "J-1457",
+        "J-1489",
+        "J-1546",
+        "J-1601",
+        "J-1652",
+        "J-1856",
+        "J-1923",
+        "J-2081",
+        "J-2162",
+        "J-2164",
+        "J-2306",
+        "J-2460",
+        "J-2578",
+        "J-2645"
+       ],
+       "feasible": true,
+       "status": "time_limit",
+       "mip_gap": 6658.383230724786,
+       "runtime_seconds": 600.0043959617615,
+       "time_to_proof_seconds": null,
+       "incumbents": [
+        {
+         "time_seconds": 0.002599954605102539,
+         "energy": 631600.7660019452,
+         "f": 24.841926021204273,
+         "sensors": 0,
+         "feasible": true
+        },
+        {
+         "time_seconds": 1.150480031967163,
+         "energy": 13.522467040107585,
+         "f": 13.522467040786486,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 2.2722699642181396,
+         "energy": 13.522467040107585,
+         "f": 13.522467040786486,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 4.573904037475586,
+         "energy": 13.50769959401805,
+         "f": 13.507699594701227,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 5.235476016998291,
+         "energy": 13.46208862948697,
+         "f": 13.462088630192369,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 11.467024087905884,
+         "energy": 13.458020395017229,
+         "f": 13.458020395686372,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 73.04522705078125,
+         "energy": 13.455314909224398,
+         "f": 13.455314909798158,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 212.82070112228394,
+         "energy": 13.423670850577764,
+         "f": 13.423670851383392,
+         "sensors": 75,
+         "feasible": true
+        },
+        {
+         "time_seconds": 212.99644494056702,
+         "energy": 13.414843936334364,
+         "f": 13.414843936910376,
+         "sensors": 75,
+         "feasible": true
+        }
+       ],
+       "time_limit_seconds": 600.0,
+       "energy": 13.414843936334364,
+       "bound": -89307.75706454247,
+       "gap_percent": 0.0,
+       "time_to_optimum_seconds": 212.99644494056702,
+       "attempts": 1
+      }
+     }
     }
    }
   }
