@@ -17,10 +17,12 @@ if str(REPO_ROOT) not in sys.path:
 from qkp.classical_baselines import (
     INSTANCE_DIR,
     INSTANCE_PATTERN,
+    PILOT_READS,
     RESULTS_FILE,
     SAMPLER_SETTINGS,
     UNBALANCED_STRENGTHS,
     fits,
+    gurobi_run,
     gurobi_seconds_to_reach,
     sample_qubo,
     swap_search,
@@ -36,7 +38,7 @@ SMALL = multigroup_qkp_instance(
 
 @pytest.fixture(autouse=True)
 def _short_tabu(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(SAMPLER_SETTINGS, "tabu", {"num_reads": 5, "timeout": 200})
+    monkeypatch.setitem(SAMPLER_SETTINGS, "tabu", {"timeout": 200})
 
 
 def _brute_force(raw: dict[str, Any]) -> float:
@@ -72,7 +74,7 @@ def test_sample_qubo__small_slack_qubo__answers_fit_and_are_scored_correctly(
 ) -> None:
     pytest.importorskip("dwave.samplers")
 
-    result = sample_qubo(SMALL, "slack", sampler, seed=0)
+    result = sample_qubo(SMALL, "slack", sampler, seed=0, time_limit=1.0)
 
     assert fits(SMALL, result["chosen"])
     assert qkp_objective(SMALL, result["chosen"]) == result["objective"]
@@ -83,7 +85,9 @@ def test_sample_qubo__small_slack_qubo__answers_fit_and_are_scored_correctly(
 def test_sample_qubo__simulated_annealing_on_small_slack_qubo__finds_optimum() -> None:
     pytest.importorskip("dwave.samplers")
 
-    result = sample_qubo(SMALL, "slack", "simulated_annealing", seed=0)
+    # About 0.6% of the reads hit the optimum, so 15 s gives over 1,600 reads even on a busy CPU and a
+    # miss probability below 1e-4.
+    result = sample_qubo(SMALL, "slack", "simulated_annealing", seed=0, time_limit=15.0)
 
     assert result["objective"] == _brute_force(SMALL)
 
@@ -97,11 +101,34 @@ def test_sample_qubo__small_unbalanced_qubo__lowest_energy_matches_hardware_fit_
     }
     lowest = min(energies, key=energies.get)
 
-    result = sample_qubo(SMALL, "unbalanced", "simulated_annealing", seed=0)
+    result = sample_qubo(SMALL, "unbalanced", "simulated_annealing", seed=0, time_limit=1.0)
 
     assert result["lowest_energy"] == pytest.approx(energies[lowest])
     picked = [i for i, bit in enumerate(lowest) if bit]
     assert result["lowest_energy_feasible"] == fits(SMALL, picked)
+
+
+@pytest.mark.parametrize("sampler", ["simulated_annealing", "tabu"])
+def test_sample_qubo__time_limit__fills_the_limit_without_running_past_it(sampler: str) -> None:
+    """Every method gets the same time: the sampler stops within a few reads of the limit, never past it."""
+    pytest.importorskip("dwave.samplers")
+
+    result = sample_qubo(SMALL, "slack", sampler, seed=0, time_limit=1.0)
+
+    assert result["samples"] > PILOT_READS[sampler]
+    per_read = result["seconds"] / result["samples"]
+    assert 1.0 - 3.5 * per_read <= result["seconds"] <= 1.05
+
+
+def test_gurobi_run__small_instance__reaches_brute_force_optimum_within_the_limit() -> None:
+    pytest.importorskip("gurobipy")
+
+    result = gurobi_run(SMALL, time_limit=10.0, seed=0)
+
+    assert fits(SMALL, result["chosen"])
+    assert result["objective"] == _brute_force(SMALL)
+    assert result["proven_optimal"]
+    assert 0 <= result["seconds"] <= 10.0
 
 
 def test_gurobi_seconds_to_reach__incumbent_log__reads_first_incumbent_at_least_as_good() -> None:
@@ -124,6 +151,8 @@ def test_committed_results__every_hard_instance__recompute_from_stored_answers()
     results = json.loads(RESULTS_FILE.read_text(encoding="utf-8"))
 
     assert results["settings"]["unbalanced_strengths"] == list(UNBALANCED_STRENGTHS)
+    assert results["settings"]["threads"] == 1
+    limit = results["settings"]["time_limit_seconds"]
     expected = sorted(path.stem for path in INSTANCE_DIR.glob(INSTANCE_PATTERN))
     assert [row["instance"] for row in results["instances"]] == expected
     assert len(expected) == 12
@@ -131,7 +160,12 @@ def test_committed_results__every_hard_instance__recompute_from_stored_answers()
         raw = json.loads((INSTANCE_DIR / f"{row['instance']}.json").read_text(encoding="utf-8"))
         assert row["gurobi"]["objective"] == raw["best_known_objective"]
         assert row["gurobi"]["upper_bound"] == raw["gurobi"]["upper_bound"]
+        assert set(row["methods"]) == {"swap_search", "gurobi"} | {
+            f"{sampler}_{encoding}" for sampler in SAMPLER_SETTINGS for encoding in ("slack", "unbalanced")}
         for result in row["methods"].values():
+            assert result["seconds"] <= limit * 1.02
+            if "samples" in result:
+                assert result["seconds"] >= limit - 3.5 * result["seconds"] / result["samples"]
             assert result["gurobi_seconds_to_reach"] == gurobi_seconds_to_reach(
                 raw, result["objective"]
             )
