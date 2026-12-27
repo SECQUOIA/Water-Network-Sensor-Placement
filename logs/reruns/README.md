@@ -17,8 +17,9 @@ The budgets are `s*` and `floor(s*/2)` when that is at least 1, each as an equal
 Fossolo has `s* = 1`, so it has one budget. A read is feasible when its node variables place exactly `s`
 sensors (equality) or at most `s` (inequality). The slack bits of the inequality QUBO are not counted. A
 read is optimal when it is feasible and its objective, computed from the node variables, is within 1e-6 of
-`f*` for the same budget. TTS99 is `t log(0.01) / log(1 - p)`, with `t` the run time divided by the
-number of reads and `p` the fraction of optimal reads. It is `inf` when no read was optimal.
+`f*` for the same budget. TTS99 is `t max(1, log(0.01) / log(1 - p))`, with `t` the run time divided by
+the number of reads and `p` the fraction of optimal reads. It is never less than one read, and it is `inf`
+when no read was optimal. `python rerun_baselines.py --refresh-tts` recomputes it from the run files.
 
 ## Equal resources
 
@@ -47,8 +48,8 @@ where the optimum was reached and the gap of the best feasible read to `f*` othe
 
 | Network | n | Simulated annealing | Tabu search | Simulated quantum annealing |
 |---|---:|---|---|---|
-| Apulia | 24 | TTS99 1.2 to 461 s | TTS99 0.009 to 0.031 s | TTS99 2.3 to 692 s |
-| Fossolo | 37 | TTS99 0.071 to 0.17 s | TTS99 0.013 to 0.021 s | TTS99 0.25 to 1.1 s |
+| Apulia | 24 | TTS99 1.2 to 461 s | TTS99 0.021 to 0.031 s | TTS99 2.3 to 692 s |
+| Fossolo | 37 | TTS99 0.071 to 0.17 s | TTS99 0.021 s | TTS99 0.25 to 1.1 s |
 | ZJ | 114 | gap 1.3% to 27% | TTS99 0.021 to 0.18 s | optimum in 2 of 8 (TTS99 1,380 to 2,760 s), gap up to 27% |
 | Modena | 272 | gap 24% to 77% | optimum in 6 of 8 (TTS99 2.5 to 79 s), gap up to 0.036% | gap 17% to 78% |
 | Kentucky | 859 | gap 71% to 154% | gap 0.45% to 0.79% | gap 50% to 148% |

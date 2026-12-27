@@ -36,7 +36,7 @@
  "gap_percent": 0.0,
  "time_per_read_seconds": 0.0011581871538429228,
  "tts99_optimal_seconds": 0.07764094495893384,
- "tts99_feasible_seconds": 0.0008192807905617343,
+ "tts99_feasible_seconds": 0.0011581871538429228,
  "sensor_count_distribution": {
   "0": 31629,
   "1": 485661,
