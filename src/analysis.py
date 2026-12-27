@@ -165,7 +165,10 @@ def _sensor_count(sample, num_nodes=None):
 
 def tts_99(single_run_time, p):
     """
-    Return the time to solution at 99% confidence, TTS = t * log(1 - 0.99) / log(1 - p).
+    Return the time to solution at 99% confidence, TTS = t * max(1, log(1 - 0.99) / log(1 - p)).
+
+    At least one run is always needed, so the repetition count is never below 1. Without that floor
+    the formula would give less than one run whenever p > 0.99.
 
     Parameters
     ----------
@@ -177,13 +180,13 @@ def tts_99(single_run_time, p):
     Returns
     -------
     float
-        The TTS, in the unit of single_run_time: t when p = 1, infinity when p = 0.
+        The TTS, in the unit of single_run_time: t when p >= 0.99, infinity when p = 0.
     """
     if p >= 1:
         return single_run_time
     if p <= 0:
         return np.inf
-    return single_run_time * np.log(1 - 0.99) / np.log(1 - p)
+    return max(single_run_time, single_run_time * np.log(1 - 0.99) / np.log(1 - p))
 
 
 def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):

@@ -280,6 +280,24 @@ def write_summary(records, path):
                              for k in columns})
 
 
+def refresh_tts(out_dir):
+    """Recompute the TTS99 fields of every run file in out_dir from its stored time per read and
+    fractions, and rewrite summary.csv. Nothing is sampled again. Returns the updated records."""
+    out_dir = Path(out_dir)
+    records = []
+    for path in sorted(out_dir.glob("*.json")):
+        if path.name in ("gurobi.json", "run_settings.json"):
+            continue
+        record = json.loads(path.read_text())
+        t = record["time_per_read_seconds"]
+        record["tts99_optimal_seconds"] = tts_99(t, record["optimal_fraction"])
+        record["tts99_feasible_seconds"] = tts_99(t, record["feasible_fraction"])
+        path.write_text(json.dumps(record, indent=1, default=_json_default) + "\n")
+        records.append(record)
+    write_summary(records, out_dir / "summary.csv")
+    return records
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--networks", nargs="+", default=list(NETWORKS))
@@ -288,9 +306,14 @@ def main(argv=None):
     parser.add_argument("--num-reads", type=int, default=1000)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--out", default="logs/reruns")
+    parser.add_argument("--refresh-tts", action="store_true",
+                        help="only recompute the TTS99 fields of the run files in --out, without sampling")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out)
+    if args.refresh_tts:
+        print(f"{len(refresh_tts(out_dir))} run files refreshed in {out_dir}")
+        return
     out_dir.mkdir(parents=True, exist_ok=True)
     optima = {city: gurobi_optima(city) for city in args.networks}
     (out_dir / "gurobi.json").write_text(json.dumps({"versions": versions(), "networks": optima}, indent=1) + "\n")

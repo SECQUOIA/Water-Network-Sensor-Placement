@@ -17,8 +17,9 @@ files corrected in #29.
 A read is feasible when its node variables place exactly `s` sensors (equality budget) or at most `s`
 (inequality budget). The slack bits of the inequality QUBO are not counted. A read is optimal when it is
 feasible and its objective, computed from the node variables, is within 1e-6 of `f*` for the same budget
-and budget type. TTS99 is `t log(0.01) / log(1 - p)` with `t` the run time divided by the number of reads
-and `p` the fraction of optimal (or feasible) reads; it is `inf` when no read succeeded.
+and budget type. TTS99 is `t max(1, log(0.01) / log(1 - p))` with `t` the run time divided by the number of reads
+and `p` the fraction of optimal (or feasible) reads. It is never less than one read, and it is `inf`
+when no read succeeded. `python rerun_baselines.py --refresh-tts` recomputes it from the run files.
 
 Simulated annealing uses dwave-neal's default geometric schedule with 1000 sweeps, tabu search 20 ms per
 read, and simulated quantum annealing OpenJij's `SQASampler` with 1000 sweeps, 8 Trotter slices and its

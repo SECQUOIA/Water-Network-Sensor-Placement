@@ -205,3 +205,25 @@ def test__notebook_cell_52__given_the_committed_reruns__builds_one_tts_per_netwo
                  "tabu_search_tts_feasible", "sqa_tts_best", "sqa_tts_feasible"):
         values = namespace[name]
         assert len(values) == len(rb.NETWORKS) and all(isinstance(v, float) and v > 0 for v in values), name
+
+
+def test__refresh_tts__given_a_stale_run_file__recomputes_tts_with_the_one_read_floor(tmp_path) -> None:
+    """Known oracle: p_opt = 0.999 and p_fea = 0.5 at 0.02 s per read give 0.02 s and 0.02 log(0.01)/log(0.5) s."""
+    # Arrange
+    record = {"city": "Apulia", "s": 3, "budget": "equality", "penalty": "2", "rho": 2.0, "solver": "TabuSearch",
+              "num_reads": 1000, "run_time_seconds": 20.0, "feasible_fraction": 0.5, "optimal_fraction": 0.999,
+              "f_star": 1.0, "best_feasible_objective": 1.0, "gap_percent": 0.0, "time_per_read_seconds": 0.02,
+              "tts99_optimal_seconds": 0.0133, "tts99_feasible_seconds": -1.0, "seed": 7}
+    (tmp_path / "Apulia_s3_equality_rho2_TabuSearch.json").write_text(json.dumps(record))
+    (tmp_path / "gurobi.json").write_text("{}")
+
+    # Act
+    rb.refresh_tts(tmp_path)
+
+    # Assert
+    saved = json.loads((tmp_path / "Apulia_s3_equality_rho2_TabuSearch.json").read_text())
+    rows = list(csv.DictReader((tmp_path / "summary.csv").open()))
+    assert saved["tts99_optimal_seconds"] == pytest.approx(0.02)
+    assert saved["tts99_feasible_seconds"] == pytest.approx(0.02 * math.log(0.01) / math.log(0.5))
+    assert float(rows[0]["tts99_optimal_seconds"]) == pytest.approx(0.02)
+    assert saved["seed"] == 7

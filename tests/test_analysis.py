@@ -186,7 +186,7 @@ def test__calculate_tts__given_one_optimal_read_in_a_thousand__uses_the_time_of_
 
 @pytest.mark.parametrize(
     ("p", "expected"),
-    [(1.0, 3.0), (0.0, math.inf), (0.5, 3.0 * math.log(0.01) / math.log(0.5)), (0.99, 3.0)],
+    [(1.0, 3.0), (0.0, math.inf), (0.5, 3.0 * math.log(0.01) / math.log(0.5)), (0.99, 3.0), (0.999, 3.0)],
 )
 def test__tts_99__given_a_success_probability__returns_the_time_for_99_percent_confidence(p, expected) -> None:
     """Known oracle: one read of 3 s; at p = 0.99 a single read already reaches 99% confidence."""
@@ -195,6 +195,16 @@ def test__tts_99__given_a_success_probability__returns_the_time_for_99_percent_c
 
     # Assert
     assert tts == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("p", [0.991, 0.995, 0.999, 0.999999])
+def test__tts_99__given_p_above_99_percent__returns_one_run_not_less(p) -> None:
+    """Known oracle: above p = 0.99 one run already gives 99% confidence, and no run takes less than one run."""
+    # Act
+    tts = analysis.tts_99(3.0, p)
+
+    # Assert
+    assert tts == 3.0
 
 
 def test__calculate_tts__given_no_read_reaches_the_threshold__returns_infinite_time() -> None:
