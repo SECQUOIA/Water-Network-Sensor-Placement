@@ -4,15 +4,19 @@ Both checks run on an ordinary computer and use no quantum hardware time.
 
 The gate-model check writes the instance as a QUBO, builds a one-layer QAOA
 circuit from it and maps the circuit onto the 156-qubit IBM Heron r2 layout of
-``FakeMarrakesh``. It reports the qubits, the two-qubit gates and the chance that
-a run sees no two-qubit gate error at the backend's median CZ error.
+``FakeMarrakesh``, leaving out the couplers that the snapshot marks dead (CZ error
+1). It reports the qubits, the two-qubit gates that Qiskit's level 3 transpiler
+produced, and the chance that a run sees no two-qubit gate error, the product of
+one minus the CZ error of each mapped gate. It also gives the CNOT count of
+Qiskit's parity-network synthesis (GraySynth) with all-to-all connectivity. A
+CNOT and phase circuit needs at least one CNOT per coupled pair.
 
 The annealer check embeds a fully connected problem on the D-Wave Advantage
 (Pegasus P16) and Advantage2 (Zephyr Z12,4) layouts, with every qubit working and
-with some removed at random. It starts from the clique embedding of
+with 2%, 5% and 8% of them removed at random. It starts from the clique embedding of
 ``minorminer.busclique`` and then adds variables greedily in the unused qubits, so
 the sizes it reports are problems that embed, not proven maxima. Each embedding is
-written to ``qkp/results/clique_embeddings`` and checked from scratch. The check also
+written to ``clique_embeddings`` next to the results file and checked from scratch. The check also
 measures how widely the instance's coefficients spread, since an annealer sets
 every coefficient only to within about one percent of its full range.
 
@@ -30,12 +34,15 @@ rewrite ``qkp/results/quantum_hardware_fit.json``. It needs ``qiskit``,
 ``qiskit-ibm-runtime``, ``dwave-networkx`` and ``minorminer``, and ``--gurobi``,
 which also times Gurobi on the smaller instances, needs ``gurobipy``. With
 ``--annealer-only`` it recomputes only the annealer rows and keeps the rest of the
-file, which needs only ``dwave-networkx`` and ``minorminer``.
+file, which needs only ``dwave-networkx`` and ``minorminer``. With ``--gate-only`` it
+recomputes only the gate-model rows, keeps their Gurobi times and the rest of the
+file, and needs only ``qiskit`` and ``qiskit-ibm-runtime``.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import json
 import random
 import statistics
@@ -50,7 +57,7 @@ DEFAULT_INSTANCE = (
     "qkp/instances/multigroup_qkp_150items_cap1000000_10groups_q0.01_100pct_seed0.json"
 )
 DEFAULT_SIZES = (20, 30, 40, 50, 75, 100)
-MISSING_SHARES = (0.0, 0.02, 0.05)
+MISSING_SHARES = (0.0, 0.02, 0.05, 0.08)
 CERTIFICATE_DIR = Path("qkp/results/clique_embeddings")
 LAYOUTS = {
     "Advantage (Pegasus P16)": ("pegasus", "dwave_networkx.pegasus_graph(16)"),
@@ -198,8 +205,42 @@ def qaoa_circuit(linear: Linear, quadratic: Quadratic, num_vars: int) -> Any:
     return QAOAAnsatz(SparsePauliOp.from_sparse_list(terms, num_qubits=num_vars), reps=1)
 
 
+def working_target(backend: Any) -> tuple[Any, set[tuple[int, int]]]:
+    """Return a copy of a backend's target without its dead CZ couplers, and those couplers.
+
+    A snapshot marks a dead coupler with CZ error 1 but keeps it in the target, so
+    the transpiler would route gates through it.
+
+    Args:
+        backend: A ``qiskit-ibm-runtime`` fake backend.
+
+    Returns:
+        The working target and the set of dead directed qubit pairs.
+    """
+    from qiskit.transpiler import Target
+
+    old = backend.target
+    dead = {q for q, p in old["cz"].items() if p is not None and p.error is not None and p.error >= 1}
+    new = Target(
+        description=f"{backend.name} without dead couplers", num_qubits=old.num_qubits, dt=old.dt,
+        granularity=old.granularity, min_length=old.min_length, pulse_alignment=old.pulse_alignment,
+        acquire_alignment=old.acquire_alignment, qubit_properties=old.qubit_properties,
+        concurrent_measurements=old.concurrent_measurements,
+    )
+    for name in old.operation_names:
+        operation = old.operation_from_name(name)
+        if isinstance(operation, type):
+            new.add_instruction(operation, name=name)
+            continue
+        properties = dict(old[name])
+        if name == "cz":
+            properties = {q: p for q, p in properties.items() if q not in dead}
+        new.add_instruction(operation, properties, name=name)
+    return new, dead
+
+
 def ibm_fit(circuit: Any, optimization_level: int = 3, seed: int = 0) -> dict[str, Any]:
-    """Map a circuit onto the IBM Heron r2 layout of ``FakeMarrakesh`` and measure it.
+    """Map a circuit onto the working couplers of ``FakeMarrakesh`` and measure it.
 
     Args:
         circuit: Circuit with at most 156 qubits.
@@ -207,28 +248,73 @@ def ibm_fit(circuit: Any, optimization_level: int = 3, seed: int = 0) -> dict[st
         seed: Transpiler seed.
 
     Returns:
-        The qubits, two-qubit gates and two-qubit depth after mapping, the
-        median CZ error of the backend snapshot and the chance that no CZ gate
-        fails at that error.
+        The qubits, two-qubit gates and two-qubit depth after mapping, the number
+        of dead couplers left out, the median CZ error of the working couplers and
+        the chance that no mapped CZ gate fails, the product of one minus the error
+        of each gate's coupler.
     """
     from qiskit.transpiler import generate_preset_pass_manager
     from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
 
-    backend = FakeMarrakesh()
-    errors = [p.error for p in backend.target["cz"].values() if p and p.error is not None]
+    target, dead = working_target(FakeMarrakesh())
     manager = generate_preset_pass_manager(
-        optimization_level=optimization_level, backend=backend, seed_transpiler=seed
+        optimization_level=optimization_level, target=target, seed_transpiler=seed
     )
     mapped = manager.run(circuit)
-    two_qubit = sum(1 for inst in mapped.data if len(inst.qubits) == 2)
-    median_error = statistics.median(errors)
+    pairs = [tuple(mapped.find_bit(q).index for q in inst.qubits) for inst in mapped.data if len(inst.qubits) == 2]
+    chance = 1.0
+    for pair in pairs:
+        if pair in dead or pair not in target["cz"]:
+            raise RuntimeError(f"mapped two-qubit gate on {pair}, which is not a working CZ coupler")
+        chance *= 1 - target["cz"][pair].error
+    errors = [p.error for p in target["cz"].values() if p and p.error is not None]
     return {
         "qubits": circuit.num_qubits,
-        "two_qubit_gates": two_qubit,
+        "two_qubit_gates": len(pairs),
         "two_qubit_depth": mapped.depth(lambda inst: len(inst.qubits) == 2),
-        "median_cz_error": median_error,
-        "chance_no_cz_error": (1 - median_error) ** two_qubit,
+        "dead_couplers_left_out": len({tuple(sorted(q)) for q in dead}),
+        "median_cz_error": statistics.median(errors),
+        "chance_no_cz_error": chance,
     }
+
+
+def parity_network_cnots(linear: Linear, quadratic: Quadratic, num_vars: int) -> int:
+    """Return the CNOT count of Qiskit's GraySynth for the circuit's ZZ rotations.
+
+    GraySynth (``synth_cnot_phase_aam``) writes one ZZ rotation per coupled pair as
+    a CNOT and phase circuit on a fully connected chip. Such a circuit needs at
+    least one CNOT per coupled pair, since each CNOT puts at most one new pair
+    parity on a wire.
+
+    Args:
+        linear: QUBO linear terms.
+        quadratic: QUBO quadratic terms.
+        num_vars: Number of binary variables.
+
+    Returns:
+        The number of CNOT gates.
+    """
+    from qiskit.synthesis import synth_cnot_phase_aam
+
+    _, couplings, _ = ising(linear, quadratic, 0.0)
+    pairs = sorted(pair for pair, c in couplings.items() if c)
+    if not pairs:
+        return 0
+    parities = [[int(q in pair) for pair in pairs] for q in range(num_vars)]
+    # GraySynth refuses a section size of 2 on two qubits.
+    circuit = synth_cnot_phase_aam(parities, [1.0] * len(pairs), section_size=min(2, num_vars - 1))
+    return int(circuit.count_ops().get("cx", 0))
+
+
+def versions(packages: tuple[str, ...]) -> dict[str, str | None]:
+    """Return the installed version of each package, or ``None`` when it is missing."""
+    found: dict[str, str | None] = {}
+    for package in packages:
+        try:
+            found[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            found[package] = None
+    return found
 
 
 def largest_clique(graph: Any) -> tuple[int, int]:
@@ -290,8 +376,8 @@ def damaged_layout(layout: str, share: float, seed: int = 0) -> tuple[Any, list[
 def is_clique_embedding(graph: Any, embedding: dict[Any, list[Any]]) -> bool:
     """Check that ``embedding`` embeds a fully connected problem in ``graph``.
 
-    Every chain must be a nonempty, connected set of qubits of ``graph``, no qubit
-    may belong to two chains, and every pair of chains must share a coupler.
+    Every chain must be a nonempty, connected set of distinct qubits of ``graph``,
+    no qubit may belong to two chains, and every pair of chains must share a coupler.
 
     Args:
         graph: ``networkx`` graph of working qubits.
@@ -304,7 +390,7 @@ def is_clique_embedding(graph: Any, embedding: dict[Any, list[Any]]) -> bool:
 
     owner: dict[Any, Any] = {}
     for var, chain in embedding.items():
-        if not chain or any(q not in graph or q in owner for q in chain):
+        if not chain or len(set(chain)) != len(chain) or any(q not in graph or q in owner for q in chain):
             return False
         if not nx.is_connected(graph.subgraph(chain)):
             return False
@@ -464,6 +550,7 @@ def dwave_fit(
             row = {
                 "layout": name,
                 "share_missing": share,
+                "share_removed": len(removed) / (graph.number_of_nodes() + len(removed)),
                 "working_qubits": graph.number_of_nodes(),
                 "busclique_full_problem": len(start),
                 "busclique_longest_chain": start_chain,
@@ -567,6 +654,7 @@ def gate_model_rows(
                "coupled_pairs": len(quadratic)}
         if num_vars <= IBM_QUBITS:
             row |= ibm_fit(qaoa_circuit(linear, quadratic, num_vars))
+            row["parity_network_cnots"] = parity_network_cnots(linear, quadratic, num_vars)
         if small and gurobi_limit is not None:
             row |= gurobi_time(case, gurobi_limit)
         rows.append(row)
@@ -587,17 +675,34 @@ def main(argv: list[str] | None = None) -> None:
                         help="also time Gurobi on the smaller instances with this limit")
     parser.add_argument("--annealer-only", action="store_true",
                         help="recompute only the annealer rows of an existing --out file")
+    parser.add_argument("--gate-only", action="store_true",
+                        help="recompute only the gate-model rows of an existing --out file, keeping their Gurobi times")
     args = parser.parse_args(argv)
-    if args.annealer_only:
+    instance = json.loads(Path(args.instance).read_text())
+    certificates = Path(args.out).parent / "clique_embeddings"
+    needed = tuple(qubo(instance, method)[3] for method in ("unbalanced", "slack"))
+    gate_packages = ("qiskit", "qiskit-ibm-runtime")
+    annealer_packages = ("dwave-networkx", "minorminer")
+    if args.annealer_only or args.gate_only:
         results = json.loads(Path(args.out).read_text())
-        results["annealer_layouts"] = dwave_fit()
+        software = results.setdefault("software", {})
+        if args.annealer_only:
+            results["annealer_layouts"] = dwave_fit(certificate_dir=certificates, needed=needed)
+            software |= versions(annealer_packages)
+        if args.gate_only:
+            old = {(row["items"], row["method"]): row for row in results["gate_model"]}
+            rows = gate_model_rows(instance, tuple(args.sizes))
+            for row in rows:
+                row |= {k: v for k, v in old.get((row["items"], row["method"]), {}).items() if k.startswith("gurobi_")}
+            results["gate_model"] = rows
+            software |= versions(gate_packages)
         Path(args.out).write_text(json.dumps(results, indent=1) + "\n")
         return
-    instance = json.loads(Path(args.instance).read_text())
     results = {
         "instance": Path(args.instance).name,
+        "software": versions(gate_packages + annealer_packages + (("gurobipy",) if args.gurobi else ())),
         "gate_model": gate_model_rows(instance, tuple(args.sizes), args.gurobi),
-        "annealer_layouts": dwave_fit(),
+        "annealer_layouts": dwave_fit(certificate_dir=certificates, needed=needed),
         "coefficient_spread": coefficient_spread(instance),
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

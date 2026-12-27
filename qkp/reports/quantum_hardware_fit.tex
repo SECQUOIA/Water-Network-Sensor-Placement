@@ -28,15 +28,18 @@
 \section*{Summary}
 
 No. The hard instances have 150 items, and Gurobi does not prove them optimal in
-30 minutes. On IBM's 156-qubit Heron r2 layout, one layer of QAOA for such an
-instance needs 49,143 two-qubit gates, so a run almost never finishes without a gate
-error. The same recipe at 20 to 30 items gives circuits of 755 to 1,440 two-qubit
-gates, but Gurobi proves those instances optimal in a few hundredths of a second.
-On D-Wave annealers the obstacle is precision, not size. A fully connected problem
-with 150 variables embeds on both layouts with every qubit working, and still embeds
-with 2\% of the Advantage qubits or 5\% of the Advantage2 qubits removed at random.
-But the instance's item values run from 8 to 500,301, a spread far finer than the
-roughly 1\% precision to which an annealer sets its coefficients. The difficulty of these instances lies in small differences
+30 minutes. On IBM's 156-qubit Heron r2 layout, Qiskit maps one layer of QAOA for
+such an instance to 63,183 two-qubit gates, so a run almost never finishes without a
+gate error. The same recipe at 20 to 30 items gives circuits of 693 to 1,520
+two-qubit gates, but Gurobi proves those instances optimal in a few hundredths of a
+second. On D-Wave annealers size is borderline and precision is the clear obstacle.
+A fully connected problem with 150 variables embeds on both layouts with every qubit
+working. It still embeds on both with about 2\% of the qubits removed at random, and
+on Advantage2 with about 5.6\% removed. With about 8\% removed, close to the share
+missing on the real Advantage2, the search stops at 125 variables on Advantage and
+137 on Advantage2. Precision rules the instance out regardless. Its item values run
+from 8 to 500,301, a spread far finer than the roughly 1\% precision to which an
+annealer sets its coefficients. The difficulty of these instances lies in small differences
 between nearly equal packings, and current hardware cannot resolve them.
 
 All numbers come from \nolinkurl{qkp/quantum_hardware_fit.py} and are stored in
@@ -84,13 +87,17 @@ extra qubits to count up to 1,000,000.
 
 The code builds one layer of QAOA~\cite{farhi2014} from the unbalanced QUBO, one
 qubit per variable, and maps it onto the Heron~r2 layout of \texttt{FakeMarrakesh}
-from \texttt{qiskit-ibm-runtime}~0.51.0 with Qiskit~2.5.2 at optimization level~3.
-Each qubit on this layout connects to two or three neighbours, so the mapped circuit
-needs swap gates to bring coupled qubits together. The slack version, with 170
-qubits, does not fit on a 156-qubit chip. Table~\ref{tab:ibm} shows the unbalanced
-circuit for the instance and for smaller instances of the same recipe and settings.
-The last column assumes that every CZ gate fails independently with the backend
-snapshot's median error of 0.33\%.
+from \texttt{qiskit-ibm-runtime}~0.53.0 with Qiskit~2.6.3 at optimization level~3.
+The snapshot gives 13 of its couplers an error of 1, so the code leaves them out of
+the layout before mapping and checks that every mapped two-qubit gate is a CZ on a
+working coupler. On the working couplers each qubit connects to at most three
+neighbours, and three qubits connect to none, so the mapped circuit needs swap gates
+to bring coupled qubits together. The slack version, with 170 qubits, does not fit on
+a 156-qubit chip. Table~\ref{tab:ibm} shows the unbalanced circuit for the instance
+and for smaller instances of the same recipe and settings. The last column is the
+chance that no CZ gate fails, with each gate failing independently at the error of
+its own coupler in the snapshot. The working couplers have a median error of 0.32\%
+and a mean of 0.72\%, since a few are far worse than the rest.
 
 \begin{table}[h]
   \centering
@@ -100,26 +107,30 @@ snapshot's median error of 0.33\%.
     Items & Coupled & Two-qubit & Two-qubit & Gurobi proves & Chance of \\
           & pairs   & gates     & depth     & the optimum   & no CZ error \\
     \midrule
-    20  & 190    & 755    & 264   & 0.02 s & 8\% \\
-    30  & 435    & 1,440  & 271   & 0.02 s & 0.9\% \\
-    40  & 780    & 2,483  & 347   & 0.04 s & 0.03\% \\
-    50  & 1,225  & 3,919  & 465   & 0.19 s & $2\times10^{-6}$ \\
-    75  & 2,775  & 9,291  & 887   & 1.1 s  & $5\times10^{-14}$ \\
-    100 & 4,950  & 16,636 & 1,162 & 12 s   & $10^{-24}$ \\
-    150 & 11,175 & 49,143 & 4,998 & not in 30 min & $4\times10^{-71}$ \\
+    20  & 190    & 693    & 197   & 0.02 s & 24\% \\
+    30  & 435    & 1,520  & 343   & 0.02 s & 3.9\% \\
+    40  & 780    & 2,705  & 578   & 0.04 s & 0.16\% \\
+    50  & 1,225  & 4,320  & 577   & 0.19 s & $6\times10^{-6}$ \\
+    75  & 2,775  & 10,865 & 1,153 & 1.1 s  & $2\times10^{-17}$ \\
+    100 & 4,950  & 23,785 & 2,765 & 12 s   & $3\times10^{-48}$ \\
+    150 & 11,175 & 63,183 & 7,540 & not in 30 min & $2\times10^{-219}$ \\
     \bottomrule
   \end{tabular}
-  \caption{One QAOA layer mapped onto the 156-qubit Heron~r2 layout. Gurobi times
+  \caption{One QAOA layer mapped by Qiskit at optimization level~3 onto the working
+  couplers of the 156-qubit Heron~r2 layout. Gurobi times
   include building the model and use one thread. The 150-item time is the 30-minute
   run recorded with the instance.}
   \label{tab:ibm}
 \end{table}
 
-The gate count depends on routing. Listing the commuting $ZZ$ terms in sorted order
-gave 49,143 two-qubit gates for 150 items, against 75,514 in the order the bonuses
-appear in the instance. Routing cannot go below two CZ gates per coupled pair,
-which is 22,350 for 150 items even on a fully connected chip, and the chance of no CZ
-error at that count is still about $10^{-32}$. For scale, IBM's 2023 utility
+These counts are what the mapping produced, not a minimum, and they depend on the
+order of the commuting $ZZ$ terms. Listing the terms in sorted order gave 63,183
+two-qubit gates for 150 items, against 81,026 in the order the bonuses appear in the
+instance. A lower bound holds even on a fully connected chip. Each CNOT in a circuit
+of CNOT and phase gates creates at most one new parity of the inputs, so such a
+circuit needs at least one CNOT for each of the 11,175 coupled pairs. Qiskit's
+GraySynth synthesis needs 11,324 CNOTs for 150 items with no routing at all, and at
+the median CZ error the chance that none of them fails is about $10^{-16}$. For scale, IBM's 2023 utility
 experiment ran circuits with up to 2,880 two-qubit gates on 127 qubits and used error
 mitigation to estimate expectation values~\cite{kim2023}. QAOA needs good samples, not
 only expectation values, and more than one layer usually helps it, which multiplies
@@ -133,13 +144,13 @@ An annealer's qubits connect only to their neighbours, about 15 on the Pegasus
 layout of Advantage and 20 on the Zephyr layout of Advantage2. A variable that must
 interact with every other variable is represented by a chain of physical qubits that
 are held together. Real chips have some qubits that do not work, so the code also
-removes a share of qubits at random. D-Wave describes its Advantage2 system as having
+removes each qubit at random with probability 2\%, 5\% or 8\%. D-Wave describes its Advantage2 system as having
 over 4,400 qubits~\cite{dwave-adv2} on a layout with 4,800 positions, so about 8\%
 are missing there.
 
 Table~\ref{tab:dwave} gives fully connected problems that embed on layouts from
 \texttt{dwave-networkx}~0.8.19. The clique embedder \texttt{busclique} in
-\texttt{minorminer}~0.2.23 gives 180 variables on the full Pegasus layout, which
+\texttt{minorminer}~0.2.21 gives 180 variables on the full Pegasus layout, which
 matches D-Wave's data sheet~\cite{dwave-datasheet}, and 184 on the full Zephyr
 layout. These are the largest cliques of its own construction, not the largest
 problems that embed. Starting from its embedding, the code adds one variable at a
@@ -155,29 +166,34 @@ from below.
   \begin{tabular}{lrrrrr}
     \toprule
     Layout & Qubits  & Working & \texttt{busclique} & Same  & Extended \\
-           & missing & qubits  &                     & chain &          \\
+           & removed & qubits  &                     & chain &          \\
     \midrule
-    Advantage (Pegasus P16)   & 0\% & 5,640 & 180 (17) & 180 & 180 (17) \\
-                              & 2\% & 5,529 & 148 (17) & 159 & 167 (55) \\
-                              & 5\% & 5,326 & 102 (18) & 130 & 143 (52) \\
-    Advantage2 (Zephyr Z12,4) & 0\% & 4,800 & 184 (13) & 184 & 190 (51) \\
-                              & 2\% & 4,704 & 162 (14) & 172 & 178 (44) \\
-                              & 5\% & 4,529 & 119 (14) & 138 & 151 (36) \\
+    Advantage (Pegasus P16)   & 0\%   & 5,640 & 180 (17) & 180 & 180 (17) \\
+                              & 2.0\% & 5,529 & 148 (17) & 159 & 167 (55) \\
+                              & 5.6\% & 5,326 & 102 (18) & 130 & 143 (52) \\
+                              & 8.3\% & 5,172 & 76 (17)  & 94  & 125 (59) \\
+    Advantage2 (Zephyr Z12,4) & 0\%   & 4,800 & 184 (13) & 184 & 190 (51) \\
+                              & 2.0\% & 4,704 & 162 (14) & 172 & 178 (44) \\
+                              & 5.6\% & 4,529 & 119 (14) & 138 & 151 (36) \\
+                              & 8.4\% & 4,396 & 97 (14)  & 119 & 137 (42) \\
     \bottomrule
   \end{tabular}
-  \caption{Fully connected problems that embed, with qubits removed at random
-  (seed 0) and the longest chain in parentheses. Same chain is the largest problem
-  the extension reaches with no chain longer than the longest \texttt{busclique}
-  chain. The instance needs 150 variables with the unbalanced penalty and 170 with
+  \caption{Fully connected problems that embed, with each qubit removed with
+  probability 0, 2, 5 or 8\% (seed 0) and the longest chain in parentheses. Same
+  chain is the longest start of the extended embedding whose chains are no longer
+  than the longest \texttt{busclique} chain. The instance needs 150 variables with the unbalanced penalty and 170 with
   the slack penalty.}
   \label{tab:dwave}
 \end{table}
 
 With every qubit working, both layouts hold the 150 variables of the unbalanced
 penalty and the 170 of the slack penalty with the chains of \texttt{busclique}. With
-2\% of the qubits removed, 150 variables still embed on both layouts with chains of
-at most 17 qubits. With 5\% removed they embed on Zephyr with chains of up to 35
-qubits, while on Pegasus the search stops at 143. A long chain needs a strong
+about 2\% of the qubits removed, 150 variables still embed on both layouts with
+chains of at most 17 qubits, and 170 embed on Zephyr only. With about 5.6\% removed,
+150 embed on Zephyr with chains of up to 35 qubits, while on Pegasus the search stops
+at 143. With about 8\% removed, close to the share missing on Advantage2, the search
+stops at 125 on Pegasus and 137 on Zephyr. These sizes are lower bounds, so a better
+search might still reach 150, but on Advantage2 size is at best borderline. A long chain needs a strong
 coupling to stay intact, which leaves less of the coupler range for the problem's
 own coefficients, so long chains add to the precision problem below. Random removal
 is only a stand-in, since the missing qubits on a real chip are not random. The
@@ -231,8 +247,9 @@ within a narrow range, and we do not yet know how to build them.
 From the repository root, with \texttt{qiskit}, \texttt{qiskit-ibm-runtime},
 \texttt{dwave-networkx}, \texttt{minorminer} and \texttt{gurobipy} installed, the
 command \verb|python -m qkp.quantum_hardware_fit --gurobi 120| rewrites the
-results file and the embeddings in a few minutes, and \verb|--annealer-only|
-recomputes only the D-Wave part. The tests in
+results file and the embeddings in a few minutes. \verb|--annealer-only|
+recomputes only the D-Wave part, and \verb|--gate-only| recomputes only the IBM part
+and keeps the stored Gurobi times. The tests in
 \texttt{tests/test\_quantum\_hardware\_fit.py} check the QUBOs against brute force,
 \texttt{busclique} against its known clique sizes on small Pegasus and Zephyr layouts,
 and every stored embedding from scratch.

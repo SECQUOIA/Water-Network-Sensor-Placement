@@ -166,8 +166,10 @@ def test_committed_results_are_consistent() -> None:
     results = json.loads(RESULTS.read_text())
     for row in results["gate_model"]:
         if "two_qubit_gates" in row:
-            chance = (1 - row["median_cz_error"]) ** row["two_qubit_gates"]
-            assert row["chance_no_cz_error"] == pytest.approx(chance)
+            # Every mapped CZ has an error of at least the smallest one, so the product is at most this.
+            assert 0 < row["chance_no_cz_error"] <= (1 - 1e-4) ** row["two_qubit_gates"]
+            assert row["dead_couplers_left_out"] == 13
+            assert row["parity_network_cnots"] >= row["coupled_pairs"]
         else:
             assert row["qubits"] > 156
     full = [r for r in results["annealer_layouts"] if r["share_missing"] == 0]
@@ -185,6 +187,7 @@ def test_is_clique_embedding_accepts_a_hand_built_embedding_and_rejects_each_def
     assert not is_clique_embedding(graph, {0: [0, 2], 1: [3], 2: [4, 5]})  # broken chain
     assert not is_clique_embedding(graph, {0: [0, 1], 1: [2, 3], 2: [4, 6]})  # missing qubit
     assert not is_clique_embedding(graph, {0: [0, 1], 1: [2, 3], 2: []})  # empty chain
+    assert not is_clique_embedding(graph, {0: [0, 0, 1], 1: [2, 3], 2: [4, 5]})  # qubit twice in one chain
     cut = graph.copy()
     cut.remove_edge(5, 0)  # chains 0 and 2 no longer share a coupler
     assert not is_clique_embedding(cut, good)
@@ -208,18 +211,29 @@ def test_extend_clique_embedding_keeps_the_start_and_stays_valid_on_a_damaged_la
         assert is_clique_embedding(graph, {k: extended[k] for k in range(size)})
 
 
+def test_extend_clique_embedding_adds_the_chain_that_fits_on_a_six_cycle() -> None:
+    nx = pytest.importorskip("networkx")
+    from qkp.quantum_hardware_fit import extend_clique_embedding
+
+    # Known oracle: qubits 4 and 5 are free and touch both chains, so one more variable fits.
+    extended = extend_clique_embedding(nx.cycle_graph(6), {0: [0, 1], 1: [2, 3]})
+    assert extended == {0: [0, 1], 1: [2, 3], 2: [4, 5]}
+
+
 def test_committed_clique_embeddings_are_valid_and_match_the_results() -> None:
     pytest.importorskip("dwave_networkx")
-    from qkp.quantum_hardware_fit import LAYOUTS, damaged_layout
+    from qkp.quantum_hardware_fit import LAYOUTS, MISSING_SHARES, damaged_layout
 
     rows = json.loads(RESULTS.read_text())["annealer_layouts"]
-    assert len(rows) == 6
+    assert len(rows) == len(LAYOUTS) * len(MISSING_SHARES)
     for row in rows:
         cert = json.loads((REPO_ROOT / row["certificate"]).read_text())
         layout, graph_call = LAYOUTS[row["layout"]]
         assert cert["graph"] == graph_call
+        assert cert["layout"] == row["layout"] and cert["share_missing"] == row["share_missing"]
         graph, removed = damaged_layout(layout, cert["share_missing"], cert["removal_seed"])
         assert removed == cert["removed_qubits"]
+        assert row["share_removed"] == len(removed) / (graph.number_of_nodes() + len(removed))
         assert graph.number_of_nodes() == row["working_qubits"]
         chains = [cert["embedding"][str(k)] for k in range(len(cert["embedding"]))]
         assert is_clique_embedding(graph, dict(enumerate(chains)))
@@ -244,3 +258,68 @@ def test_gurobi_time_proves_a_small_instance_of_the_hard_recipe() -> None:
     timed = gurobi_time(multigroup_qkp_instance(12, 1000, 3, 0.01, 100, 0), time_limit=30)
     assert timed["gurobi_proven"] is True
     assert timed["gurobi_seconds"] > 0
+
+
+def test_working_target_leaves_out_the_thirteen_dead_couplers_of_the_snapshot() -> None:
+    pytest.importorskip("qiskit_ibm_runtime")
+    from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
+
+    from qkp.quantum_hardware_fit import working_target
+
+    backend = FakeMarrakesh()
+    target, dead = working_target(backend)
+    assert len({tuple(sorted(q)) for q in dead}) == 13
+    assert len(target["cz"]) == len(backend.target["cz"]) - len(dead)
+    assert not dead & set(target["cz"])
+    assert all(target["cz"][q].error < 1 for q in target["cz"])
+
+
+def test_ibm_fit_maps_only_onto_working_couplers_and_multiplies_their_errors() -> None:
+    pytest.importorskip("qiskit_ibm_runtime")
+    from qkp.quantum_hardware_fit import ibm_fit, qaoa_circuit
+
+    linear, quadratic, _, num_vars = qubo(SMALL, "unbalanced")
+    fit = ibm_fit(qaoa_circuit(linear, quadratic, num_vars))
+    assert fit["dead_couplers_left_out"] == 13
+    assert fit["two_qubit_gates"] >= 10
+    assert (1 - 0.05) ** fit["two_qubit_gates"] < fit["chance_no_cz_error"] < 1
+
+
+def test_ibm_fit_hands_the_transpiler_a_target_without_dead_couplers(monkeypatch) -> None:
+    pytest.importorskip("qiskit_ibm_runtime")
+    import qiskit.transpiler as transpiler
+    from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
+
+    from qkp.quantum_hardware_fit import ibm_fit, qaoa_circuit, working_target
+
+    # The small circuit lands on good couplers anyway, so check the target the mapping sees.
+    seen = {}
+    real = transpiler.generate_preset_pass_manager
+
+    def spy(*args, **kwargs):
+        seen["target"] = kwargs["target"]
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(transpiler, "generate_preset_pass_manager", spy)
+    linear, quadratic, _, num_vars = qubo(SMALL, "unbalanced")
+    ibm_fit(qaoa_circuit(linear, quadratic, num_vars))
+    _, dead = working_target(FakeMarrakesh())
+    assert dead and not dead & set(seen["target"]["cz"])
+
+
+def test_parity_network_cnots_needs_at_least_one_cnot_per_coupled_pair() -> None:
+    pytest.importorskip("qiskit")
+    from qkp.quantum_hardware_fit import parity_network_cnots
+
+    # Known oracle: five variables couple in all 10 pairs, and each CNOT adds at most one pair parity.
+    linear, quadratic, _, num_vars = qubo(SMALL, "unbalanced")
+    assert parity_network_cnots(linear, quadratic, num_vars) >= 10
+
+
+def test_parity_network_cnots_given_one_coupled_pair_returns_two() -> None:
+    pytest.importorskip("qiskit")
+    from qkp.quantum_hardware_fit import parity_network_cnots
+
+    # Hand oracle: one CNOT makes the pair parity, and one more must undo it, since one CNOT is not the identity.
+    assert parity_network_cnots({0: 1.0, 1: 1.0}, {(0, 1): 1.0}, 2) == 2
+    assert parity_network_cnots({0: 1.0, 1: 1.0}, {}, 2) == 0
