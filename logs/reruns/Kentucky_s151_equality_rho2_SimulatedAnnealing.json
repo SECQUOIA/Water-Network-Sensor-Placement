@@ -8,18 +8,21 @@
  "solver": "SimulatedAnnealing",
  "seed": 1819359872,
  "settings": {
-  "num_reads": 1000,
   "num_sweeps": 1000,
   "beta_schedule_type": "geometric",
   "beta_range": [
    0.00024484161421178797,
    5.680469553986173
-  ]
+  ],
+  "num_reads_requested": null,
+  "time_limit_seconds": 600.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 4
  },
  "num_variables": 859,
  "slack_coefficients": [],
- "f_star": 12.479916648601785,
- "run_time_seconds": 1200.413869857788,
+ "f_star": 12.479916648601597,
+ "run_time_seconds": 599.8258799160249,
  "best_energy": 25.737182483135257,
  "best_feasible_sensors": [
   "J-4",
@@ -174,16 +177,16 @@
   "J-3349",
   "T-5"
  ],
- "num_reads": 1000,
+ "num_reads": 1335,
  "feasible_fraction": 1.0,
  "optimal_fraction": 0.0,
- "best_feasible_objective": 25.73718248189563,
- "gap_percent": 106.22880109362872,
- "time_per_read_seconds": 1.2004138698577882,
+ "best_feasible_objective": 25.737182481895637,
+ "gap_percent": 106.22880109363189,
+ "time_per_read_seconds": 0.44930777521799614,
  "tts99_optimal_seconds": Infinity,
- "tts99_feasible_seconds": 1.2004138698577882,
+ "tts99_feasible_seconds": 0.44930777521799614,
  "sensor_count_distribution": {
-  "151": 1000
+  "151": 1335
  },
- "timestamp": "2026-12-23T04:48:47+00:00"
+ "timestamp": "2026-12-26T12:04:09+00:00"
 }
