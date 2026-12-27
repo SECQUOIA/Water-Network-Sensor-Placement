@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import rerun_baselines as rb
@@ -19,7 +20,7 @@ import rho_sweep as rs
 
 ROOT = Path(__file__).resolve().parents[1]
 SWEEP = ROOT / "logs" / "rho_sweep"
-RUN_FILES = sorted(path for path in SWEEP.glob("*.json") if path.name != "run_settings.json")
+RUN_FILES = sorted(path for path in SWEEP.glob("*.json") if path.name not in ("run_settings.json", "critical_rho.json"))
 
 pytestmark = pytest.mark.skipif(not RUN_FILES, reason="no committed rho sweep")
 
@@ -57,6 +58,25 @@ def test__committed_rho_sweep__given_the_settings__cover_every_run_once_on_one_t
     assert len(found) == 1440
 
 
+CRITICAL = SWEEP / rs.CRITICAL_FILE
+
+
+def test__committed_rho_sweep__given_the_critical_file__keeps_rho_star_at_or_below_the_bound_and_zero_at_s_star():
+    """Proposition 15 never exceeds Corollaries 6 and 10, and Proposition 16 gives rho* = 0 at the unbudgeted count."""
+    critical = _json(CRITICAL)
+    optima = _json(ROOT / "logs" / "reruns" / "gurobi.json")["networks"]
+    for city, record in critical.items():
+        c, W = _network(city)
+        m = np.array(record["m"])
+        for key, entry in record["budgets"].items():
+            bound = rs.threshold(c, W, entry["s"], entry["budget"])
+            assert entry["critical_rho"] <= bound + 1e-12
+            assert entry["critical_rho"] == pytest.approx(
+                rs.critical_rho(m, np.minimum.accumulate(m), entry["s"], entry["budget"]), abs=0)
+            if entry["s"] == optima[city]["s_star"]:
+                assert entry["critical_rho"] == 0.0
+
+
 @pytest.mark.parametrize("path", RUN_FILES, ids=[path.stem for path in RUN_FILES])
 def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_par(path):
     # Arrange
@@ -67,12 +87,16 @@ def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_
 
     # Act
     threshold = rs.threshold(c, W, run["s"], run["budget"])
+    critical = _json(CRITICAL)[run["city"]]["budgets"][f"{run['s']}_{run['budget']}"]["critical_rho"]
 
     # Assert
     assert path.stem == rs.run_name(run["city"], run["s"], run["budget"], run["rho_label"], run["solver"])
     assert run["f_star"] == optimum[f"{run['s']}_{run['budget']}"]["f_star"]
     assert run["rho"] == pytest.approx(rs.rho_value(run["rho_label"], c), rel=1e-12)
-    assert run["threshold"] == pytest.approx(threshold, rel=1e-12, abs=1e-15)
+    assert run["sufficient_bound"] == pytest.approx(threshold, rel=1e-12, abs=1e-15)
+    assert "threshold" not in run and "rho_over_threshold" not in run
+    assert run["critical_rho"] == critical
+    assert _same(run["rho_over_critical"], run["rho"] / critical) if critical > 0 else run["rho_over_critical"] is None
     assert run["time_limit_seconds"] == limit
     assert run["optimal_fraction"] <= run["within_fraction"] <= run["feasible_fraction"]
     if run["best_feasible_objective"] is not None:
@@ -87,6 +111,9 @@ def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_
         assert run["settings"]["threads"] == 1 and run["num_reads"] == 1
         assert run["run_time_seconds"] <= limit * 1.02
         assert _same(run["tts99_optimal_seconds"], rb.time_to_optimum(run["incumbents"], run["f_star"]) or math.inf)
+        early = [entry["f"] for entry in run["incumbents"] if entry["feasible"]]
+        if early:
+            assert run["feasible_fraction"] == 1.0 and run["best_feasible_objective"] <= min(early)
         return
     single = run["run_time_seconds"] / run["num_reads"]
     counts = {int(k): m for k, m in run["sensor_count_distribution"].items()}
@@ -98,6 +125,8 @@ def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_
     assert run["time_per_read_seconds"] == pytest.approx(single, rel=1e-12)
     assert _same(run["tts99_optimal_seconds"], rb.tts_99(single, run["optimal_fraction"]))
     assert _same(run["tts99_within_seconds"], rb.tts_99(single, run["within_fraction"]))
+    for target in ("optimal", "feasible", "within"):
+        assert run[f"tts99_{target}_seconds"] >= run["time_per_read_seconds"]
 
 
 def test__committed_rho_sweep__given_the_summary__has_one_matching_row_per_run():

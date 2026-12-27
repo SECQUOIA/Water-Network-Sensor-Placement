@@ -14,11 +14,11 @@
  "run_time_seconds": 0.008240938186645508,
  "time_limit_seconds": 30.0,
  "num_reads": 1,
- "feasible_fraction": 0.0,
+ "feasible_fraction": 1.0,
  "optimal_fraction": 0.0,
  "within_fraction": 0.0,
- "best_feasible_objective": null,
- "gap_percent": null,
+ "best_feasible_objective": 14.044714564792711,
+ "gap_percent": 47.49209288418003,
  "tts99_optimal_seconds": Infinity,
  "tts99_within_seconds": Infinity,
  "gurobi": {
@@ -66,10 +66,11 @@
    "feasible": false
   }
  ],
- "threshold": 0.07506230338201023,
- "rho_over_threshold": 0.0,
+ "sufficient_bound": 0.07506230338201023,
  "tts99_optimal_par_seconds": 300.0,
  "optimal_reached": false,
  "tts99_within_par_seconds": 300.0,
- "within_reached": false
+ "within_reached": false,
+ "critical_rho": 0.04142427014415162,
+ "rho_over_critical": 0.0
 }

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import itertools
 import math
 from pathlib import Path
 
@@ -145,7 +146,7 @@ def test__run_task__given_apulia_at_the_binding_budget__keeps_the_fractions_orde
     for target in ("optimal", "within"):
         if not record[f"{target}_reached"]:
             assert record[f"tts99_{target}_par_seconds"] == 50.0
-    assert record["threshold"] > 0 and record["rho_over_threshold"] == pytest.approx(record["rho"] / record["threshold"])
+    assert record["sufficient_bound"] > 0 and "threshold" not in record
     if label == "2.0":
         assert record["feasible_fraction"] > 0
     assert (tmp_path / f"{record['run']}.json").exists()
@@ -170,7 +171,7 @@ def test__run_task__given_gurobi_above_the_threshold__reaches_the_optimum_within
 
 def _fake_record(city, s, budget, rho, solver, reached):
     return {"run": rs.run_name(city, s, budget, str(rho), solver), "city": city, "s": s, "budget": budget,
-            "rho": rho, "solver": solver, "threshold": 0.5, "time_limit_seconds": 30.0,
+            "rho": rho, "solver": solver, "critical_rho": 0.5, "time_limit_seconds": 30.0,
             "feasible_fraction": 1.0 if rho >= 0.5 else 0.0, "gap_percent": 0.0 if rho >= 0.5 else None,
             "tts99_optimal_par_seconds": 0.1 if reached else 300.0, "tts99_within_par_seconds": 0.05}
 
@@ -206,3 +207,77 @@ def test_make_figures__two_networks__writes_every_budget_type_and_count(tmp_path
     assert len(names) == 2 * 2 * 2 * 2
     assert "rho_tts_inequality_binding.pdf" in names
     assert all(path.stat().st_size > 1000 for path in written)
+
+
+@pytest.mark.parametrize(("counts", "which", "expected"),
+                         [([3, 6], "binding", 3), ([3, 6], "unbudgeted", 6), ([1], "binding", None), ([1], "unbudgeted", 1)])
+def test__panel_count__given_a_network_without_a_binding_count__leaves_it_out_of_the_binding_panels(
+        counts, which, expected) -> None:
+    """Known oracle: Fossolo has only its unbudgeted count 1, so it has no binding panel."""
+    import rho_sweep_figures as fig
+
+    assert fig.panel_count(counts, which) == expected
+
+
+def _brute_critical(c, edges, w, s, budget, grid):
+    """Smallest grid rho at which every minimizer of the penalized objective meets the budget, by enumeration.
+
+    The inequality QUBO's slack bits can always make d = 0 when sum x <= s, so its minimum over them is f(x) for
+    sum x <= s and f(x) + rho (k - s)^2 for sum x = k > s (proof of Proposition 15)."""
+    n = len(c)
+    xs = np.array(list(itertools.product((0, 1), repeat=n)), dtype=float)
+    f = rb.objective(xs, c, edges, w)
+    k = xs.sum(axis=1)
+    for rho in grid:
+        if budget == rb.EQUALITY:
+            g = f + rho * (k - s) ** 2
+            ok = k == s
+        else:
+            g = np.where(k <= s, f, f + rho * (k - s) ** 2)
+            ok = k <= s
+        if rho > 0 and np.all(ok[np.isclose(g, g.min(), rtol=0, atol=1e-12)]):
+            return rho
+    return None
+
+
+@needs_gurobi
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("budget", [rb.EQUALITY, rb.INEQUALITY])
+def test__critical_rho__given_random_small_networks__matches_brute_force_on_a_fine_grid(seed, budget) -> None:
+    """Pseudo-oracle: enumerate all 2^7 placements and scan rho upward; the first exact rho on the grid must be
+    the first grid point strictly above rho* from the Gurobi coverage curve."""
+    # Arrange
+    rng = np.random.default_rng(seed)
+    n = 7
+    edges = np.array([(i, j) for i in range(n) for j in range(i + 1, n) if rng.random() < 0.45] or [(0, 1)])
+    w = rng.uniform(0.05, 0.6, len(edges))
+    c = rng.uniform(0.0, 0.5, n)
+    grid = np.round(np.arange(1, 4001) * 0.0005, 6)
+
+    # Act
+    m, M = rs.coverage_curves(c, edges, w)
+
+    # Assert
+    for s in range(1, n):
+        crit = rs.critical_rho(m, M, s, budget)
+        expected = grid[grid > crit + 1e-9][0]
+        assert _brute_critical(c, edges, w, s, budget, grid) == pytest.approx(expected)
+
+
+def test__best_feasible__given_a_feasible_early_incumbent__keeps_it_when_the_final_answer_breaks_the_budget() -> None:
+    """Known oracle: the empty placement (f = 3.4) is feasible, the final answer (f = 2.48) is not."""
+    incumbents = [{"time_seconds": 0.0, "f": 3.4, "feasible": True}, {"time_seconds": 0.1, "f": 2.48, "feasible": False}]
+
+    best = rs.best_feasible(incumbents, None)
+
+    assert best == 3.4
+    assert rs.gap_percent(best, 2.7) == pytest.approx(100 * 0.7 / 2.7)
+
+
+@pytest.mark.parametrize(("budget", "expected"), [(rb.EQUALITY, 1.5), (rb.INEQUALITY, 0.5)])
+def test__critical_rho__given_a_curve_where_exact_and_at_most_differ__uses_each_budgets_curve(budget, expected) -> None:
+    """Known oracle: m = (1, 2, 0.5) and M = (1, 1, 0.5) at s = 1. Equality: max((2 - 1)/1, (2 - 0.5)/1) = 1.5.
+    Inequality: (M_1 - M_2)/1 = 0.5, not (m_1 - m_2)/1 = 1.5."""
+    m = np.array([1.0, 2.0, 0.5])
+
+    assert rs.critical_rho(m, np.minimum.accumulate(m), 1, budget) == pytest.approx(expected)

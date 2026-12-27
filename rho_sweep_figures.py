@@ -1,14 +1,16 @@
 """Figures of the rho sweep (issue #35): solution quality and TTS99 against the penalty rho.
 
 Reads the per-run JSON files that rho_sweep.py writes and draws, for each budget type and for the binding and
-the unbudgeted sensor count, two figures with one panel column per network.
+the unbudgeted sensor count, two figures with one panel column per network. A network without a binding count
+(Fossolo, whose unbudgeted count is 1) appears only in the unbudgeted figures.
 
 * ``rho_quality_<budget>_<which>``: the fraction of feasible reads and the gap of the best feasible answer to
   the Gurobi optimum, against rho.
 * ``rho_tts_<budget>_<which>``: TTS99 to reach the optimum and to reach within 1% of it, against rho. A run that
   never reaches the target is drawn at its PAR10 time, ten times the time limit.
 
-Each panel marks the exact threshold of the penalty note and rho = 2 with vertical lines. Every figure is written
+Each panel marks the critical penalty rho* of its budget (Proposition 15 of the penalty note) and rho = 2 with
+vertical lines. Every rho > rho* is exact. At the unbudgeted count rho* = 0. Every figure is written
 as PDF and PNG.
 
 Usage:
@@ -60,6 +62,14 @@ def budget_counts(records: list[dict], city: str, budget: str) -> list[int]:
     return sorted({r["s"] for r in records if r["city"] == city and r["budget"] == budget})
 
 
+def panel_count(counts: list[int], which: str) -> int | None:
+    """Return the sensor count of the binding or the unbudgeted panel, or None for a binding panel of a network
+    with only its unbudgeted count."""
+    if which == "unbudgeted":
+        return counts[-1] if counts else None
+    return counts[0] if len(counts) > 1 else None
+
+
 def series(records: list[dict], city: str, s: int, budget: str, solver: str, field: str) -> tuple[list, list]:
     """Return rho and ``field`` of one network, budget and solver, sorted by rho, skipping missing values."""
     rows = sorted((r["rho"], r.get(field)) for r in records
@@ -80,7 +90,7 @@ def _style_axes() -> None:
 
 def figure(records: list[dict], kind: str, budget: str, which: str, path_stem: Path) -> list[Path]:
     """Draw one figure and write it as PDF and PNG. Returns the written paths, or none if there is no data."""
-    cities = [city for city in rb.NETWORKS if budget_counts(records, city, budget)]
+    cities = [city for city in rb.NETWORKS if panel_count(budget_counts(records, city, budget), which) is not None]
     if not cities:
         return []
     _style_axes()
@@ -88,11 +98,10 @@ def figure(records: list[dict], kind: str, budget: str, which: str, path_stem: P
     fig, axes = plt.subplots(len(rows), len(cities), figsize=(1.45 * len(cities) + 0.6, 3.6), squeeze=False,
                              sharex="col")
     for column, city in enumerate(cities):
-        counts = budget_counts(records, city, budget)
-        s = counts[0] if which == "binding" else counts[-1]
+        s = panel_count(budget_counts(records, city, budget), which)
         run = [r for r in records if (r["city"], r["s"], r["budget"]) == (city, s, budget)]
         limit = max(r["time_limit_seconds"] for r in run)
-        threshold = run[0]["threshold"]
+        critical = run[0]["critical_rho"]
         for row, (field, label, scale) in enumerate(rows):
             ax = axes[row][column]
             for solver, (name, color, marker) in STYLE.items():
@@ -100,7 +109,7 @@ def figure(records: list[dict], kind: str, budget: str, which: str, path_stem: P
                 if xs:
                     ax.plot(xs, ys, color=color, marker=marker, markersize=3.2, linewidth=1.2, label=name,
                             markeredgecolor="white", markeredgewidth=0.4)
-            ax.axvline(threshold, color=GUIDE, linestyle="--", linewidth=0.8)
+            ax.axvline(critical, color=GUIDE, linestyle="--", linewidth=0.8)
             ax.axvline(2.0, color=GUIDE, linestyle=":", linewidth=0.8)
             ax.set_xscale("symlog", linthresh=0.1, linscale=0.6)
             if scale == "log":
@@ -127,7 +136,7 @@ def figure(records: list[dict], kind: str, budget: str, which: str, path_stem: P
 
     handles += [Line2D([], [], color=GUIDE, linestyle="--", linewidth=0.8),
                 Line2D([], [], color=GUIDE, linestyle=":", linewidth=0.8)]
-    labels += ["exact threshold", r"$\rho = 2$"]
+    labels += [r"critical $\rho^\star$", r"$\rho = 2$"]
     if kind == "tts":
         handles.append(Line2D([], [], color=GUIDE, linestyle="-", linewidth=0.5))
         labels.append("not reached (PAR10)")

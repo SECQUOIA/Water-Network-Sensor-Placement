@@ -31,10 +31,11 @@
  },
  "within_fraction": 0.987707881417209,
  "tts99_within_seconds": 0.022696767876413466,
- "threshold": 0.057532623900684615,
- "rho_over_threshold": 347.62885201490013,
+ "sufficient_bound": 0.057532623900684615,
  "tts99_optimal_par_seconds": 17.209608717654095,
  "optimal_reached": true,
  "tts99_within_par_seconds": 0.022696767876413466,
- "within_reached": true
+ "within_reached": true,
+ "critical_rho": 0.0,
+ "rho_over_critical": null
 }

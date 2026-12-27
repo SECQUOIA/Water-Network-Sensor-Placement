@@ -24,17 +24,18 @@
  "best_feasible_objective": 2.7042927159612313,
  "gap_percent": 0.0,
  "time_per_read_seconds": 0.021006822259120428,
- "tts99_optimal_seconds": 0.01331767485362297,
+ "tts99_optimal_seconds": 0.021006822259120428,
  "tts99_feasible_seconds": 0.021006822259120428,
  "sensor_count_distribution": {
   "3": 1428
  },
  "within_fraction": 1.0,
  "tts99_within_seconds": 0.021006822259120428,
- "threshold": 0.18821946659210226,
- "rho_over_threshold": 26.564733661878318,
- "tts99_optimal_par_seconds": 0.01331767485362297,
+ "sufficient_bound": 0.18821946659210226,
+ "tts99_optimal_par_seconds": 0.021006822259120428,
  "optimal_reached": true,
  "tts99_within_par_seconds": 0.021006822259120428,
- "within_reached": true
+ "within_reached": true,
+ "critical_rho": 0.18821946659210198,
+ "rho_over_critical": 26.564733661878357
 }

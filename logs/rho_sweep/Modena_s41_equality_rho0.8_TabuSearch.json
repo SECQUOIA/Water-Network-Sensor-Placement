@@ -30,11 +30,12 @@
   "41": 1400
  },
  "within_fraction": 0.9992857142857143,
- "tts99_within_seconds": 0.013621369328454208,
- "threshold": 0.07506230338201023,
- "rho_over_threshold": 10.657813095990493,
+ "tts99_within_seconds": 0.021427285964288913,
+ "sufficient_bound": 0.07506230338201023,
  "tts99_optimal_par_seconds": 2.556888246549163,
  "optimal_reached": true,
- "tts99_within_par_seconds": 0.013621369328454208,
- "within_reached": true
+ "tts99_within_par_seconds": 0.021427285964288913,
+ "within_reached": true,
+ "critical_rho": 0.04142427014415162,
+ "rho_over_critical": 19.31234991506413
 }

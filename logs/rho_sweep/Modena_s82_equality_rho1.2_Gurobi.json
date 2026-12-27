@@ -66,10 +66,11 @@
    "feasible": true
   }
  ],
- "threshold": 0.057532623900684615,
- "rho_over_threshold": 20.85773112089401,
+ "sufficient_bound": 0.057532623900684615,
  "tts99_optimal_par_seconds": 0.3066680431365967,
  "optimal_reached": true,
  "tts99_within_par_seconds": 0.03653597831726074,
- "within_reached": true
+ "within_reached": true,
+ "critical_rho": 0.0,
+ "rho_over_critical": null
 }
