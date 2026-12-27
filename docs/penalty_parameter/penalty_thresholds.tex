@@ -133,8 +133,7 @@ with $d(\x,\y)\neq0$. The per-instance critical penalties are
 With $x_i=(z_i+1)/2$ one has $\sum_iz_i=2\sum_ix_i-n$, so
 $\rho(\sum_ix_i-s)^2=\rho_z(\sum_iz_i-2s+n)^2$ with $\rho_z=\rho/4$. All
 thresholds below are stated for the binary parameter $\rho$, as in the code; the
-spin values are obtained by dividing by $4$, as in the balanced minimum-cut
-analysis of \cite{RSDB2026}.
+spin values are obtained by dividing by $4$.
 \end{remark}
 
 \section{One-flip changes}
@@ -162,10 +161,7 @@ neighbors stay monitored; removing it reverses both effects. The intervals follo
 from $0\le\sum_{j\in N(i):x_j=0}w_{ij}\le W_i$.
 \end{proof}
 
-The change in Lemma~\ref{lem:flip} depends only on the neighborhood of $i$. This is
-the structural difference from the balanced minimum-cut objective of
-\cite{RSDB2026}, where removing a vertex from a set of size $k$ changes the cut by
-up to $2(k-1)$, which grows with $n$ and forces the threshold $\rho>n$.
+The change in Lemma~\ref{lem:flip} depends only on the neighborhood of $i$.
 
 \begin{lemma}[Incident edge betweenness]
 \label{lem:betweenness}
@@ -493,9 +489,7 @@ $1/(n-1)$.}
 \label{sec:rhostar}
 
 Because the configuration space is finite, the critical penalties are explicit
-functions of the coverage curves \eqref{eq:coverage}, in the same way as the
-identity for $\rho^\star$ in the balanced minimum-cut analysis of
-\cite{RSDB2026}.
+functions of the coverage curves \eqref{eq:coverage}.
 
 \begin{proposition}[Critical penalty from the coverage curve]
 \label{prop:rhostar}
@@ -624,8 +618,7 @@ number of constraints, but the interaction between penalties is not analyzed her
 
 \paragraph{Relation to prior work.}
 The one-bit repair arguments follow the QUBO exactness pattern of Quintero, Bernal,
-Terlaky, and Zuluaga \cite{QBTZ2021}, and the structure of this note follows the
-balanced minimum-cut analysis of \cite{RSDB2026}. Slack-variable encodings of
+Terlaky, and Zuluaga \cite{QBTZ2021}. Slack-variable encodings of
 inequality constraints in QUBOs are standard; see \cite{Lucas2014}.
 
 \paragraph{Reproducibility.}
@@ -658,12 +651,6 @@ R.~Quintero, D.~Bernal, T.~Terlaky, and L.~F.~Zuluaga,
 ``Characterization of QUBO reformulations for the maximum $k$-colorable subgraph
 problem,'' \emph{arXiv preprint} arXiv:2101.09462, 2021.
 \url{https://arxiv.org/abs/2101.09462}.
-
-\bibitem{RSDB2026}
-A.~Ramesh, B.~Sundar, M.~Dupont, and D.~E.~Bernal Neira,
-``Quantum preconditioning for constrained optimization problems,''
-\emph{arXiv preprint} arXiv:2608.28842, 2026, Appendix~A.
-\url{https://arxiv.org/abs/2608.28842}.
 \end{thebibliography}
 
 \end{document}
