@@ -23,7 +23,8 @@ when no read was optimal. `python rerun_baselines.py --refresh-tts` recomputes i
 
 ## Equal resources
 
-Every solve had one thread and the same 600 s. The samplers have no read cap. Each sampler keeps calling
+Every QUBO solve and sampler run had one thread and the same 600 s. The 23 reference MIP solves ran one at a
+time before them, with no limit, and each proved its optimum in at most 49 ms. The samplers have no read cap. Each sampler keeps calling
 until it has used its 600 s, sizing each call to 90% of the time left from the measured time per read.
 The runs took 599.4 s to 605.6 s, and 97 of the 108 ended below 600.3 s. The longest is simulated
 annealing on Modena at `s = 82`, 0.9% over, where the one long call after the 10 pilot reads ran slower
@@ -54,12 +55,12 @@ where the optimum was reached and the gap of the best feasible read to `f*` othe
 | Modena | 272 | gap 24% to 77% | optimum in 6 of 8 (TTS99 2.5 to 79 s), gap up to 0.036% | gap 17% to 78% |
 | Kentucky | 859 | gap 71% to 154% | gap 0.45% to 0.79% | gap 50% to 148% |
 
-At least 99.6% of the reads were feasible in every run, with either penalty.
+At least 99.5% of the reads were feasible in every run, with either penalty.
 
 | Network | MIP, time to optimum and to proof | QUBO, time to optimum | QUBO, proved within 600 s |
 |---|---|---|---|
-| Apulia | at most 5 ms | at most 1.4 ms | 8 of 8, in 2.4 to 139 s |
-| Fossolo | at most 10 ms | at most 1.2 ms | 4 of 4, in at most 6 ms |
+| Apulia | at most 5.1 ms | at most 1.5 ms | 8 of 8, in 2.4 to 139 s |
+| Fossolo | at most 11 ms | at most 1.3 ms | 4 of 4, in at most 6 ms |
 | ZJ | at most 18 ms | at most 42 ms | 1 of 8 |
-| Modena | at most 22 ms | 0.25 to 1.3 s | 0 of 8 |
+| Modena | at most 23 ms | 0.25 to 1.3 s | 0 of 8 |
 | Kentucky | at most 49 ms | 213 to 241 s in 3 of 8, the other 5 end 0.002% to 0.21% above `f*` | 0 of 8 |

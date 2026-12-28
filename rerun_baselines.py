@@ -32,9 +32,12 @@ used the limit, so a fast sampler makes more reads. --num-reads caps the reads o
 checks. Run three at a time (--workers 3) on an otherwise idle machine, as the stored results were.
 
 Usage:
-    python rerun_baselines.py --gurobi-only --workers 3   # only gurobi.json, three QUBO solves at a time
-    python rerun_baselines.py --reuse-gurobi --workers 3  # the samplers, against the stored gurobi.json
-    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100 --time-limit 10
+    python rerun_baselines.py --gurobi-only --workers 3          # only gurobi.json, three QUBO solves at a time
+    python rerun_baselines.py --reuse-gurobi --workers 3 --force # the samplers, against the stored gurobi.json
+    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100 --time-limit 10 --out logs/try
+
+A folder that already holds run files is refused, so a partial run cannot overwrite the committed
+summary. --force first removes every run file in --out and then writes the new runs.
 
 Needs gurobipy (with a license) for the optima and openjij for simulated quantum annealing.
 """
@@ -285,9 +288,16 @@ def gurobi_qubo_solve(Q, cQ, n, c, edge_index, w, s, budget, f_star, time_limit)
 
 def gurobi_optima(city):
     """Return the Gurobi optima of a network: s*, and f* for every budget and budget type, each solve with
-    its time to optimum, its time to proof and its incumbent log."""
+    its time to optimum, its time to proof and its incumbent log. Raises RuntimeError when a solve ends
+    without a proof of optimality, since s* and f* are the references every other solver is scored on."""
     _, nodes, c, edge_index, w, _, _ = load_network(city)
-    unconstrained = gurobi_solve(c, edge_index, w)
+
+    def proved(solve, what):
+        if solve["time_to_proof_seconds"] is None:
+            raise RuntimeError(f"Gurobi did not prove the {what} optimum of {city} (status {solve['status']})")
+        return solve
+
+    unconstrained = proved(gurobi_solve(c, edge_index, w), "unconstrained")
     s_star = len(unconstrained["sensors"])
     budgets = [s_star] + ([s_star // 2] if s_star // 2 >= 1 else [])
     record = {"n": len(nodes), "pipes": len(w), "s_star": s_star, "f_unconstrained": unconstrained["f"],
@@ -295,7 +305,7 @@ def gurobi_optima(city):
               "unconstrained_time_to_optimum_seconds": unconstrained["time_to_optimum_seconds"], "budgets": {}}
     for s in budgets:
         for budget in BUDGET_TYPES:
-            mip = gurobi_solve(c, edge_index, w, s, budget)
+            mip = proved(gurobi_solve(c, edge_index, w, s, budget), f"s = {s} {budget}")
             record["budgets"][f"{s}_{budget}"] = {
                 "s": s, "budget": budget, "f_star": mip["f"], "sensors": [str(nodes[k]) for k in mip["sensors"]],
                 "time_seconds": mip["time_to_proof_seconds"],
@@ -372,8 +382,9 @@ def sample(solver, bqm, num_reads, seed, time_limit=None):
     With a time limit the sampler keeps sampling until the limit is used. A first call of PILOT_READS reads
     gives the time of one read. Each further call is sized to fill FILL_FRACTION of what is left of the
     limit, at most MAX_CHUNK reads, with the slower of the mean and the last call's time per read, and the
-    seed increased by one per call. So the time left shrinks geometrically and the run stops within about
-    one read of the limit without passing it. num_reads, when given, caps
+    seed increased by one per call. So the time left shrinks geometrically and the run usually stops within
+    about one read of the limit. A call whose reads run slower than measured can pass it, and the committed
+    600 s runs took 599.4 s to 605.6 s. num_reads, when given, caps
     the reads in all; None means no cap. So every solver gets the same time, and a slow one makes fewer
     reads instead of running longer. The seconds are the monotonic time of the sampler calls only."""
     import dimod
@@ -511,14 +522,18 @@ def run_gurobi(args, out_dir):
     return optima
 
 
+def run_files(out_dir):
+    """Return the run files in out_dir, every JSON file but gurobi.json and run_settings.json."""
+    return [path for path in sorted(Path(out_dir).glob("*.json"))
+            if path.name not in ("gurobi.json", "run_settings.json")]
+
+
 def refresh_tts(out_dir):
     """Recompute the TTS99 fields of every run file in out_dir from its stored time per read and
     fractions, and rewrite summary.csv. Nothing is sampled again. Returns the updated records."""
     out_dir = Path(out_dir)
     records = []
-    for path in sorted(out_dir.glob("*.json")):
-        if path.name in ("gurobi.json", "run_settings.json"):
-            continue
+    for path in run_files(out_dir):
         record = json.loads(path.read_text())
         t = record["time_per_read_seconds"]
         record["tts99_optimal_seconds"] = tts_99(t, record["optimal_fraction"])
@@ -546,12 +561,19 @@ def main(argv=None):
     parser.add_argument("--out", default="logs/reruns")
     parser.add_argument("--refresh-tts", action="store_true",
                         help="only recompute the TTS99 fields of the run files in --out, without sampling")
+    parser.add_argument("--force", action="store_true",
+                        help="remove every run file in --out before writing the new runs")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out)
     if args.refresh_tts:
         print(f"{len(refresh_tts(out_dir))} run files refreshed in {out_dir}")
         return
+    # --gurobi-only writes no run files, so only a sampler run checks the folder, before any solve.
+    existing = [] if args.gurobi_only else run_files(out_dir)
+    if existing and not args.force:
+        parser.error(f"{out_dir} already holds {len(existing)} run files. Pass --force to replace them all, "
+                     "or choose another --out")
     out_dir.mkdir(parents=True, exist_ok=True)
     if args.reuse_gurobi:
         stored = json.loads((out_dir / "gurobi.json").read_text())
@@ -565,6 +587,8 @@ def main(argv=None):
             print(f"Gurobi optima of {len(optima)} networks written to {out_dir / 'gurobi.json'}")
             return
 
+    for path in existing:
+        path.unlink()
     tasks = []
     for city, record in optima.items():
         for entry in record["budgets"].values():
