@@ -23,6 +23,7 @@ from qkp.multiobjective import (
     hypervolume,
     network_instances,
     nondominated_mask,
+    parallel_pareto_front,
     sensor_objectives,
     supported_mask,
     weighted_qubo,
@@ -138,6 +139,26 @@ def test_nondominated_mask_drops_dominated_and_repeated_points() -> None:
     assert nondominated_mask(points).tolist() == [True, True, False, False, False, True]
 
 
+def _nondominated_by_definition(points: np.ndarray) -> list[bool]:
+    keep = []
+    for i, point in enumerate(points):
+        dominated = any(np.all(other <= point) and np.any(other < point) for other in points)
+        repeated = any(np.array_equal(points[j], point) for j in range(i))
+        keep.append(not dominated and not repeated)
+    return keep
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_nondominated_mask_in_three_objectives_matches_the_definition(seed: int) -> None:
+    # Large fronts take a sort-based filter for three objectives. Small integer
+    # values make ties in every objective and repeated rows common.
+    rng = np.random.default_rng(seed)
+    points = rng.integers(0, 4, size=(120, 3)).astype(float)
+    points[:, :2] += rng.choice([0.0, 0.5], size=(120, 2))
+
+    assert nondominated_mask(points).tolist() == _nondominated_by_definition(points)
+
+
 def test_hypervolume_of_one_point_is_its_box() -> None:
     assert hypervolume(np.array([[1.0, 2.0, 3.0]]), np.array([4.0, 4.0, 4.0])) == pytest.approx(6.0)
 
@@ -192,6 +213,17 @@ def test_supported_mask_does_not_flag_a_point_within_1e_7_of_the_hull() -> None:
     assert supported.tolist() == [True, False, True]
 
 
+def test_supported_mask_split_over_processes_matches_one_process() -> None:
+    record = json.loads((RESULTS_DIR / "apulia_24nodes.json").read_text(encoding="utf-8"))
+    points = np.array([point["objectives"] for point in record["points"]])
+    reference, ideal = np.array(record["reference_point"]), np.array(record["ideal_point"])
+
+    split = supported_mask(points, reference, ideal, workers=3)
+
+    assert split.tolist() == supported_mask(points, reference, ideal).tolist()
+    assert split.tolist() == [point["supported"] for point in record["points"]]
+
+
 def test_brute_force_front_rejects_large_networks() -> None:
     graph = nx.path_graph(5)
 
@@ -211,6 +243,32 @@ def test_exact_front_matches_brute_force_on_small_graphs(name: str, bound: str) 
     assert solves > len(points)
     assert points == pytest.approx(expected, abs=1e-8)
     assert objectives.evaluate_many(placements) == pytest.approx(points)
+
+
+def test_parallel_front_matches_the_sequential_front_and_resumes(tmp_path: Path) -> None:
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_small_graphs()["random"])
+    expected, _, solves = exact_pareto_front(objectives)
+
+    points, placements, record = parallel_pareto_front(objectives, tmp_path, workers=2)
+    (tmp_path / "count_0003.npz").unlink()
+    again, _, resumed = parallel_pareto_front(objectives, tmp_path)
+
+    assert points == pytest.approx(expected, abs=1e-8)
+    assert objectives.evaluate_many(placements) == pytest.approx(points)
+    assert record["mip_solves"] == solves
+    assert record["counts_solved_now"] == objectives.num_nodes + 1
+    assert resumed["counts_solved_now"] == 1
+    assert again == pytest.approx(expected, abs=1e-8)
+
+
+def test_parallel_front_refuses_counts_saved_with_another_step(tmp_path: Path) -> None:
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+    parallel_pareto_front(objectives, tmp_path)
+
+    with pytest.raises(ValueError, match="other settings"):
+        parallel_pareto_front(objectives, tmp_path, delta=1e-5)
 
 
 def test_exact_front_raises_when_the_step_is_below_the_solver_tolerance() -> None:
@@ -315,4 +373,11 @@ def test_main_rejects_an_unknown_network_name(tmp_path) -> None:
 
     with pytest.raises(SystemExit):
         main(["--networks", "apulia_24node", "--out", str(tmp_path)])
+
+
+def test_main_needs_a_checkpoint_folder_for_more_than_one_worker(tmp_path) -> None:
+    from qkp.multiobjective import main
+
+    with pytest.raises(SystemExit):
+        main(["--networks", "apulia_24nodes", "--workers", "4", "--out", str(tmp_path)])
 
