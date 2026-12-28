@@ -207,6 +207,34 @@ def test__notebook_cell_52__given_the_committed_reruns__builds_one_tts_per_netwo
         assert len(values) == len(rb.NETWORKS) and all(isinstance(v, float) and v > 0 for v in values), name
 
 
+def test__main__given_a_folder_with_run_files__refuses_without_force(tmp_path) -> None:
+    """A partial rerun into the committed folder used to replace its summary with the partial one."""
+    # Arrange
+    (tmp_path / "Apulia_s6_equality_rho2_SimulatedAnnealing.json").write_text("{}")
+
+    # Act / Assert
+    with pytest.raises(SystemExit):
+        rb.main(["--networks", "Apulia", "--out", str(tmp_path)])
+    assert (tmp_path / "Apulia_s6_equality_rho2_SimulatedAnnealing.json").exists()
+
+
+def test__main__given_force__removes_the_old_run_files_before_running(tmp_path, monkeypatch) -> None:
+    # Arrange
+    old = tmp_path / "Apulia_s6_equality_rho2_SimulatedAnnealing.json"
+    old.write_text("{}")
+    (tmp_path / "gurobi.json").write_text("{}")
+
+    def stop(city):
+        raise RuntimeError("past the folder check")
+
+    monkeypatch.setattr(rb, "gurobi_optima", stop)
+
+    # Act / Assert
+    with pytest.raises(RuntimeError, match="past the folder check"):
+        rb.main(["--networks", "Apulia", "--out", str(tmp_path), "--force"])
+    assert not old.exists()
+
+
 def test__refresh_tts__given_a_stale_run_file__recomputes_tts_with_the_one_read_floor(tmp_path) -> None:
     """Known oracle: p_opt = 0.999 and p_fea = 0.5 at 0.02 s per read give 0.02 s and 0.02 log(0.01)/log(0.5) s."""
     # Arrange

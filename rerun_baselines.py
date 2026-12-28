@@ -20,7 +20,10 @@ of the same budget and budget type. TTS99 uses the time of one read, t = run tim
 
 Usage:
     python rerun_baselines.py                       # every network, solver, budget and penalty
-    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100
+    python rerun_baselines.py --networks Apulia --solvers SimulatedAnnealing --num-reads 100 --out logs/try
+
+A folder that already holds run files is refused, so a partial run cannot overwrite the committed
+summary. --force first removes every run file in --out and then writes the new runs.
 
 Needs gurobipy (with a license) for the optima and openjij for simulated quantum annealing.
 """
@@ -280,14 +283,18 @@ def write_summary(records, path):
                              for k in columns})
 
 
+def run_files(out_dir):
+    """Return the run files in out_dir, every JSON file but gurobi.json and run_settings.json."""
+    return [path for path in sorted(Path(out_dir).glob("*.json"))
+            if path.name not in ("gurobi.json", "run_settings.json")]
+
+
 def refresh_tts(out_dir):
     """Recompute the TTS99 fields of every run file in out_dir from its stored time per read and
     fractions, and rewrite summary.csv. Nothing is sampled again. Returns the updated records."""
     out_dir = Path(out_dir)
     records = []
-    for path in sorted(out_dir.glob("*.json")):
-        if path.name in ("gurobi.json", "run_settings.json"):
-            continue
+    for path in run_files(out_dir):
         record = json.loads(path.read_text())
         t = record["time_per_read_seconds"]
         record["tts99_optimal_seconds"] = tts_99(t, record["optimal_fraction"])
@@ -308,12 +315,20 @@ def main(argv=None):
     parser.add_argument("--out", default="logs/reruns")
     parser.add_argument("--refresh-tts", action="store_true",
                         help="only recompute the TTS99 fields of the run files in --out, without sampling")
+    parser.add_argument("--force", action="store_true",
+                        help="remove every run file in --out before writing the new runs")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out)
     if args.refresh_tts:
         print(f"{len(refresh_tts(out_dir))} run files refreshed in {out_dir}")
         return
+    existing = run_files(out_dir)
+    if existing and not args.force:
+        parser.error(f"{out_dir} already holds {len(existing)} run files. Pass --force to replace them all, "
+                     "or choose another --out")
+    for path in existing:
+        path.unlink()
     out_dir.mkdir(parents=True, exist_ok=True)
     optima = {city: gurobi_optima(city) for city in args.networks}
     (out_dir / "gurobi.json").write_text(json.dumps({"versions": versions(), "networks": optima}, indent=1) + "\n")

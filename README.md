@@ -60,7 +60,10 @@ inequality budget, at `rho = 2` and at the notebook's `rho = sum_i |c_i| + 1`. I
 license and `openjij`.
 
 ```
-python rerun_baselines.py --workers 10        # 1000 reads per run, 1 h 30 min on a 6-core laptop CPU
+python rerun_baselines.py --workers 10 --force   # 1000 reads per run, 1 h 30 min on a 10-core laptop CPU
 ```
+
+`--force` is needed because `logs/reruns` already holds the committed runs. Without it the script refuses to
+write into a folder with run files, so a partial run cannot replace the committed summary.
 
 The results are in `logs/reruns` (see its README). TTS99 there uses the time of one read.
