@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from qkp import multiobjective
 from qkp.multiobjective import (
     RESULTS_DIR,
     brute_force_front,
@@ -211,6 +212,42 @@ def test_supported_mask_does_not_flag_a_point_within_1e_7_of_the_hull() -> None:
     supported = supported_mask(points, np.array([2.0, 2.0, 2.0]))
 
     assert supported.tolist() == [True, False, True]
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_supported_mask_matches_programs_against_every_point(seed: int) -> None:
+    # Pseudo-oracle: the original programs, which compare each point with every
+    # front point instead of only the hull's vertices.
+    rng = np.random.default_rng(seed)
+    sphere = rng.normal(size=(300, 3))
+    sphere = np.abs(sphere) / np.linalg.norm(sphere, axis=1, keepdims=True)
+    # Points on a sphere bulging towards the origin are all on the hull, and
+    # points on one bulging away are mostly not, so both kinds occur.
+    points = np.vstack([1.0 - sphere[:150], 0.4 + 0.6 * sphere[150:], rng.uniform(0.2, 1.0, size=(100, 3))])
+    points = points[nondominated_mask(points)]
+    reference = np.full(3, 1.5)
+
+    supported = supported_mask(points, reference)
+
+    expected, _ = multiobjective._supported_rows(points / reference, points / reference)
+    assert supported.tolist() == expected.tolist()
+    assert 0 < supported.sum() < len(points)
+
+
+def test_supported_mask_checks_its_weights_against_every_point(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Compared with the two end points alone, (2.4, 1.4) lies below f1 + f2 = 4, so
+    # equal weights make it optimal. Beating (2, 1.5) as well needs f2 to weigh at
+    # least 4 times f1, and beating (4, 0) needs at most 8/7 times, so it is not
+    # supported. Leaving (2, 1.5) out of the hull must not change the answer.
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [2.0, 1.5, 1.0], [2.4, 1.4, 1.0], [5.0, 5.0, 0.0]])
+    reference = np.array([10.0, 10.0, 2.0])
+    expected = supported_mask(points, reference)
+    monkeypatch.setattr(multiobjective, "_hull_vertices", lambda scaled: np.array([0, 1, 3, 4]))
+
+    supported = supported_mask(points, reference)
+
+    assert supported.tolist() == expected.tolist()
+    assert expected.tolist() == [True, True, True, False, True]
 
 
 def test_supported_mask_split_over_processes_matches_one_process() -> None:

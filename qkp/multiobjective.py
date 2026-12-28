@@ -54,6 +54,8 @@ DEFAULT_DELTA = 1e-6
 # A point is supported when some weighting with every weight above this, after
 # scaling each objective by its reference value, makes it optimal.
 SUPPORT_TOL = 1e-7
+# Feasibility tolerance of the supported-point programs, and of the check of their weights.
+SUPPORT_LP_TOL = 1e-10
 BRUTE_FORCE_MAX_NODES = 24
 # A solve that Gurobi stops without proving optimal or infeasible is retried this
 # many times from scratch, each with a new random seed, before the front fails.
@@ -538,6 +540,14 @@ def supported_mask(
     ``SUPPORT_TOL``. These are the points a weighted-sum method can find, the
     convex-hull points of the front.
 
+    A linear function is smallest over the front at a vertex of its convex hull,
+    so each program only compares ``p`` with the hull's vertices. That keeps the
+    programs small on fronts with hundreds of thousands of points. Each point the
+    small program flags is then checked against every front point with the
+    weights it found, and solved against every point when that check fails. A
+    program with fewer rows has an optimum at least as large, so a point it does
+    not flag is not supported either.
+
     Args:
         points: The front's objective vectors, shape ``(P, 3)``.
         reference: The individual maxima, shape ``(3,)``.
@@ -551,44 +561,71 @@ def supported_mask(
     reference = np.asarray(reference, dtype=float)
     ideal = np.zeros_like(reference) if ideal is None else np.asarray(ideal, dtype=float)
     scaled = (np.asarray(points, dtype=float) - ideal) / (reference - ideal)
+    against = scaled[_hull_vertices(scaled)]
+    rows = np.arange(len(scaled))
     if workers == 1 or len(scaled) < 2:
-        return _supported_rows(scaled, np.arange(len(scaled)))
-    from concurrent.futures import ProcessPoolExecutor
-    from multiprocessing import get_context
+        supported, weights = _supported_rows(against, scaled[rows])
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        from multiprocessing import get_context
 
-    chunks = np.array_split(np.arange(len(scaled)), 4 * workers)
-    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
-        parts = pool.map(_supported_rows, [scaled] * len(chunks), chunks)
-        return np.concatenate(list(parts))
+        chunks = np.array_split(rows, 4 * workers)
+        with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+            parts = list(pool.map(_supported_rows, [against] * len(chunks), [scaled[c] for c in chunks]))
+        supported = np.concatenate([part[0] for part in parts])
+        weights = np.vstack([part[1] for part in parts])
+    for i in np.flatnonzero(supported):
+        if np.max((scaled[i] - scaled) @ weights[i]) > SUPPORT_LP_TOL:
+            supported[i] = _supported_rows(scaled, scaled[i : i + 1])[0][0]
+    return supported
 
 
-def _supported_rows(scaled: np.ndarray, rows: np.ndarray) -> np.ndarray:
-    """``supported_mask`` of the scaled points ``rows``, each checked against all of ``scaled``."""
+def _hull_vertices(scaled: np.ndarray) -> np.ndarray:
+    """Indices of the convex-hull vertices of ``scaled``, or of every point when the hull is flat."""
+    if len(scaled) <= scaled.shape[1] + 1:
+        return np.arange(len(scaled))
+    from scipy.spatial import ConvexHull, QhullError
+
+    try:
+        return np.sort(ConvexHull(scaled).vertices)
+    except QhullError:
+        # Fewer than three dimensions' worth of spread, such as one sensor count.
+        return np.arange(len(scaled))
+
+
+def _supported_rows(against: np.ndarray, targets: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``supported_mask`` of the scaled points ``targets``, each compared with every row of ``against``.
+
+    Returns the mask and, for each target, the weights its program found.
+    """
     from scipy.optimize import linprog
 
-    dims = scaled.shape[1]
+    dims = against.shape[1]
     cost = np.zeros(dims + 1)
     cost[-1] = -1.0
     floor = np.hstack([-np.eye(dims), np.ones((dims, 1))])
     total = np.append(np.ones(dims), 0.0)[None, :]
     bounds = [(0.0, 1.0)] * dims + [(None, 1.0)]
-    supported = np.zeros(len(rows), dtype=bool)
-    for i, point in enumerate(scaled[rows]):
-        gaps = np.hstack([point - scaled, np.zeros((len(scaled), 1))])
+    supported = np.zeros(len(targets), dtype=bool)
+    weights = np.zeros((len(targets), dims))
+    for i, point in enumerate(targets):
+        gaps = np.hstack([point - against, np.zeros((len(against), 1))])
         result = linprog(
             cost,
             A_ub=np.vstack([gaps, floor]),
-            b_ub=np.zeros(len(scaled) + dims),
+            b_ub=np.zeros(len(against) + dims),
             A_eq=total,
             b_eq=[1.0],
             bounds=bounds,
             method="highs",
             # The default 1e-7 tolerances are as large as SUPPORT_TOL and can flag a
             # point that lies on the hull of its neighbours as supported.
-            options={"primal_feasibility_tolerance": 1e-10, "dual_feasibility_tolerance": 1e-10},
+            options={"primal_feasibility_tolerance": SUPPORT_LP_TOL, "dual_feasibility_tolerance": SUPPORT_LP_TOL},
         )
         supported[i] = result.status == 0 and -result.fun > SUPPORT_TOL
-    return supported
+        if result.status == 0:
+            weights[i] = result.x[:dims]
+    return supported, weights
 
 
 def count_fronts(
