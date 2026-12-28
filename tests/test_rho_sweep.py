@@ -281,3 +281,16 @@ def test__critical_rho__given_a_curve_where_exact_and_at_most_differ__uses_each_
     m = np.array([1.0, 2.0, 0.5])
 
     assert rs.critical_rho(m, np.minimum.accumulate(m), 1, budget) == pytest.approx(expected)
+
+
+def test__main__given_a_folder_with_run_files__refuses_without_force(tmp_path) -> None:
+    """A partial run would otherwise mix its settings with the committed sweep."""
+    # Arrange
+    run = tmp_path / "Apulia_s3_equality_rho0.2_SimulatedAnnealing.json"
+    run.write_text("{}")
+
+    # Act / Assert
+    with pytest.raises(SystemExit):
+        rs.main(["--networks", "Apulia", "--out", str(tmp_path)])
+    assert run.exists()
+

@@ -19,12 +19,13 @@ is exact, but rho* can be much lower. For Gurobi the best feasible answer is the
 the best feasible read is for a sampler.
 
 Usage:
-    python rho_sweep.py --workers 3                         # every network, budget, rho and solver
-    python rho_sweep.py --networks Apulia --solvers SimulatedAnnealing --rhos 0 2 nb
+    python rho_sweep.py --workers 3 --force                 # every network, budget, rho and solver
+    python rho_sweep.py --networks Apulia --solvers SimulatedAnnealing --rhos 0 2 nb --out logs/try
     python rho_sweep.py --refresh                           # recompute rho*, TTS99 and the summary, no sampling
     python rho_sweep.py --plot                              # rebuild the figures from logs/rho_sweep alone
 
 Reads the optima from logs/reruns/gurobi.json, which rerun_baselines.py --gurobi-only writes.
+A folder that already holds run files is refused. --force first removes them all.
 """
 
 from __future__ import annotations
@@ -253,6 +254,11 @@ def tasks_for(optima, networks, labels, solvers, num_reads, time_limit, out_dir)
     return tasks
 
 
+def run_files(out_dir):
+    """Return the run files in out_dir, every JSON file but run_settings.json and the critical penalties."""
+    return sorted(path for path in Path(out_dir).glob("*.json") if path.name not in ("run_settings.json", CRITICAL_FILE))
+
+
 def refresh(out_dir, optima=None):
     """Recompute, without sampling, every derived field of the run files in out_dir and rewrite summary.csv.
 
@@ -260,7 +266,7 @@ def refresh(out_dir, optima=None):
     Recomputes a sampler's TTS99 from its time per read and fractions, Gurobi's best feasible answer from its
     incumbents, and the PAR times. Renames the old threshold field to sufficient_bound. Returns the records."""
     out_dir = Path(out_dir)
-    paths = sorted(path for path in out_dir.glob("*.json") if path.name not in ("run_settings.json", CRITICAL_FILE))
+    paths = run_files(out_dir)
     runs = [(path, json.loads(path.read_text())) for path in paths]
     critical_path = out_dir / CRITICAL_FILE
     stored = json.loads(critical_path.read_text()) if critical_path.exists() else {}
@@ -323,6 +329,8 @@ def main(argv=None):
     parser.add_argument("--plot", action="store_true", help="rebuild the figures from --out alone")
     parser.add_argument("--refresh", action="store_true",
                         help="recompute rho*, TTS99, Gurobi's best feasible answer and the summary, without sampling")
+    parser.add_argument("--force", action="store_true",
+                        help="remove every run file in --out before writing the new runs")
     args = parser.parse_args(argv)
 
     if args.refresh:
@@ -335,6 +343,13 @@ def main(argv=None):
 
         make_figures(args.out)
         return
+    # A folder with run files is refused, so a partial run cannot mix its settings with the committed sweep.
+    existing = run_files(args.out)
+    if existing and not args.force:
+        parser.error(f"{args.out} already holds {len(existing)} run files. Pass --force to replace them all, "
+                     "or choose another --out")
+    for path in existing:
+        path.unlink()
     args.out.mkdir(parents=True, exist_ok=True)
     optima = json.loads(args.gurobi.read_text())["networks"]
     tasks = tasks_for(optima, args.networks, args.rhos, args.solvers, args.num_reads, args.time_limit, args.out)

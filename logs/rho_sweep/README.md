@@ -59,7 +59,7 @@ So `rho = 2` is exact for every budget here, but for the annealing samplers a `r
 critical penalty `rho*` is far faster.
 
 ```bash
-python rho_sweep.py --workers 3 --time-limit 30   # the runs, about 3 h 50 min
+python rho_sweep.py --workers 3 --time-limit 30 --force   # the runs, about 3 h 50 min
 python rho_sweep.py --refresh                     # rho*, TTS99 and summary.csv again, without sampling
 python rho_sweep.py --plot                        # the figures from these files alone
 ```
