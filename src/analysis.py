@@ -303,8 +303,10 @@ def calculate_feasibility_boundary(rho, s, df_list=None, method='theoretical'):
     
     Therefore, feasibility boundary = min_feasible_energy + rho
     
-    Solutions with energy < boundary are FEASIBLE (satisfy constraint)
-    Solutions with energy >= boundary are INFEASIBLE (violate constraint)
+    The boundary is a reference line, not a feasibility test. It separates feasible from infeasible reads
+    only when rho exceeds the spread of the sampled feasible energies. At rho = 2, which is exact, a
+    feasible read on ZJ or Modena can sit above it and an infeasible read below it. To label reads, count
+    their sensors instead.
     
     Parameters
     ----------

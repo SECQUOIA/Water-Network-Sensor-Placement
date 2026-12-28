@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import re
 import sys
 from collections import Counter
@@ -88,7 +89,8 @@ def check_network(data_dir: Path, network: str) -> list[str]:
     prefix = data_dir / Path(NETWORKS[network]).parent / f"{network}_WDN"
     node_rows = read_rows(Path(f"{prefix}_Nodes.txt"))
     edge_rows = read_rows(Path(f"{prefix}_Edges.txt"))
-    consumption = {row[0]: float(row[1]) for row in read_rows(Path(f"{prefix}_Water_Consumption.txt"))}
+    consumption_rows = read_rows(Path(f"{prefix}_Water_Consumption.txt"))
+    consumption = {row[0]: float(row[1]) for row in consumption_rows if len(row) >= 2}
 
     problems = []
     nodes = [row[0] for row in node_rows]
@@ -113,6 +115,15 @@ def check_network(data_dir: Path, network: str) -> list[str]:
 
     if missing := sorted(expected_nodes - set(consumption)):
         problems.append(f"nodes without a consumption row {missing}")
+    # The loaders keep the last row of a node and read every row, so each of these can change a cost.
+    if wide := [row for row in consumption_rows if len(row) != 2]:
+        problems.append(f"consumption rows without exactly two fields {wide[:10]}")
+    if repeated := sorted(node for node, count in Counter(row[0] for row in consumption_rows).items() if count > 1):
+        problems.append(f"repeated consumption rows {repeated}")
+    if extra := sorted(set(consumption) - expected_nodes):
+        problems.append(f"consumption rows for nodes not in the .inp file {extra}")
+    if nonfinite := sorted(node for node, value in consumption.items() if not math.isfinite(value)):
+        problems.append(f"consumption values that are not finite {nonfinite}")
     wrong = [(node, consumption[node], expected_demand[node]) for node in sorted(expected_demand)
              if node in consumption and abs(consumption[node] - expected_demand[node]) > 1e-9]
     if wrong:
