@@ -233,6 +233,32 @@ def test__calculate_tts__given_a_dimod_sampleset__reads_samples_energies_and_occ
     assert p_fea == pytest.approx(0.75)
 
 
+def test__calculate_tts__given_a_dimod_read_with_151_sensors__counts_it_as_feasible_at_s_151() -> None:
+    """dimod stores sample values as int8, so an uncast sum of 151 ones wraps around to -105."""
+    # Arrange
+    sampleset = dimod.SampleSet.from_samples([{i: 1 for i in range(151)}], vartype="BINARY", energy=[0.0])
+
+    # Act
+    _, _, p_opt, p_fea = analysis.calculate_tts(sampleset, s=151, energy_threshold=0.0, exec_time=1.0)
+
+    # Assert
+    assert p_fea == 1.0
+    assert p_opt == 1.0
+
+
+def test__calculate_tts__given_an_infeasible_read_tied_with_the_optimum__does_not_count_it_as_optimal() -> None:
+    """With a small penalty an infeasible read can reach the optimal energy, but it is not a solution."""
+    # Arrange
+    samples = [({"a": 1, "b": 1}, 2.0, 1)]  # two sensors where s = 1, at the optimal energy
+
+    # Act
+    tts_opt, _, p_opt, p_fea = analysis.calculate_tts(samples, s=1, energy_threshold=2.0, exec_time=1.0)
+
+    # Assert
+    assert p_fea == 0 and p_opt == 0
+    assert math.isinf(tts_opt)
+
+
 def test__calculate_tts__given_array_samples__counts_only_reads_with_s_sensors_as_feasible() -> None:
     """Regression test for BUG-06 (#10): array samples used to count as feasible whatever their sensor count."""
     # Arrange
@@ -357,6 +383,14 @@ def test__run_time_seconds__given_a_record_without_the_solver_field__raises_key_
     # Act / Assert
     with pytest.raises(KeyError, match="run_time_microseconds"):
         analysis.run_time_seconds("LeapHybrid", {"run_time_seconds": 2.995764})
+
+
+@pytest.mark.parametrize("run_time", [0, None])
+def test__run_time_seconds__given_a_missing_leap_run_time__raises_value_error(run_time) -> None:
+    """A Leap record written with info.get("run_time", 0) would otherwise give a TTS of zero seconds."""
+    # Act / Assert
+    with pytest.raises(ValueError, match="run_time_microseconds"):
+        analysis.run_time_seconds("LeapHybrid", {"run_time_microseconds": run_time})
 
 
 def test__calculate_tts_seconds__given_a_leap_run__returns_seconds_not_microseconds() -> None:

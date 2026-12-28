@@ -88,6 +88,8 @@ def build_Q_matrix(G, VC, EB, s, rho, *, budget=EQUALITY):
         >>> Q, cQ = build_Q_matrix(G, VC, EB, 5, 2.0, budget="inequality")  # 3 slack bits for s = 5
     """
     _check_budget(budget)
+    # A NumPy integer budget would wrap around in b^T b (int8 at s >= 12 with rho = 2), so use a Python int.
+    s = operator.index(s)
     nodes = list(G.nodes())
     vertex_cost = np.array([VC[node] for node in nodes], dtype=float)
     weight = EB
@@ -96,7 +98,7 @@ def build_Q_matrix(G, VC, EB, s, rho, *, budget=EQUALITY):
     num_variables = num_nodes + len(slack)
     # Coefficients of the budget row a^T z = sum_i x_i + B(y): one per node, then beta_l per slack bit.
     A = np.concatenate([np.ones(num_nodes), np.array(slack, dtype=float)]).reshape(1, num_variables)
-    b = np.array([s])
+    b = np.array([s], dtype=float)
     Q = np.zeros((num_variables, num_variables))
     Q[:num_nodes, :num_nodes] = np.diag(vertex_cost)
     total_weight = 0
