@@ -181,6 +181,17 @@ def test_supported_mask_flags_a_point_above_the_convex_hull() -> None:
     assert supported.tolist() == [True, True, False, True]
 
 
+def test_supported_mask_does_not_flag_a_point_within_1e_7_of_the_hull() -> None:
+    # Known oracle: 0.25 * first + 0.75 * last = (1.0, 1.0, 1), which weakly dominates
+    # the middle point, so no weighting with every weight positive makes it optimal.
+    # The LP's default 1e-7 tolerances used to flag it anyway.
+    points = np.array([[0.25, 1.6, 1.0], [1.0000001, 1.0, 1.0], [1.25, 0.8, 1.0]])
+
+    supported = supported_mask(points, np.array([2.0, 2.0, 2.0]))
+
+    assert supported.tolist() == [True, False, True]
+
+
 def test_brute_force_front_rejects_large_networks() -> None:
     graph = nx.path_graph(5)
 
@@ -210,6 +221,16 @@ def test_exact_front_raises_when_the_step_is_below_the_solver_tolerance() -> Non
 
     with pytest.raises(RuntimeError, match="outside its bounds"):
         exact_pareto_front(objectives, delta=1e-10)
+
+
+def test_exact_front_stops_when_the_step_cannot_move_the_bound() -> None:
+    # A step of 1e-13 sits inside the bounds check, so the same placement would pass
+    # it again and again. The loop must stop with an error instead of running forever.
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+
+    with pytest.raises(RuntimeError, match="too small to move the bound"):
+        exact_pareto_front(objectives, delta=1e-13)
 
 
 def test_exact_front_rejects_a_step_that_is_not_positive_or_an_unknown_bound() -> None:
@@ -286,3 +307,12 @@ def test_committed_fronts_match_brute_force(path: Path) -> None:
     expected, _ = brute_force_front(objectives)
 
     assert np.array([point["objectives"] for point in record["points"]]) == pytest.approx(expected, abs=1e-8)
+
+
+def test_main_rejects_an_unknown_network_name(tmp_path) -> None:
+    # A misspelt name used to be dropped without a word, so nothing ran.
+    from qkp.multiobjective import main
+
+    with pytest.raises(SystemExit):
+        main(["--networks", "apulia_24node", "--out", str(tmp_path)])
+

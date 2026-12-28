@@ -46,7 +46,8 @@ OBJECTIVE_NAMES = ("node cost", "betweenness of unmonitored pipes", "number of s
 # placements whose objectives differ only by floating-point noise count as equal.
 DECIMALS = 8
 # The epsilon-constraint step. Two front points with the same sensor count must
-# differ by more than this in f2, which the brute-force checks confirm.
+# differ by more than this in f2. Nothing guarantees that in general, and the
+# brute-force tests confirm it only on networks of at most BRUTE_FORCE_MAX_NODES.
 DEFAULT_DELTA = 1e-6
 # A point is supported when some weighting with every weight above this, after
 # scaling each objective by its reference value, makes it optimal.
@@ -319,6 +320,9 @@ def exact_pareto_front(
         model.Params.FeasibilityTol = 1e-9
         model.Params.IntFeasTol = 1e-9
         model.Params.OptimalityTol = 1e-9
+        # With FeasibilityTol at 1e-9 Gurobi can prove a wrong optimum on ZJ for a
+        # step of 1e-7. The careful numerics avoid it.
+        model.Params.NumericFocus = 3
         x = model.addVars(n, vtype=GRB.BINARY)
         y = model.addVars(len(edges), lb=0.0, ub=1.0)
         for e, (i, j) in enumerate(edges):
@@ -366,7 +370,11 @@ def exact_pareto_front(
                     )
                 points.append(point)
                 placements.append(placed)
-                eps.RHS = point[second_index] - delta
+                bound_next = point[second_index] - delta
+                if not above(point[second_index], bound_next, 1e-12):
+                    # The check above would let this placement through again, forever.
+                    raise RuntimeError("delta is too small to move the bound past the last point")
+                eps.RHS = bound_next
     points_array, placements_array = np.array(points), np.array(placements)
     mask = nondominated_mask(points_array)
     front, chosen = _sorted_front(points_array[mask], placements_array[mask])
@@ -456,6 +464,9 @@ def supported_mask(
             b_eq=[1.0],
             bounds=bounds,
             method="highs",
+            # The default 1e-7 tolerances are as large as SUPPORT_TOL and can flag a
+            # point that lies on the hull of its neighbours as supported.
+            options={"primal_feasibility_tolerance": 1e-10, "dual_feasibility_tolerance": 1e-10},
         )
         supported[i] = result.status == 0 and -result.fun > SUPPORT_TOL
     return supported
@@ -547,6 +558,9 @@ def main(argv: list[str] | None = None) -> None:
     paths = network_instances(args.min_nodes, args.max_nodes)
     if args.networks:
         paths = [path for path in network_instances(1, 10**6) if front_name(path) in args.networks]
+        unknown = sorted(set(args.networks) - {front_name(path) for path in paths})
+        if unknown:
+            parser.error(f"unknown networks {unknown}")
     args.out.mkdir(parents=True, exist_ok=True)
     summary_path = args.out / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
