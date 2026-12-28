@@ -490,7 +490,8 @@ def test__MIQP__given_every_placement_of_the_kite__has_the_objective_of_placemen
     cost. The test above passes for any objective, so this one pins the objective itself."""
     # Arrange
     graph, vertex_cost, edge_weight, water_consumption = kite_network
-    model = formulations.MIQP(graph, formulations.create_pyomo_model(graph, water_consumption, vertex_cost, edge_weight, "kite"), 4)
+    model = formulations.MIQP(graph, formulations.create_pyomo_model(graph, water_consumption, vertex_cost, edge_weight, "kite"), 4,
+                                  budget="inequality")
     nodes = list(vertex_cost)
 
     for bits in itertools.product((0, 1), repeat=len(nodes)):
