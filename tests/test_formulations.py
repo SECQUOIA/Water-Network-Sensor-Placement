@@ -97,6 +97,22 @@ def test__build_Q_matrix__given_a_network__returns_a_symmetric_matrix_with_one_r
     assert Q == pytest.approx(Q.T)
 
 
+def test__build_Q_matrix__given_a_numpy_int8_budget__matches_the_python_int_budget(path_graph_abc) -> None:
+    """Known oracle: cQ = rho s^2 + sum of edge weights = 2 * 144 + 1.0. An int8 s^2 would wrap to -112."""
+    # Arrange
+    vertex_cost = {"a": 1.0, "b": 2.0, "c": 3.0}
+    edge_weight = {("a", "b"): 0.4, ("b", "c"): 0.6}
+
+    # Act
+    Q8, cQ8 = formulations.build_Q_matrix(path_graph_abc, vertex_cost, edge_weight, s=np.int8(12), rho=2.0)
+    Q, cQ = formulations.build_Q_matrix(path_graph_abc, vertex_cost, edge_weight, s=12, rho=2.0)
+
+    # Assert
+    assert float(np.ravel(cQ8)[0]) == pytest.approx(2.0 * 144 + 1.0)
+    assert np.ravel(cQ8) == pytest.approx(np.ravel(cQ))
+    assert Q8 == pytest.approx(Q)
+
+
 @pytest.mark.parametrize("s,slack_bits", [(0, 0), (1, 1), (2, 2), (3, 2)])
 def test__build_Q_matrix__given_an_inequality_budget__adds_one_row_per_slack_bit(
     path_graph_abc, s: int, slack_bits: int

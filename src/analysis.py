@@ -152,13 +152,15 @@ def _sensor_count(sample, num_nodes=None):
     list or tuple, in variable order). With num_nodes, only the variables 0 to num_nodes - 1 count, which
     leaves out the slack bits that build_Q_matrix(..., budget="inequality") places after the nodes; the
     labels of a dict-like sample must then be integers or integer strings, as in dimod and JSON samples.
+    The count is a Python int. dimod stores sample values as int8, and summing those without a cast wraps
+    around at 128 sensors.
     """
     if hasattr(sample, "items"):
         if num_nodes is None:
-            return sum(sample.values())
-        return sum(value for label, value in sample.items() if int(label) < num_nodes)
+            return sum(int(value) for value in sample.values())
+        return sum(int(value) for label, value in sample.items() if int(label) < num_nodes)
     values = np.asarray(sample).ravel()
-    return values.sum() if num_nodes is None else values[:num_nodes].sum()
+    return int(values.sum() if num_nodes is None else values[:num_nodes].sum())
 
 
 def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):
@@ -173,7 +175,8 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality",
     s : int
         The expected total size for feasible solutions.
     energy_threshold : float
-        The energy threshold for the optimal or feasible solution.
+        The energy threshold for the optimal solution. A read counts as optimal only if it is also
+        feasible, since an infeasible read can tie the optimal energy when the penalty is small.
     exec_time : float
         The execution time of the simulated or quantum annealing solver. The TTS values are in the same
         unit; calculate_tts_seconds converts each solver's timing record to seconds first.
@@ -203,7 +206,7 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality",
         feasible = (sensors == s) if budget == "equality" else (sensors <= s)
         if feasible:
             p_fea += num_ocu
-        if energy <= energy_threshold:
+        if feasible and energy <= energy_threshold:
             p_opt += num_ocu
         n += num_ocu
     p_opt = p_opt/n if n else 0
@@ -254,13 +257,18 @@ def run_time_seconds(solver_name, timing):
         If solver_name is not one of the four solvers above.
     KeyError
         If the timing record does not hold the field this solver's time is read from.
+    ValueError
+        If that field is empty, zero or negative, as when D-Wave did not report a run time.
     """
     if solver_name not in RUN_TIME_FIELDS:
         raise ValueError(f"unknown solver {solver_name!r}; expected one of {sorted(RUN_TIME_FIELDS)}")
     field, seconds_per_unit = RUN_TIME_FIELDS[solver_name]
     if field not in timing:
         raise KeyError(f"the timing record of {solver_name} has no {field!r} field (it has {sorted(timing)})")
-    return float(timing[field]) * seconds_per_unit
+    value = timing[field]
+    if value is None or float(value) <= 0:
+        raise ValueError(f"the timing record of {solver_name} has no positive {field!r}: {value!r}")
+    return float(value) * seconds_per_unit
 
 
 def calculate_tts_seconds(sample_set, s, energy_threshold, solver_name, timing, budget="equality", num_nodes=None):
