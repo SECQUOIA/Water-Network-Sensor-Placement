@@ -283,6 +283,25 @@ def test__MIQP__given_a_larger_sensor_budget__does_not_raise_the_optimum(kite_ne
         assert larger_budget <= smaller_budget + 1e-12
 
 
+def test__MIQP__given_every_placement_of_the_kite__has_the_objective_of_placement_cost(kite_network) -> None:
+    """Differential oracle: with x fixed to each of the 16 placements, the MIQP objective is the placement's
+    cost. The test above passes for any objective, so this one pins the objective itself."""
+    # Arrange
+    graph, vertex_cost, edge_weight, water_consumption = kite_network
+    model = formulations.MIQP(graph, formulations.create_pyomo_model(graph, water_consumption, vertex_cost, edge_weight, "kite"), 4)
+    nodes = list(vertex_cost)
+
+    for bits in itertools.product((0, 1), repeat=len(nodes)):
+        sensors = dict(zip(nodes, bits))
+        # Act
+        for node, bit in sensors.items():
+            model.x[node].value = bit
+        value = pyo.value(model.obj)
+
+        # Assert
+        assert value == pytest.approx(placement_cost(vertex_cost, edge_weight, sensors), abs=1e-12), sensors
+
+
 # =============================================================================
 # Known bugs (see docs/code_review.md). Each test states the promise; xfail is removed with the fix.
 # =============================================================================
