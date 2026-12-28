@@ -283,6 +283,15 @@ def test__gurobi_weighted_sum__given_each_weighting__returns_a_brute_force_minim
 
 
 
+def test__gurobi_weighted_sum__uses_an_optimality_tolerance_of_1e_9() -> None:
+    """At the default 1e-6 Gurobi returned unsupported points on ZJ, Modena and Kentucky."""
+    solver = ms.GurobiWeightedSum(_objectives(5))
+    try:
+        assert solver.model.Params.OptimalityTol == 1e-9
+    finally:
+        solver.close()
+
+
 def test__sample_front__given_gurobi__passes_each_solve_the_time_left_in_the_run(monkeypatch, tmp_path) -> None:
     """A fake solver takes 0.3 s per weighting, so with a 1 s limit the solves get 1.0, 0.7 and 0.4 s."""
     # Arrange

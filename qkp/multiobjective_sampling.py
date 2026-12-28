@@ -179,14 +179,16 @@ class GurobiWeightedSum:
 
     The model is built once. ``f2`` is linear in ``y_ij >= 1 - x_i - x_j``, the
     indicator that pipe ``(i, j)`` has no sensor at either end, and each call only
-    changes the objective. Gurobi runs on one thread with a zero optimality gap.
+    changes the objective. Gurobi runs on one thread with a zero optimality gap
+    and an optimality tolerance of 1e-9. At the default 1e-6 it returned a few
+    weighted-sum answers that were not optimal, which are unsupported points.
     """
 
     def __init__(self, objectives: SensorObjectives) -> None:
         import gurobipy as gp
 
         self.objectives = objectives
-        self.env = gp.Env(params={"OutputFlag": 0, "Threads": 1, "MIPGap": 0.0})
+        self.env = gp.Env(params={"OutputFlag": 0, "Threads": 1, "MIPGap": 0.0, "OptimalityTol": 1e-9})
         self.model = gp.Model(env=self.env)
         n = objectives.num_nodes
         self.x = self.model.addMVar(n, vtype=gp.GRB.BINARY)

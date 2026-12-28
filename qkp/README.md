@@ -147,7 +147,7 @@ python -m qkp.multiobjective
 
 `multiobjective_sampling.py` follows the weighted-sum approach of Kotil et al. It draws random positive weightings of the three objectives, scales each objective by its range, and minimizes each weighted sum with simulated annealing (`dwave-samplers`), tabu search (`dwave-samplers`), simulated quantum annealing (OpenJij) or Gurobi. Every sample enters one archive of nondominated points per network and solver. Each run gets 600 s of solver time on one thread, with 100 reads per weighting for the samplers and one exact solve per weighting for Gurobi. Only the solver calls count toward the 600 s. The runs went three at a time on AC power. `results/weighted_sampling/` holds one file per network and solver, with the archive, its placements and a trace of the hypervolume at log-spaced times, and a `summary.json`.
 
-| Network | Junctions | Gurobi | Simulated annealing | Tabu | Simulated quantum annealing | Exact front |
+| Network | Nodes | Gurobi | Simulated annealing | Tabu | Simulated quantum annealing | Exact front |
 |---|---:|---:|---:|---:|---:|---:|
 | Apulia | 24 | 0.6678 | 0.6692 | 0.6531 | 0.6653 | 0.6736 |
 | Fossolo | 37 | 0.6775 | 0.6789 | 0.6719 | 0.6765 | 0.6800 |
@@ -155,7 +155,7 @@ python -m qkp.multiobjective
 | Modena | 272 | 0.8075 | 0.8065 | 0.7980 | 0.7926 | |
 | Kentucky | 859 | 0.8859 | 0.8834 | 0.8753 | 0.8599 | |
 
-The table gives the normalized hypervolume after 600 s. The reference point and normalization are defined as for the exact fronts above. Gurobi can only reach supported points, and on the three networks with an exact front it finds most of them (27 of 28, 75 of 77 and 409 of 423). Simulated annealing also lands on unsupported points (38, 154 and 942 exact front points) and leads on these three networks. Gurobi leads on Modena and Kentucky. There it ran two at a time instead of three, but its hypervolume at 300 s already exceeds that of simulated annealing at 600 s, so the lighter load does not explain the lead.
+The table gives the normalized hypervolume after 600 s. The reference point and normalization are defined as for the exact fronts above. Each Gurobi answer is the optimum of its weighted sum, solved with a zero MIP gap and an optimality tolerance of 1e-9, so it is a supported point. Only one solve on ZJ and one on Kentucky hit their time cap. On the three networks with an exact front Gurobi finds most supported points (27 of 28, 75 of 77 and 407 of 423) and no unsupported ones. Simulated annealing also lands on unsupported points (38, 154 and 942 exact front points) and leads on these three networks. Gurobi leads on Modena and Kentucky.
 
 ```bash
 python -m qkp.multiobjective_sampling --workers 3
