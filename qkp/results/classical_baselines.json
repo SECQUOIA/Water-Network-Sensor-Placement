@@ -4,9 +4,9 @@
     "threads": 1,
     "workers": 3,
     "load_average_at_start": [
-      4.37890625,
-      3.53662109375,
-      3.5908203125
+      0.8876953125,
+      1.00390625,
+      0.8720703125
     ],
     "seed": 0,
     "unbalanced_strengths": [
@@ -125,7 +125,7 @@
             148,
             149
           ],
-          "seconds": 7.09,
+          "seconds": 5.968,
           "gurobi_seconds_to_reach": 0.173
         },
         "simulated_annealing_slack": {
@@ -184,9 +184,9 @@
             146,
             147
           ],
-          "feasible_samples": 467,
-          "samples": 467,
-          "seconds": 59.681,
+          "feasible_samples": 336,
+          "samples": 336,
+          "seconds": 59.624,
           "lowest_energy": -7208960.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.165
@@ -259,9 +259,9 @@
             148,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -973952.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.161
@@ -333,9 +333,9 @@
             146,
             148
           ],
-          "feasible_samples": 208,
-          "samples": 508,
-          "seconds": 59.764,
+          "feasible_samples": 171,
+          "samples": 420,
+          "seconds": 59.852,
           "lowest_energy": -1005566.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.172
@@ -411,8 +411,8 @@
             149
           ],
           "feasible_samples": 8,
-          "samples": 18,
-          "seconds": 54.027,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1005521.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.166
@@ -482,8 +482,8 @@
             146,
             148
           ],
-          "seconds": 32.481,
-          "upper_bound": 1012154,
+          "seconds": 39.273,
+          "upper_bound": 1012230,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 56.007
         }
@@ -591,7 +591,7 @@
             148,
             149
           ],
-          "seconds": 3.434,
+          "seconds": 2.679,
           "gurobi_seconds_to_reach": 0.215
         },
         "simulated_annealing_slack": {
@@ -646,9 +646,9 @@
             134,
             140
           ],
-          "feasible_samples": 450,
-          "samples": 450,
-          "seconds": 59.712,
+          "feasible_samples": 342,
+          "samples": 342,
+          "seconds": 59.74,
           "lowest_energy": -4194304.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.179
@@ -715,9 +715,9 @@
             145,
             146
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.024,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -971392.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.176
@@ -790,9 +790,9 @@
             148,
             149
           ],
-          "feasible_samples": 248,
-          "samples": 490,
-          "seconds": 59.78,
+          "feasible_samples": 204,
+          "samples": 400,
+          "seconds": 59.767,
           "lowest_energy": -1005762.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.18
@@ -862,9 +862,9 @@
             147,
             148
           ],
-          "feasible_samples": 9,
-          "samples": 18,
-          "seconds": 54.024,
+          "feasible_samples": 10,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1005581.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.18
@@ -945,8 +945,8 @@
             148,
             149
           ],
-          "seconds": 1.643,
-          "upper_bound": 1013243,
+          "seconds": 1.852,
+          "upper_bound": 1013333,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 1.577
         }
@@ -1048,7 +1048,7 @@
             147,
             148
           ],
-          "seconds": 9.098,
+          "seconds": 10.241,
           "gurobi_seconds_to_reach": 0.178
         },
         "simulated_annealing_slack": {
@@ -1108,9 +1108,9 @@
             145,
             147
           ],
-          "feasible_samples": 462,
-          "samples": 462,
-          "seconds": 59.821,
+          "feasible_samples": 349,
+          "samples": 349,
+          "seconds": 59.573,
           "lowest_energy": -11010048.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.165
@@ -1181,78 +1181,79 @@
             148,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -977216.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.161
         },
         "simulated_annealing_unbalanced": {
-          "objective": 1006285,
+          "objective": 1005828,
           "chosen": [
-            33,
+            32,
+            35,
             39,
-            41,
             43,
-            45,
             46,
-            49,
+            47,
+            48,
             51,
-            52,
-            54,
+            53,
             56,
-            57,
-            59,
+            58,
             60,
-            62,
             63,
             64,
-            66,
-            71,
-            72,
+            67,
+            70,
+            74,
+            75,
             77,
-            79,
-            83,
-            84,
+            78,
+            81,
+            82,
             86,
+            87,
             88,
-            91,
+            89,
             93,
-            94,
+            95,
             96,
             97,
-            98,
             99,
+            100,
             101,
             102,
-            103,
-            108,
+            105,
+            106,
+            107,
+            109,
             110,
+            111,
+            113,
             114,
-            115,
             117,
-            119,
+            118,
             120,
             125,
-            126,
-            127,
             128,
-            129,
             130,
-            131,
             133,
-            135,
+            136,
+            138,
             139,
-            140,
             141,
-            142,
-            143
+            143,
+            144,
+            146,
+            147,
+            148
           ],
-          "feasible_samples": 229,
-          "samples": 555,
-          "seconds": 59.789,
-          "lowest_energy": -1006243.0,
+          "feasible_samples": 193,
+          "samples": 460,
+          "seconds": 59.821,
+          "lowest_energy": -1005786.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.174
         },
@@ -1327,9 +1328,9 @@
             145,
             149
           ],
-          "feasible_samples": 11,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 12,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1005814.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.174
@@ -1406,8 +1407,8 @@
             145,
             148
           ],
-          "seconds": 0.203,
-          "upper_bound": 1013161,
+          "seconds": 0.212,
+          "upper_bound": 1013238,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 0.202
         }
@@ -1518,7 +1519,7 @@
             148,
             149
           ],
-          "seconds": 7.705,
+          "seconds": 9.682,
           "gurobi_seconds_to_reach": 0.554
         },
         "simulated_annealing_slack": {
@@ -1584,9 +1585,9 @@
             145,
             147
           ],
-          "feasible_samples": 469,
-          "samples": 469,
-          "seconds": 59.705,
+          "feasible_samples": 421,
+          "samples": 421,
+          "seconds": 59.669,
           "lowest_energy": -6291456.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.552
@@ -1654,9 +1655,9 @@
             146,
             147
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -973376.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.502
@@ -1721,9 +1722,9 @@
             146,
             147
           ],
-          "feasible_samples": 245,
-          "samples": 502,
-          "seconds": 59.745,
+          "feasible_samples": 226,
+          "samples": 458,
+          "seconds": 59.811,
           "lowest_energy": -1005396.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.552
@@ -1795,8 +1796,8 @@
             149
           ],
           "feasible_samples": 8,
-          "samples": 18,
-          "seconds": 54.026,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -1004737.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.552
@@ -1878,8 +1879,8 @@
             148,
             149
           ],
-          "seconds": 1.183,
-          "upper_bound": 1012355,
+          "seconds": 1.212,
+          "upper_bound": 1012382,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 5.142
         }
@@ -1986,7 +1987,7 @@
             147,
             148
           ],
-          "seconds": 36.037,
+          "seconds": 44.157,
           "gurobi_seconds_to_reach": 0.313
         },
         "simulated_annealing_slack": {
@@ -2050,9 +2051,9 @@
             144,
             148
           ],
-          "feasible_samples": 453,
-          "samples": 453,
-          "seconds": 59.836,
+          "feasible_samples": 406,
+          "samples": 406,
+          "seconds": 59.635,
           "lowest_energy": -4456448.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.313
@@ -2118,9 +2119,9 @@
             148,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -865792.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.283
@@ -2191,9 +2192,9 @@
             148,
             149
           ],
-          "feasible_samples": 246,
-          "samples": 503,
-          "seconds": 59.776,
+          "feasible_samples": 232,
+          "samples": 466,
+          "seconds": 59.739,
           "lowest_energy": -1005475.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.313
@@ -2263,9 +2264,9 @@
             145,
             148
           ],
-          "feasible_samples": 7,
-          "samples": 18,
-          "seconds": 54.027,
+          "feasible_samples": 8,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -1005145.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.313
@@ -2340,8 +2341,8 @@
             142,
             148
           ],
-          "seconds": 0.239,
-          "upper_bound": 1012408,
+          "seconds": 0.228,
+          "upper_bound": 1012433,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 0.378
         }
@@ -2442,7 +2443,7 @@
             148,
             149
           ],
-          "seconds": 38.868,
+          "seconds": 47.968,
           "gurobi_seconds_to_reach": 0.43
         },
         "simulated_annealing_slack": {
@@ -2509,9 +2510,9 @@
             146,
             149
           ],
-          "feasible_samples": 459,
-          "samples": 459,
-          "seconds": 59.797,
+          "feasible_samples": 419,
+          "samples": 419,
+          "seconds": 59.652,
           "lowest_energy": 786432.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.277
@@ -2578,9 +2579,9 @@
             145,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.025,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -974336.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.272
@@ -2644,9 +2645,9 @@
             138,
             140
           ],
-          "feasible_samples": 217,
-          "samples": 567,
-          "seconds": 59.885,
+          "feasible_samples": 194,
+          "samples": 516,
+          "seconds": 59.755,
           "lowest_energy": -1005065.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.278
@@ -2717,9 +2718,9 @@
             148,
             149
           ],
-          "feasible_samples": 9,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 10,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1005698.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.29
@@ -2793,8 +2794,8 @@
             145,
             148
           ],
-          "seconds": 3.827,
-          "upper_bound": 1012236,
+          "seconds": 4.447,
+          "upper_bound": 1012263,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 8.148
         }
@@ -2911,7 +2912,7 @@
             148,
             149
           ],
-          "seconds": 0.253,
+          "seconds": 0.216,
           "gurobi_seconds_to_reach": 0.317
         },
         "simulated_annealing_slack": {
@@ -2976,10 +2977,10 @@
             144,
             146
           ],
-          "feasible_samples": 464,
-          "samples": 464,
-          "seconds": 59.855,
-          "lowest_energy": -19398656.0,
+          "feasible_samples": 415,
+          "samples": 415,
+          "seconds": 59.73,
+          "lowest_energy": -18087936.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.215
         },
@@ -3050,9 +3051,9 @@
             145,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.029,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1020992.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.215
@@ -3125,9 +3126,9 @@
             146,
             148
           ],
-          "feasible_samples": 233,
-          "samples": 520,
-          "seconds": 59.841,
+          "feasible_samples": 219,
+          "samples": 491,
+          "seconds": 59.776,
           "lowest_energy": -1056278.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.215
@@ -3203,8 +3204,8 @@
             149
           ],
           "feasible_samples": 6,
-          "samples": 18,
-          "seconds": 54.027,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -1050803.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.215
@@ -3296,8 +3297,8 @@
             148,
             149
           ],
-          "seconds": 2.43,
-          "upper_bound": 1103988,
+          "seconds": 2.966,
+          "upper_bound": 1104270,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 2.953
         }
@@ -3413,71 +3414,71 @@
             148,
             149
           ],
-          "seconds": 0.184,
+          "seconds": 0.241,
           "gurobi_seconds_to_reach": 0.571
         },
         "simulated_annealing_slack": {
-          "objective": 1040568,
+          "objective": 1039754,
           "chosen": [
-            35,
-            41,
+            29,
+            38,
+            39,
             42,
             43,
-            44,
             46,
             48,
-            49,
-            50,
-            53,
+            52,
             55,
             56,
             57,
             60,
-            61,
-            64,
-            70,
-            73,
-            74,
+            63,
+            65,
+            66,
+            67,
+            69,
+            72,
+            75,
             76,
             77,
             78,
+            80,
+            81,
+            82,
+            83,
             84,
-            85,
-            86,
-            90,
+            87,
+            88,
+            89,
+            91,
+            92,
+            93,
+            94,
+            95,
             96,
-            97,
-            99,
             101,
-            103,
+            102,
             105,
-            106,
-            108,
-            115,
-            116,
-            117,
+            110,
+            111,
+            112,
+            114,
             118,
             120,
-            121,
             123,
-            124,
-            125,
-            126,
-            130,
-            131,
-            132,
+            129,
+            133,
             134,
             135,
-            137,
-            143,
-            144,
-            145,
-            146,
-            147
+            136,
+            139,
+            140,
+            142,
+            148
           ],
-          "feasible_samples": 465,
-          "samples": 465,
-          "seconds": 59.836,
+          "feasible_samples": 420,
+          "samples": 420,
+          "seconds": 59.809,
           "lowest_energy": -23330816.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.331
@@ -3543,9 +3544,9 @@
             145,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.027,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -1025280.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.331
@@ -3608,9 +3609,9 @@
             148,
             149
           ],
-          "feasible_samples": 226,
-          "samples": 495,
-          "seconds": 59.722,
+          "feasible_samples": 215,
+          "samples": 467,
+          "seconds": 59.807,
           "lowest_energy": -1054707.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.331
@@ -3680,9 +3681,9 @@
             146,
             148
           ],
-          "feasible_samples": 11,
-          "samples": 18,
-          "seconds": 54.027,
+          "feasible_samples": 12,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -1055230.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.331
@@ -3781,8 +3782,8 @@
             148,
             149
           ],
-          "seconds": 2.126,
-          "upper_bound": 1108950,
+          "seconds": 2.415,
+          "upper_bound": 1109036,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 2.402
         }
@@ -3898,7 +3899,7 @@
             148,
             149
           ],
-          "seconds": 0.108,
+          "seconds": 0.118,
           "gurobi_seconds_to_reach": 1.275
         },
         "simulated_annealing_slack": {
@@ -3963,9 +3964,9 @@
             146,
             149
           ],
-          "feasible_samples": 462,
-          "samples": 462,
-          "seconds": 59.879,
+          "feasible_samples": 438,
+          "samples": 438,
+          "seconds": 59.868,
           "lowest_energy": -11010048.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.257
@@ -4036,9 +4037,9 @@
             148,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.024,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.988,
           "lowest_energy": -1023360.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.257
@@ -4110,9 +4111,9 @@
             148,
             149
           ],
-          "feasible_samples": 228,
-          "samples": 573,
-          "seconds": 59.687,
+          "feasible_samples": 209,
+          "samples": 531,
+          "seconds": 59.873,
           "lowest_energy": -1051659.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.257
@@ -4183,9 +4184,9 @@
             145,
             149
           ],
-          "feasible_samples": 11,
-          "samples": 18,
-          "seconds": 54.027,
+          "feasible_samples": 12,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1052395.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.257
@@ -4278,8 +4279,8 @@
             145,
             148
           ],
-          "seconds": 1.46,
-          "upper_bound": 1106418,
+          "seconds": 1.665,
+          "upper_bound": 1106666,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 2.114
         }
@@ -4395,7 +4396,7 @@
             148,
             149
           ],
-          "seconds": 0.13,
+          "seconds": 0.185,
           "gurobi_seconds_to_reach": 0.329
         },
         "simulated_annealing_slack": {
@@ -4466,9 +4467,9 @@
             143,
             146
           ],
-          "feasible_samples": 444,
-          "samples": 444,
-          "seconds": 59.622,
+          "feasible_samples": 429,
+          "samples": 429,
+          "seconds": 59.762,
           "lowest_energy": -13238272.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.315
@@ -4535,9 +4536,9 @@
             141,
             146
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.025,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1021056.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.315
@@ -4608,9 +4609,9 @@
             148,
             149
           ],
-          "feasible_samples": 227,
-          "samples": 495,
-          "seconds": 59.88,
+          "feasible_samples": 219,
+          "samples": 471,
+          "seconds": 59.855,
           "lowest_energy": -1052749.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.315
@@ -4682,8 +4683,8 @@
             149
           ],
           "feasible_samples": 9,
-          "samples": 18,
-          "seconds": 54.027,
+          "samples": 19,
+          "seconds": 59.988,
           "lowest_energy": -1051496.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.315
@@ -4782,8 +4783,8 @@
             148,
             149
           ],
-          "seconds": 10.601,
-          "upper_bound": 1105314,
+          "seconds": 10.801,
+          "upper_bound": 1105601,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 15.552
         }
@@ -4897,7 +4898,7 @@
             147,
             148
           ],
-          "seconds": 0.147,
+          "seconds": 0.251,
           "gurobi_seconds_to_reach": 0.451
         },
         "simulated_annealing_slack": {
@@ -4968,9 +4969,9 @@
             147,
             149
           ],
-          "feasible_samples": 462,
-          "samples": 462,
-          "seconds": 59.784,
+          "feasible_samples": 431,
+          "samples": 431,
+          "seconds": 59.785,
           "lowest_energy": -6946816.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.33
@@ -5035,9 +5036,9 @@
             145,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1020672.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.33
@@ -5119,9 +5120,9 @@
             145,
             146
           ],
-          "feasible_samples": 229,
-          "samples": 506,
-          "seconds": 59.771,
+          "feasible_samples": 221,
+          "samples": 479,
+          "seconds": 59.786,
           "lowest_energy": -1050393.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.33
@@ -5191,20 +5192,20 @@
             145,
             148
           ],
-          "feasible_samples": 7,
-          "samples": 18,
-          "seconds": 54.025,
+          "feasible_samples": 8,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1051253.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.33
         },
         "gurobi": {
-          "objective": 1082470,
+          "objective": 1082451,
           "chosen": [
             40,
             42,
             45,
-            49,
+            51,
             52,
             53,
             54,
@@ -5258,20 +5259,19 @@
             104,
             105,
             106,
-            107,
             108,
             109,
             110,
             111,
             112,
             113,
+            114,
             115,
             116,
             117,
             118,
             120,
             122,
-            125,
             126,
             128,
             129,
@@ -5281,12 +5281,13 @@
             138,
             140,
             142,
+            144,
             148
           ],
-          "seconds": 57.445,
-          "upper_bound": 1105141,
+          "seconds": 48.389,
+          "upper_bound": 1105642,
           "proven_optimal": false,
-          "gurobi_seconds_to_reach": 99.235
+          "gurobi_seconds_to_reach": 74.314
         }
       }
     },
@@ -5400,7 +5401,7 @@
             148,
             149
           ],
-          "seconds": 0.244,
+          "seconds": 0.325,
           "gurobi_seconds_to_reach": 0.488
         },
         "simulated_annealing_slack": {
@@ -5465,9 +5466,9 @@
             147,
             148
           ],
-          "feasible_samples": 457,
-          "samples": 457,
-          "seconds": 59.716,
+          "feasible_samples": 431,
+          "samples": 431,
+          "seconds": 59.827,
           "lowest_energy": -7602176.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.349
@@ -5536,9 +5537,9 @@
             145,
             149
           ],
-          "feasible_samples": 18,
-          "samples": 18,
-          "seconds": 54.026,
+          "feasible_samples": 19,
+          "samples": 19,
+          "seconds": 59.99,
           "lowest_energy": -1018560.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.349
@@ -5609,9 +5610,9 @@
             145,
             149
           ],
-          "feasible_samples": 231,
-          "samples": 567,
-          "seconds": 59.819,
+          "feasible_samples": 218,
+          "samples": 527,
+          "seconds": 59.883,
           "lowest_energy": -1047527.0,
           "lowest_energy_feasible": true,
           "gurobi_seconds_to_reach": 0.349
@@ -5682,9 +5683,9 @@
             148,
             149
           ],
-          "feasible_samples": 9,
-          "samples": 18,
-          "seconds": 54.025,
+          "feasible_samples": 10,
+          "samples": 19,
+          "seconds": 59.989,
           "lowest_energy": -1052176.0,
           "lowest_energy_feasible": false,
           "gurobi_seconds_to_reach": 0.349
@@ -5782,8 +5783,8 @@
             148,
             149
           ],
-          "seconds": 0.827,
-          "upper_bound": 1104772,
+          "seconds": 0.925,
+          "upper_bound": 1105255,
           "proven_optimal": false,
           "gurobi_seconds_to_reach": 1.329
         }

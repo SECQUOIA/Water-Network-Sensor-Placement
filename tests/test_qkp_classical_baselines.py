@@ -120,6 +120,15 @@ def test_sample_qubo__time_limit__fills_the_limit_without_running_past_it(sample
     assert 1.0 - 3.5 * per_read <= result["seconds"] <= 1.05
 
 
+def test_sample_qubo__tabu_reads_of_fixed_length__fill_the_limit_with_a_shorter_last_read() -> None:
+    pytest.importorskip("dwave.samplers")
+
+    # Reads of 200 ms: halving stops at 0.6 s of a 1 s limit, so only a shorter last read reaches the limit.
+    result = sample_qubo(SMALL, "slack", "tabu", seed=0, time_limit=1.0)
+
+    assert 0.97 <= result["seconds"] <= 1.0
+
+
 def test_gurobi_run__small_instance__reaches_brute_force_optimum_within_the_limit() -> None:
     pytest.importorskip("gurobipy")
 
@@ -166,6 +175,8 @@ def test_committed_results__every_hard_instance__recompute_from_stored_answers()
             assert result["seconds"] <= limit * 1.02
             if "samples" in result:
                 assert result["seconds"] >= limit - 3.5 * result["seconds"] / result["samples"]
+        for encoding in ("slack", "unbalanced"):
+            assert row["methods"][f"tabu_{encoding}"]["seconds"] >= 0.99 * limit
             assert result["gurobi_seconds_to_reach"] == gurobi_seconds_to_reach(
                 raw, result["objective"]
             )

@@ -51,6 +51,7 @@ SAMPLER_SETTINGS = {
 PILOT_READS = {"simulated_annealing": 10, "tabu": 2}
 MAX_CHUNK = 50_000  # most reads of one sampler call, so the time of one read is measured again
 FILL_FRACTION = 0.5  # share of the time left that the next sampler call is sized to fill
+TABU_MARGIN_MS = 10  # the last tabu read stops this long before the limit
 DEFAULT_TIME_LIMIT = 60.0
 # Gurobi reruns a solve whose clock jumped, as it does when the machine sleeps.
 CLOCK_ATTEMPTS = 3
@@ -169,6 +170,9 @@ def sample_qubo(
     and the last call's time per read. So the time left halves with each call
     and the time per read is measured again as the CPU leaves its short boost,
     and the sampler stops within a few reads of the limit without passing it.
+    A tabu read lasts its fixed timeout, so halving leaves up to two reads of
+    time unused. Tabu therefore makes one last read whose timeout is the time
+    left, less ``TABU_MARGIN_MS`` and the measured overhead of one read.
 
     Args:
         raw: QKP instance in the ``qkp/instances`` format.
@@ -212,6 +216,14 @@ def sample_qubo(
         seconds += call
         reads += more
         per_read = max(seconds / reads, call / more)
+    if sampler == "tabu":
+        overhead = max(0.0, per_read - SAMPLER_SETTINGS["tabu"]["timeout"] / 1000)
+        last_ms = int(1000 * (time_limit - seconds - overhead)) - TABU_MARGIN_MS
+        if last_ms > 0:
+            start = time.perf_counter()
+            settings = {**SAMPLER_SETTINGS["tabu"], "timeout": last_ms}
+            parts.append(solver.sample(bqm, seed=seed + len(parts), num_reads=1, **settings))
+            seconds += time.perf_counter() - start
     samples = dimod.concatenate(parts) if len(parts) > 1 else parts[0]
     items = range(len(raw["weights"]))
     best, chosen, feasible = None, [], 0

@@ -92,22 +92,22 @@ python -m qkp.quantum_hardware_fit --gurobi 120
 
 `classical_baselines.py` runs three classical methods and Gurobi on each of the 12 hard instances. Each gets the same 60 s on one thread, and three instances run at a time. A swap search works on the constrained problem. It adds the best item or swaps one packed item for one unpacked item until neither helps, then drops one to three random items, refills the knapsack and climbs again. Simulated annealing and tabu search from `dwave-samplers` sample the slack and unbalanced QUBOs that `quantum_hardware_fit.py` builds, with both unbalanced strengths set to 1 as in the hardware check. Each answer keeps only the items and counts only if it fits. Gurobi solves the constrained model. The best known answer is the one from Gurobi's 30-minute run on one thread, and `results/classical_baselines.json` keeps every answer with its items and the time that run took to match it.
 
-The samplers make 10 pilot reads (2 for tabu search), then size each further call to half of the time left from the measured time per read. So they stop within a few reads of the limit, and the time per read is measured again as the CPU leaves its short boost. Simulated annealing used 59.6 s to 59.9 s. A tabu search read takes 3 s, so tabu search made 18 reads in 54 s.
+The samplers make 10 pilot reads (2 for tabu search), then size each further call to half of the time left from the measured time per read. So they stop within a few reads of the limit, and the time per read is measured again as the CPU leaves its short boost. Simulated annealing used 59.6 s to 59.9 s. A tabu search read takes 3 s, so tabu search makes 18 full reads and one last read cut to the time left. It used 59.99 s.
 
 | Method | Below the best known, pair strength 0.01 | Below the best known, pair strength 0.001 | Samples that fit |
 | --- | --- | --- | --- |
 | Gurobi, 60 s | 0% to 0.064% | 0% | |
 | Swap search | 0.19% to 0.32% | 0.06% to 0.15% | |
-| Simulated annealing, slack QUBO | 3.2% to 4.0% | 0.61% to 0.90% | all 444 to 469 |
-| Tabu search, slack QUBO | 5.5% to 6.2% | 3.5% to 14.2% | all 18 |
-| Simulated annealing, unbalanced QUBO | 2.4% to 3.1% | 0.48% to 0.55% | 208 to 248 of 490 to 573 |
-| Tabu search, unbalanced QUBO | 2.6% to 3.0% | 0.47% to 0.56% | 6 to 11 of 18 |
+| Simulated annealing, slack QUBO | 3.2% to 4.1% | 0.61% to 0.90% | all 336 to 438 |
+| Tabu search, slack QUBO | 5.5% to 6.2% | 3.5% to 14.2% | all 19 |
+| Simulated annealing, unbalanced QUBO | 2.4% to 3.1% | 0.49% to 0.55% | 171 to 232 of 400 to 531 |
+| Tabu search, unbalanced QUBO | 2.6% to 3.0% | 0.47% to 0.57% | 6 to 12 of 19 |
 
-Gurobi with 60 s on one thread matched the best known answer on 10 of the 12 instances and proved none optimal. No other method reached the best known answer on any instance, and the 30-minute Gurobi run had matched every answer they found within 1.3 seconds. These instances are hard for simple heuristics too, not only for Gurobi's proof of optimality.
+Gurobi with 60 s on one thread matched the best known answer on 9 of the 12 instances and proved none optimal. No other method reached the best known answer on any instance, and the 30-minute Gurobi run had matched every answer they found within 1.3 seconds. These instances are hard for simple heuristics too, not only for Gurobi's proof of optimality.
 
-The slack penalty has to outweigh the whole objective, so the slack QUBO's coefficients reach about 1e19, where neighbouring float64 numbers are 2,048 apart. Every sample fits, but the objective is lost in the rounding. On the instance with pair strength 0.001 and seed 0, simulated annealing reports a lowest energy of -7,208,960, although no packing scores more than its upper bound of 1,011,008.
+The slack penalty has to outweigh the whole objective, so its strength is about 1e7. From a packing whose slack balances, every single flip adds at least that much penalty, more than any item and its bonuses are worth, so it raises the energy. That hinders samplers that flip one bit at a time, so every sample fits, but the answers stay 0.6% to 14% below the best known. The QUBO's constant term is about 1e19, where neighbouring float64 numbers are 2,048 apart, so the energies dimod reports for the slack samples are off by up to about 6e6. The `lowest_energy` values of the slack rows are these reported energies, and some lie below minus the upper bound, which no packing can reach. The answers above use the exact objective of each packing, never a reported energy.
 
-The unbalanced penalty `-h + h**2` is small only when the load is within a few units of the capacity, on either side, so the samples land just under or just over it. 38% to 51% of the simulated annealing samples fit, and the lowest-energy sample fits on 8 of the 12 instances for simulated annealing and 6 of 12 for tabu search. Other strengths would change this, which is not explored here.
+The unbalanced penalty `-h + h**2` is small only when the load is within a few units of the capacity, on either side, so the samples land just under or just over it. 38% to 51% of the simulated annealing samples fit and 32% to 63% of the tabu search samples. The lowest-energy sample fits on 8 of the 12 instances for simulated annealing and 6 of 12 for tabu search. Other strengths would change this, which is not explored here.
 
 The command below rewrites the results in about 24 minutes with three worker processes. It needs `numpy`, `dwave-samplers` and `gurobipy`. Every method stops on the clock, so the answers can change from run to run.
 
