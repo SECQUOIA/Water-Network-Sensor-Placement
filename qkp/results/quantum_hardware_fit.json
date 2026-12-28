@@ -6,10 +6,12 @@
    "method": "unbalanced",
    "qubits": 20,
    "coupled_pairs": 190,
-   "two_qubit_gates": 755,
-   "two_qubit_depth": 264,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 0.08277361394616803,
+   "two_qubit_gates": 693,
+   "two_qubit_depth": 197,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 0.23913184889561212,
+   "parity_network_cnots": 209,
    "gurobi_proven": true,
    "gurobi_seconds": 0.01650929800234735
   },
@@ -18,10 +20,12 @@
    "method": "unbalanced",
    "qubits": 30,
    "coupled_pairs": 435,
-   "two_qubit_gates": 1440,
-   "two_qubit_depth": 271,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 0.008632006050042497,
+   "two_qubit_gates": 1520,
+   "two_qubit_depth": 343,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 0.03895507891909592,
+   "parity_network_cnots": 464,
    "gurobi_proven": true,
    "gurobi_seconds": 0.021465926998644136
   },
@@ -30,10 +34,12 @@
    "method": "unbalanced",
    "qubits": 40,
    "coupled_pairs": 780,
-   "two_qubit_gates": 2483,
-   "two_qubit_depth": 347,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 0.00027620147941243505,
+   "two_qubit_gates": 2705,
+   "two_qubit_depth": 578,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 0.0015909293863988628,
+   "parity_network_cnots": 819,
    "gurobi_proven": true,
    "gurobi_seconds": 0.03991730700363405
   },
@@ -42,10 +48,12 @@
    "method": "unbalanced",
    "qubits": 50,
    "coupled_pairs": 1225,
-   "two_qubit_gates": 3919,
-   "two_qubit_depth": 465,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 2.415854416831734e-06,
+   "two_qubit_gates": 4320,
+   "two_qubit_depth": 577,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 5.9120949864916255e-06,
+   "parity_network_cnots": 1274,
    "gurobi_proven": true,
    "gurobi_seconds": 0.19395609200000763
   },
@@ -54,10 +62,12 @@
    "method": "unbalanced",
    "qubits": 75,
    "coupled_pairs": 2775,
-   "two_qubit_gates": 9291,
-   "two_qubit_depth": 887,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 4.8263735295151775e-14,
+   "two_qubit_gates": 10865,
+   "two_qubit_depth": 1153,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 1.83053745660458e-17,
+   "parity_network_cnots": 2849,
    "gurobi_proven": true,
    "gurobi_seconds": 1.1012285649921978
   },
@@ -66,10 +76,12 @@
    "method": "unbalanced",
    "qubits": 100,
    "coupled_pairs": 4950,
-   "two_qubit_gates": 16636,
-   "two_qubit_depth": 1162,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 1.4333674191222562e-24,
+   "two_qubit_gates": 23785,
+   "two_qubit_depth": 2765,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 3.437623447083592e-48,
+   "parity_network_cnots": 5049,
    "gurobi_proven": true,
    "gurobi_seconds": 11.965394536004169
   },
@@ -78,10 +90,12 @@
    "method": "unbalanced",
    "qubits": 150,
    "coupled_pairs": 11175,
-   "two_qubit_gates": 49143,
-   "two_qubit_depth": 4998,
-   "median_cz_error": 0.003294753646418097,
-   "chance_no_cz_error": 3.6771659165803854e-71
+   "two_qubit_gates": 63183,
+   "two_qubit_depth": 7540,
+   "dead_couplers_left_out": 13,
+   "median_cz_error": 0.0032342573675404607,
+   "chance_no_cz_error": 1.8180831108199072e-219,
+   "parity_network_cnots": 11324
   },
   {
    "items": 150,
@@ -94,6 +108,7 @@
   {
    "layout": "Advantage (Pegasus P16)",
    "share_missing": 0.0,
+   "share_removed": 0.0,
    "working_qubits": 5640,
    "busclique_full_problem": 180,
    "busclique_longest_chain": 17,
@@ -109,6 +124,7 @@
   {
    "layout": "Advantage (Pegasus P16)",
    "share_missing": 0.02,
+   "share_removed": 0.019680851063829788,
    "working_qubits": 5529,
    "busclique_full_problem": 148,
    "busclique_longest_chain": 17,
@@ -124,6 +140,7 @@
   {
    "layout": "Advantage (Pegasus P16)",
    "share_missing": 0.05,
+   "share_removed": 0.055673758865248224,
    "working_qubits": 5326,
    "busclique_full_problem": 102,
    "busclique_longest_chain": 18,
@@ -137,8 +154,25 @@
    "certificate": "qkp/results/clique_embeddings/pegasus_0.05missing_K143.json"
   },
   {
+   "layout": "Advantage (Pegasus P16)",
+   "share_missing": 0.08,
+   "share_removed": 0.08297872340425531,
+   "working_qubits": 5172,
+   "busclique_full_problem": 76,
+   "busclique_longest_chain": 17,
+   "full_problem_same_chain": 94,
+   "full_problem_extended": 125,
+   "extended_longest_chain": 59,
+   "longest_chain_for": {
+    "150": null,
+    "170": null
+   },
+   "certificate": "qkp/results/clique_embeddings/pegasus_0.08missing_K125.json"
+  },
+  {
    "layout": "Advantage2 (Zephyr Z12,4)",
    "share_missing": 0.0,
+   "share_removed": 0.0,
    "working_qubits": 4800,
    "busclique_full_problem": 184,
    "busclique_longest_chain": 13,
@@ -154,6 +188,7 @@
   {
    "layout": "Advantage2 (Zephyr Z12,4)",
    "share_missing": 0.02,
+   "share_removed": 0.02,
    "working_qubits": 4704,
    "busclique_full_problem": 162,
    "busclique_longest_chain": 14,
@@ -169,6 +204,7 @@
   {
    "layout": "Advantage2 (Zephyr Z12,4)",
    "share_missing": 0.05,
+   "share_removed": 0.05645833333333333,
    "working_qubits": 4529,
    "busclique_full_problem": 119,
    "busclique_longest_chain": 14,
@@ -180,6 +216,22 @@
     "170": null
    },
    "certificate": "qkp/results/clique_embeddings/zephyr_0.05missing_K151.json"
+  },
+  {
+   "layout": "Advantage2 (Zephyr Z12,4)",
+   "share_missing": 0.08,
+   "share_removed": 0.08416666666666667,
+   "working_qubits": 4396,
+   "busclique_full_problem": 97,
+   "busclique_longest_chain": 14,
+   "full_problem_same_chain": 119,
+   "full_problem_extended": 137,
+   "extended_longest_chain": 42,
+   "longest_chain_for": {
+    "150": null,
+    "170": null
+   },
+   "certificate": "qkp/results/clique_embeddings/zephyr_0.08missing_K137.json"
   }
  ],
  "coefficient_spread": {
@@ -192,5 +244,11 @@
   "bonuses": 8031,
   "bonuses_under_1pct_of_largest_bonus": 5076,
   "slack_largest_bonus_over_largest_coupling": 6.799903557255674e-16
+ },
+ "software": {
+  "qiskit": "2.6.3",
+  "qiskit-ibm-runtime": "0.53.0",
+  "dwave-networkx": "0.8.19",
+  "minorminer": "0.2.21"
  }
 }
