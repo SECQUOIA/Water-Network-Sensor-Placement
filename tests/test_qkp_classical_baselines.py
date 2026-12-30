@@ -120,13 +120,15 @@ def test_sample_qubo__time_limit__fills_the_limit_without_running_past_it(sample
     assert 1.0 - 3.5 * per_read <= result["seconds"] <= 1.05
 
 
-def test_sample_qubo__tabu_reads_of_fixed_length__fill_the_limit_with_a_shorter_last_read() -> None:
+def test_sample_qubo__tabu_reads_of_fixed_length__fill_the_limit_with_a_last_read_of_the_time_left() -> None:
     pytest.importorskip("dwave.samplers")
 
-    # Reads of 200 ms: halving stops at 0.6 s of a 1 s limit, so only a shorter last read reaches the limit.
+    # Reads of 200 ms: halving stops once less than two reads of time are left, so a last read whose
+    # timeout is the time left, up to about two reads long, reaches the limit. The upper bound allows for
+    # a busy CPU.
     result = sample_qubo(SMALL, "slack", "tabu", seed=0, time_limit=1.0)
 
-    assert 0.97 <= result["seconds"] <= 1.0
+    assert 0.97 <= result["seconds"] <= 1.05
 
 
 def test_gurobi_run__small_instance__reaches_brute_force_optimum_within_the_limit() -> None:
@@ -171,12 +173,12 @@ def test_committed_results__every_hard_instance__recompute_from_stored_answers()
         assert row["gurobi"]["upper_bound"] == raw["gurobi"]["upper_bound"]
         assert set(row["methods"]) == {"swap_search", "gurobi"} | {
             f"{sampler}_{encoding}" for sampler in SAMPLER_SETTINGS for encoding in ("slack", "unbalanced")}
+        for encoding in ("slack", "unbalanced"):
+            assert row["methods"][f"tabu_{encoding}"]["seconds"] >= 0.99 * limit
         for result in row["methods"].values():
             assert result["seconds"] <= limit * 1.02
             if "samples" in result:
                 assert result["seconds"] >= limit - 3.5 * result["seconds"] / result["samples"]
-        for encoding in ("slack", "unbalanced"):
-            assert row["methods"][f"tabu_{encoding}"]["seconds"] >= 0.99 * limit
             assert result["gurobi_seconds_to_reach"] == gurobi_seconds_to_reach(
                 raw, result["objective"]
             )
@@ -186,3 +188,12 @@ def test_committed_results__every_hard_instance__recompute_from_stored_answers()
             assert fits(raw, result["chosen"])
             assert qkp_objective(raw, result["chosen"]) == result["objective"]
             assert result["objective"] <= raw["gurobi"]["upper_bound"]
+
+
+def test_classical_baselines__imported__caps_blas_and_openmp_at_one_thread() -> None:
+    """The headline promise is one thread per method, so the module must not rely on the shell to set this."""
+    import os
+
+    from qkp import classical_baselines
+
+    assert {os.environ[name] for name in classical_baselines.ONE_THREAD} == {"1"}

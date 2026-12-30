@@ -17,7 +17,7 @@ Run from the repository root (needs ``numpy``, ``dwave-samplers`` and ``gurobipy
 
     python -m qkp.classical_baselines
 
-It rewrites ``qkp/results/classical_baselines.json`` in about 20 minutes with
+It rewrites ``qkp/results/classical_baselines.json`` in about 24 minutes with
 three worker processes, one instance each. Every method stops on the clock, so
 the answers can differ between runs and machines.
 """
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -33,7 +34,14 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-import numpy as np
+# Every method gets one thread. BLAS and OpenMP read these variables once, when NumPy is first
+# imported, so set them before importing NumPy, and start the workers fresh (spawn) so that their
+# NumPy reads them too. Otherwise the swap search's matrix products use every core.
+ONE_THREAD = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+for _name in ONE_THREAD:
+    os.environ[_name] = "1"
+
+import numpy as np  # noqa: E402
 
 from qkp.qkp_generation import qkp_objective
 from qkp.quantum_hardware_fit import qubo
@@ -342,7 +350,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     paths = sorted(INSTANCE_DIR.glob(INSTANCE_PATTERN))
     load_average = list(os.getloadavg())
-    with ProcessPoolExecutor(args.workers) as pool:
+    with ProcessPoolExecutor(args.workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         rows = list(
             pool.map(
                 compare_instance,
