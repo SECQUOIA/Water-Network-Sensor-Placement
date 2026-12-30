@@ -207,6 +207,23 @@ def test__tts_99__given_p_above_99_percent__returns_one_run_not_less(p) -> None:
     assert tts == 3.0
 
 
+def test__tts_99__given_p_far_below_1e_16__stays_finite_without_a_warning() -> None:
+    """Known oracle: for tiny p, log(1 - p) is about -p, so TTS is about t log(100) / p."""
+    # Act
+    with np.errstate(all="raise"):
+        tts = analysis.tts_99(1.0, 1e-17)
+
+    # Assert
+    assert tts == pytest.approx(math.log(100) / 1e-17, rel=1e-9)
+
+
+@pytest.mark.parametrize(("t", "p"), [(1.0, math.nan), (-2.0, 0.5), (0.0, 0.5), (math.inf, 0.5), (math.nan, 0.5)])
+def test__tts_99__given_a_nan_probability_or_a_time_that_is_not_positive__raises(t, p) -> None:
+    # Act / Assert
+    with pytest.raises(ValueError):
+        analysis.tts_99(t, p)
+
+
 def test__calculate_tts__given_no_read_reaches_the_threshold__returns_infinite_time() -> None:
     # Arrange
     samples = [({"a": 1, "b": 1}, 9.0, 10)]

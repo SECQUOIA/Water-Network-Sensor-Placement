@@ -190,12 +190,22 @@ def tts_99(single_run_time, p):
     -------
     float
         The TTS, in the unit of single_run_time: t when p >= 0.99, infinity when p = 0.
+
+    Raises
+    ------
+    ValueError
+        If single_run_time is not positive and finite, or p is NaN.
     """
-    if p >= 1:
-        return single_run_time
+    if not (math.isfinite(single_run_time) and single_run_time > 0):
+        raise ValueError(f"single_run_time must be positive and finite, not {single_run_time}")
+    if math.isnan(p):
+        raise ValueError("p is NaN")
+    if p >= 0.99:
+        return float(single_run_time)
     if p <= 0:
         return np.inf
-    return max(single_run_time, single_run_time * np.log(1 - 0.99) / np.log(1 - p))
+    # log1p keeps log(1 - p) nonzero for p far below 1e-16, where 1 - p rounds to 1.
+    return float(single_run_time * math.log(0.01) / math.log1p(-p))
 
 
 def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):

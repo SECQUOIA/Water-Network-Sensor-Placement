@@ -123,7 +123,7 @@ table from `logs/reruns` instead of typing it by hand. The TTS values of the ear
   objective. The logs do not record chain-break fraction or chain strength, so this cannot be diagnosed
   from the saved data. The reruns in #13 replace quantum annealing with simulated quantum annealing, which
   needs no embedding. It kept every read feasible on all five networks at both penalties, which points to
-  the embedding rather than the QUBO.
+  the hardware path (embedding, coefficient precision or noise) rather than the QUBO's minimum.
 
 ## 4. Improvements (in priority order)
 
@@ -204,7 +204,7 @@ tests/                                one test file per src module (SEFOP mirror
 
 ```bash
 pip install -r requirements.txt
-pytest                                   # 234 passed, 9 xfailed
+pytest                                   # 240 passed, 9 xfailed
 pytest -m "not integration"              # fast unit tests only
 pytest -m integration                    # pipeline runs, and every JSON log in logs/ against its inputs
 WDN_BASE_DIR=/other/folder pytest        # read Data/ from another folder
