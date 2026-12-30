@@ -68,3 +68,7 @@ python rerun_baselines.py --reuse-gurobi --workers 3 --time-limit 600 --force   
 write into a folder with run files, so a partial run cannot replace the committed summary.
 
 The results are in `logs/reruns` (see its README). TTS99 there uses the time of one read.
+
+`rho_sweep.py` runs the same four solvers over a grid of penalties `rho` for every budget, and plots the
+feasible fraction, the gap and TTS99 against `rho`. The runs, figures and results are in `logs/rho_sweep` (see its
+README).

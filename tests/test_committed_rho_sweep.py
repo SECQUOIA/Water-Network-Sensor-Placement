@@ -98,7 +98,12 @@ def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_
     assert run["critical_rho"] == critical
     assert _same(run["rho_over_critical"], run["rho"] / critical) if critical > 0 else run["rho_over_critical"] is None
     assert run["time_limit_seconds"] == limit
-    assert run["optimal_fraction"] <= run["within_fraction"] <= run["feasible_fraction"]
+    if run["solver"] == "Gurobi":
+        # Gurobi's fractions say whether it ever held such an answer, its feasible fraction whether its final
+        # answer fits, so only the first two are ordered with the feasible incumbents.
+        assert run["optimal_fraction"] <= run["within_fraction"] <= float(run["any_feasible_incumbent"])
+    else:
+        assert run["optimal_fraction"] <= run["within_fraction"] <= run["feasible_fraction"]
     if run["best_feasible_objective"] is not None:
         assert run["best_feasible_objective"] >= run["f_star"] - rb.OPT_TOL
     if run["optimal_fraction"] > 0:
@@ -112,8 +117,14 @@ def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_
         assert run["run_time_seconds"] <= limit * 1.02
         assert _same(run["tts99_optimal_seconds"], rb.time_to_optimum(run["incumbents"], run["f_star"]) or math.inf)
         early = [entry["f"] for entry in run["incumbents"] if entry["feasible"]]
+        assert run["any_feasible_incumbent"] is bool(early)
         if early:
-            assert run["feasible_fraction"] == 1.0 and run["best_feasible_objective"] <= min(early)
+            assert run["best_feasible_objective"] == min(early)
+        assert run["feasible_fraction"] == float(bool(run["incumbents"]) and run["incumbents"][-1]["feasible"])
+        if run["gurobi"]["status"] == "optimal" and run["rho_over_critical"] is not None \
+                and run["rho_over_critical"] < 1 - 1e-9:
+            # Below rho*, every QUBO minimizer breaks the budget, so a proved minimum cannot fit.
+            assert run["feasible_fraction"] == 0.0
         return
     single = run["run_time_seconds"] / run["num_reads"]
     counts = {int(k): m for k, m in run["sensor_count_distribution"].items()}

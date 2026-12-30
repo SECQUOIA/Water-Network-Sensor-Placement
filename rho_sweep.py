@@ -150,7 +150,11 @@ def best_feasible(incumbents, final=None):
 
 
 def gap_percent(best, f_star):
-    """Return the gap of the best feasible f to f_star in percent, 0 within OPT_TOL, None without an answer."""
+    """Return the gap of the best feasible f to f_star in percent, 0 within OPT_TOL, None without an answer.
+
+    The gap is relative to f_star, so f_star must be positive, as it is on every WDN network."""
+    if f_star <= 0:
+        raise ValueError(f"the gap in percent needs a positive optimum, got f_star = {f_star}")
     if best is None:
         return None
     return 0.0 if best <= f_star + rb.OPT_TOL else 100 * (best - f_star) / f_star
@@ -215,7 +219,8 @@ def gurobi_run(task):
     return {"run": run_name(city, s, budget, label, solver), "city": city, "s": s, "budget": budget,
             "rho_label": label, "rho": rho, "solver": solver, "settings": {"threads": 1, "mip_gap": 0.0},
             "f_star": f_star, "run_time_seconds": solve["runtime_seconds"], "time_limit_seconds": time_limit,
-            "num_reads": 1, "feasible_fraction": float(best is not None),
+            "num_reads": 1, "feasible_fraction": float(final_feasible(solve["incumbents"])),
+            "any_feasible_incumbent": best is not None,
             "optimal_fraction": float(solve["time_to_optimum_seconds"] is not None),
             "within_fraction": float(within_time is not None),
             "best_feasible_objective": best, "gap_percent": gap_percent(best, f_star),
@@ -224,6 +229,15 @@ def gurobi_run(task):
             "tts99_within_seconds": within_time if within_time is not None else math.inf,
             "gurobi": {key: solve[key] for key in ("status", "mip_gap", "time_to_proof_seconds", "energy", "bound")},
             "attempts": attempt, "incumbents": solve["incumbents"]}
+
+
+def final_feasible(incumbents):
+    """Return whether Gurobi's final answer, its last incumbent, meets the budget (False without an incumbent).
+
+    This is Gurobi's feasible fraction: its one answer is the final incumbent, the QUBO minimum when Gurobi
+    proves optimality. An earlier feasible incumbent, such as the empty placement that branch and bound often
+    visits first, does not make a final answer below the critical penalty feasible."""
+    return bool(incumbents) and bool(incumbents[-1]["feasible"])
 
 
 def run_task(task):
@@ -263,8 +277,8 @@ def refresh(out_dir, optima=None):
     """Recompute, without sampling, every derived field of the run files in out_dir and rewrite summary.csv.
 
     Adds rho* and rho / rho* from critical_rho.json, computing the missing networks with Gurobi from optima.
-    Recomputes a sampler's TTS99 from its time per read and fractions, Gurobi's best feasible answer from its
-    incumbents, and the PAR times. Renames the old threshold field to sufficient_bound. Returns the records."""
+    Recomputes a sampler's TTS99 from its time per read and fractions, Gurobi's feasible fraction from its final
+    incumbent and its best feasible answer from all its incumbents, and the PAR times. Renames the old threshold field to sufficient_bound. Returns the records."""
     out_dir = Path(out_dir)
     paths = run_files(out_dir)
     runs = [(path, json.loads(path.read_text())) for path in paths]
@@ -278,9 +292,9 @@ def refresh(out_dir, optima=None):
         key = f"{run['s']}_{run['budget']}"
         crit = stored[run["city"]]["budgets"][key]["critical_rho"]
         if run["solver"] == "Gurobi":
-            final = run["best_feasible_objective"] if run["feasible_fraction"] > 0 else None
-            best = best_feasible(run["incumbents"], final)
-            run["feasible_fraction"] = float(best is not None)
+            best = best_feasible(run["incumbents"])
+            run["feasible_fraction"] = float(final_feasible(run["incumbents"]))
+            run["any_feasible_incumbent"] = best is not None
             run["best_feasible_objective"] = best
             run["gap_percent"] = gap_percent(best, run["f_star"])
         else:
@@ -313,6 +327,17 @@ def write_summary(records, path):
         for record in records:
             writer.writerow({k: ("inf" if isinstance(record.get(k), float) and math.isinf(record[k]) else record.get(k))
                              for k in COLUMNS})
+
+
+def _distinct_rhos(labels):
+    """Return the positions of the first label of each distinct rho value, so "2" and "2.0" run once."""
+    seen, keep = set(), []
+    for k, label in enumerate(labels):
+        key = label if label == "nb" else float(label)
+        if key not in seen:
+            seen.add(key)
+            keep.append(k)
+    return keep
 
 
 def main(argv=None):
@@ -348,10 +373,17 @@ def main(argv=None):
     if existing and not args.force:
         parser.error(f"{args.out} already holds {len(existing)} run files. Pass --force to replace them all, "
                      "or choose another --out")
+    # Read the optima before deleting anything, so a missing or broken --gurobi file leaves the old runs intact.
+    optima = json.loads(args.gurobi.read_text())["networks"]
+    missing = sorted(set(args.networks) - set(optima))
+    if missing:
+        parser.error(f"{args.gurobi} has no optima for {', '.join(missing)}")
+    args.rhos = [args.rhos[k] for k in _distinct_rhos(args.rhos)]
     for path in existing:
         path.unlink()
+    # The critical penalties come from the same optima, so rebuild them rather than keep stale ones.
+    (args.out / CRITICAL_FILE).unlink(missing_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
-    optima = json.loads(args.gurobi.read_text())["networks"]
     tasks = tasks_for(optima, args.networks, args.rhos, args.solvers, args.num_reads, args.time_limit, args.out)
     settings = {"versions": rb.versions(), "threads": 1, "time_limit_seconds": args.time_limit,
                 "num_reads": args.num_reads, "workers": args.workers, "grid": args.rhos, "par_factor": PAR_FACTOR,

@@ -57,6 +57,7 @@
  "optimal_reached": true,
  "tts99_within_par_seconds": 0.0182650089263916,
  "within_reached": true,
+ "any_feasible_incumbent": true,
  "critical_rho": 0.18512092681214565,
  "rho_over_critical": 8.102811636861285
 }

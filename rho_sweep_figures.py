@@ -38,6 +38,7 @@ STYLE = {
     "SimulatedQuantumAnnealing": ("SQA", "#CC79A7", "^"),
     "Gurobi": ("Gurobi", "#000000", "D"),
 }
+LOG_FLOOR = 1e-3  # seconds; the least time drawn on a log axis
 TEXT = "#333333"
 GUIDE = "#8C8C8C"
 FIGURES = {
@@ -106,18 +107,26 @@ def figure(records: list[dict], kind: str, budget: str, which: str, path_stem: P
             ax = axes[row][column]
             for solver, (name, color, marker) in STYLE.items():
                 xs, ys = series(records, city, s, budget, solver, field)
-                if xs:
+                if scale == "log":
+                    ys = [max(y, LOG_FLOOR) for y in ys]  # a log axis would silently drop a zero time
+                if xs and solver == "Gurobi":
+                    # Hollow and underneath, so the samplers it ties with (at 1, 0 or PAR10) stay visible.
+                    ax.plot(xs, ys, color=color, marker=marker, markersize=4.6, linewidth=1.0, label=name,
+                            markerfacecolor="none", markeredgewidth=0.8, zorder=1.5)
+                elif xs:
                     ax.plot(xs, ys, color=color, marker=marker, markersize=3.2, linewidth=1.2, label=name,
-                            markeredgecolor="white", markeredgewidth=0.4)
+                            markeredgecolor="white", markeredgewidth=0.4, zorder=2)
             ax.axvline(critical, color=GUIDE, linestyle="--", linewidth=0.8)
             ax.axvline(2.0, color=GUIDE, linestyle=":", linewidth=0.8)
             ax.set_xscale("symlog", linthresh=0.1, linscale=0.6)
             if scale == "log":
                 ax.set_yscale("log")
                 ax.axhline(PAR_FACTOR * limit, color=GUIDE, linestyle="-", linewidth=0.5)
+                ax.set_ylim(top=max(ax.get_ylim()[1], 2 * PAR_FACTOR * limit))
             elif scale == "symlog":
                 ax.set_yscale("symlog", linthresh=1.0)
-                ax.set_ylim(bottom=0)
+                # An all-zero gap would otherwise get an axis of 0 to 0.055 with two ticks.
+                ax.set_ylim(bottom=0, top=max(ax.get_ylim()[1], 1.0))
             else:
                 ax.set_ylim(-0.03, 1.03)
             if row == 0:
