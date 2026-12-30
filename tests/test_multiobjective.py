@@ -337,6 +337,61 @@ def test_exact_front_rejects_a_step_that_is_not_positive_or_an_unknown_bound() -
         exact_pareto_front(objectives, bound="f3")
 
 
+def test_exact_front_rejects_a_bad_step_or_bound_before_importing_gurobipy(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A None entry in sys.modules makes `import gurobipy` raise ImportError.
+    monkeypatch.setitem(sys.modules, "gurobipy", None)
+    objectives = _objectives(*_path_graph())
+
+    with pytest.raises(ValueError):
+        exact_pareto_front(objectives, delta=0.0)
+    with pytest.raises(ValueError):
+        exact_pareto_front(objectives, bound="f3")
+
+
+def test_supported_mask_given_an_objective_with_zero_range_scales_only_the_others() -> None:
+    # Known oracle: with f3 fixed at 1 the test of the first case above applies to f1 and f2 alone.
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [2.2, 2.2, 1.0], [1.0, 3.0, 1.0]])
+
+    with np.errstate(all="raise"):
+        supported = supported_mask(points, np.array([10.0, 10.0, 1.0]), np.array([0.0, 0.0, 1.0]))
+
+    assert supported.tolist() == [True, True, False, True]
+
+
+def test_supported_mask_raises_when_a_program_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    import scipy.optimize
+
+    class Failed:
+        status, message, fun, x = 4, "numerical difficulties", 0.0, np.zeros(4)
+
+    monkeypatch.setattr(scipy.optimize, "linprog", lambda *args, **kwargs: Failed())
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [5.0, 5.0, 0.0]])
+
+    with pytest.raises(RuntimeError, match="status 4"):
+        supported_mask(points, np.array([10.0, 10.0, 2.0]))
+
+
+def test_front_record_given_an_objective_with_zero_range_has_no_normalized_hypervolume() -> None:
+    # A graph with no pipes leaves the pipe objective at 0 for every placement.
+    graph = nx.Graph()
+    graph.add_nodes_from(["a", "b"])
+    objectives = _objectives(graph, {"a": 1.0, "b": 2.0})
+    points, placements = brute_force_front(objectives)
+
+    record = multiobjective.front_record(objectives, "test.json", points, placements)
+
+    assert record["normalized_hypervolume"] is None
+
+
+def test_write_points_json_given_only_points_writes_valid_json(tmp_path: Path) -> None:
+    path = tmp_path / "only_points.json"
+    record = {"points": [{"objectives": [1.0, 2.0, 3.0], "sensors": [0]}]}
+
+    write_points_json(path, record)
+
+    assert json.loads(path.read_text()) == record
+
+
 def test_exact_front_records_a_nondominated_point_at_every_step() -> None:
     # On a cycle with equal demands every placement with k sensors costs the same,
     # so only the second, lexicographic solve picks the one with the least f2.

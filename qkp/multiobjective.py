@@ -560,7 +560,9 @@ def supported_mask(
     """
     reference = np.asarray(reference, dtype=float)
     ideal = np.zeros_like(reference) if ideal is None else np.asarray(ideal, dtype=float)
-    scaled = (np.asarray(points, dtype=float) - ideal) / (reference - ideal)
+    span = reference - ideal
+    # An objective with a zero range is the same at every point, so any positive scale leaves it at 0.
+    scaled = (np.asarray(points, dtype=float) - ideal) / np.where(span > 0, span, 1.0)
     against = scaled[_hull_vertices(scaled)]
     rows = np.arange(len(scaled))
     if workers == 1 or len(scaled) < 2:
@@ -622,6 +624,8 @@ def _supported_rows(against: np.ndarray, targets: np.ndarray) -> tuple[np.ndarra
             # point that lies on the hull of its neighbours as supported.
             options={"primal_feasibility_tolerance": SUPPORT_LP_TOL, "dual_feasibility_tolerance": SUPPORT_LP_TOL},
         )
+        if result.status not in (0, 2):  # 2 is infeasible, an unsupported point; others are failures
+            raise RuntimeError(f"the supported-point program stopped with status {result.status}: {result.message}")
         supported[i] = result.status == 0 and -result.fun > SUPPORT_TOL
         if result.status == 0:
             weights[i] = result.x[:dims]
@@ -768,12 +772,15 @@ def front_record(
         workers: Processes for ``supported_mask``.
 
     Returns:
-        The record written to ``qkp/results/pareto_fronts``.
+        The record written to ``qkp/results/pareto_fronts``. Its normalized
+        hypervolume is None when an objective has a zero range, since the box
+        between the individual minima and maxima then has no volume.
     """
     reference, ideal = objectives.reference_point(), objectives.ideal_point()
     supported = supported_mask(points, reference, ideal, workers)
     volume = hypervolume(points, reference)
     supported_volume = hypervolume(points[supported], reference)
+    box = float(np.prod(reference - ideal))
     return {
         "network": objectives.network,
         "instance_file": instance_file,
@@ -786,7 +793,7 @@ def front_record(
         "num_points": len(points),
         "num_supported": int(supported.sum()),
         "hypervolume": volume,
-        "normalized_hypervolume": volume / float(np.prod(reference - ideal)),
+        "normalized_hypervolume": volume / box if box > 0 else None,
         "supported_hypervolume_fraction": supported_volume / volume if volume else 1.0,
         **({"solver": solver} if solver else {}),
         "points": [
@@ -819,7 +826,8 @@ def write_points_json(path: Path, record: dict[str, Any]) -> None:
     """Write a record as indented JSON with each entry of ``record["points"]`` on one line, so a diff stays readable."""
     head = {key: value for key, value in record.items() if key != "points"}
     lines = [json.dumps(point, separators=(",", ":")) for point in record["points"]]
-    text = json.dumps(head, indent=1)[:-2] + ',\n "points": [\n' + ",\n".join(lines) + "\n ]\n}\n"
+    opening = json.dumps(head, indent=1)[:-2] + ",\n" if head else "{\n"
+    text = opening + ' "points": [\n' + ",\n".join(lines) + "\n ]\n}\n"
     path.write_text(text, encoding="utf-8")
 
 
