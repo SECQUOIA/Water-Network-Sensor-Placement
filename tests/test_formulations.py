@@ -289,3 +289,51 @@ def test__QUBO__given_the_default_budget__adds_no_slack_variables(path_graph_abc
 
     # Assert
     assert not hasattr(model, "y")
+
+
+@pytest.mark.parametrize("budget", ["equality", "inequality"])
+@pytest.mark.parametrize("s", [np.int8(12), np.uint8(12), np.int64(12)], ids=["int8", "uint8", "int64"])
+def test__QUBO__given_a_numpy_integer_budget__matches_build_Q_matrix_at_the_empty_placement(budget, s) -> None:
+    """Known oracle: 13 isolated unit-cost nodes, rho = 2, every variable 0, energy = 2 * 12^2 = 288.
+
+    An int8 s used to wrap in (sum x - s)^2 and give -224 (review of #31).
+    """
+    # Arrange
+    graph = nx.empty_graph(13)
+    cost = {node: 1.0 for node in graph}
+    base = formulations.create_pyomo_model(graph, cost, cost, {}, "x")
+    Q, cQ = formulations.build_Q_matrix(graph, cost, {}, s, 2.0, budget=budget)
+
+    # Act
+    model = formulations.QUBO(graph, base, s, 2.0, budget=budget)
+    for var in model.component_data_objects(pyo.Var):
+        var.set_value(0)
+
+    # Assert
+    assert float(np.ravel(cQ)[0]) == pytest.approx(288.0)
+    assert pyo.value(model.obj) == pytest.approx(288.0)
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda g, m, s: formulations.MIQP(g, m, s, budget="equality"),
+        lambda g, m, s: formulations.MIQP(g, m, s, budget="inequality"),
+        lambda g, m, s: formulations.QUBO(g, m, s, 2.0),
+        lambda g, m, s: formulations.QUBO(g, m, s, 2.0, budget="inequality"),
+        lambda g, m, s: formulations.build_Q_matrix(g, {n: 1.0 for n in "abc"}, {}, s, 2.0),
+        lambda g, m, s: formulations.build_Q_matrix(g, {n: 1.0 for n in "abc"}, {}, s, 2.0, budget="inequality"),
+    ],
+    ids=["MIQP_eq", "MIQP_le", "QUBO_eq", "QUBO_le", "matrix_eq", "matrix_le"],
+)
+@pytest.mark.parametrize("s,error", [(-1, ValueError), (1.5, TypeError)], ids=["negative", "fraction"])
+def test__MIQP_QUBO_and_build_Q_matrix__given_an_invalid_budget_size__all_raise_the_same_error(
+    path_graph_abc, build, s, error
+) -> None:
+    """The three builders used to disagree: equality QUBO and both MIQP modes accepted s = -1 and s = 1.5."""
+    # Arrange
+    base = formulations.create_pyomo_model(path_graph_abc, {n: 1.0 for n in "abc"}, {n: 1.0 for n in "abc"}, {}, "x")
+
+    # Act / Assert
+    with pytest.raises(error):
+        build(path_graph_abc, base, s)

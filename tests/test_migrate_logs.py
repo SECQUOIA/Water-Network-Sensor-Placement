@@ -57,3 +57,24 @@ def test__migrate_logs_to_city_folders__given_saved_solver_runs__keeps_them_load
 
     # Assert
     assert result["feasibility_boundary"] == pytest.approx(5.5)
+
+
+def test__migrate_logs_to_city_folders__given_a_destination_that_already_exists__refuses_and_moves_nothing(
+    tmp_path,
+) -> None:
+    """A flat log must never replace the canonical logs/<city>/<city>_<solver>.json that save_results_json wrote."""
+    # Arrange
+    (tmp_path / "Fossolo").mkdir()
+    (tmp_path / "Fossolo" / "Fossolo_TabuSearch.json").write_text('{"src": "canonical"}')
+    (tmp_path / "Fossolo_TabuSearch.json").write_text('{"src": "flat"}')
+    (tmp_path / "ZJ_LeapHybrid.json").write_text('{"src": "zj"}')
+
+    # Act
+    with pytest.raises(FileExistsError, match="Fossolo_TabuSearch.json"):
+        migrate_logs.migrate_logs_to_city_folders(str(tmp_path))
+
+    # Assert
+    assert (tmp_path / "Fossolo" / "Fossolo_TabuSearch.json").read_text() == '{"src": "canonical"}'
+    assert (tmp_path / "Fossolo_TabuSearch.json").read_text() == '{"src": "flat"}'
+    assert (tmp_path / "ZJ_LeapHybrid.json").exists()
+    assert not (tmp_path / "ZJ").exists()

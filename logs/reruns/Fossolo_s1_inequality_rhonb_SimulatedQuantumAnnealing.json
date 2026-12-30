@@ -33,7 +33,7 @@
  "best_feasible_objective": 3.643393393393394,
  "gap_percent": 0.0,
  "time_per_read_seconds": 0.008228495774191054,
- "tts99_optimal_seconds": 1.1069446909626555,
+ "tts99_optimal_seconds": 1.1069446909626566,
  "tts99_feasible_seconds": 0.008228495774191054,
  "sensor_count_distribution": {
   "0": 2505,

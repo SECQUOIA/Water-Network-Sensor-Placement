@@ -21,6 +21,9 @@ import pytest
 
 import rerun_baselines as rb
 
+APULIA_OPTIMA = {"n": 24, "pipes": 34, "s_star": 6, "budgets": {"3_equality": {
+        "s": 3, "budget": "equality", "f_star": 2.7042927159612313, "sensors": ["J-3", "J-6", "J-8"]}}}
+
 # A path 0 - 1 - 2 with node costs 1, 2, 3 and pipe weights 0.5 and 0.25.
 C = np.array([1.0, 2.0, 3.0])
 EDGES = np.array([[0, 1], [1, 2]])
@@ -223,8 +226,7 @@ def test__main__given_force__removes_the_old_run_files_before_sampling(tmp_path,
     # Arrange
     old = tmp_path / "Apulia_s6_equality_rho2_SimulatedAnnealing.json"
     old.write_text("{}")
-    stored = {"settings": {"qubo_time_limit_seconds": 600.0},
-              "networks": {"Apulia": {"budgets": {"3_equality": {"s": 3, "budget": "equality", "f_star": 1.0}}}}}
+    stored = {"settings": {"qubo_time_limit_seconds": 600.0}, "networks": {"Apulia": APULIA_OPTIMA}}
     (tmp_path / "gurobi.json").write_text(json.dumps(stored))
 
     def stop(task):
