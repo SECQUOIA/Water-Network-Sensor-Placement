@@ -6,9 +6,10 @@ These tests are slower than the unit tests and are marked "integration"; run the
 `pytest -m integration`, or skip them with `pytest -m "not integration"`.
 
 The last test checks the JSON logs committed under logs/ against the current code, with the vertex costs
-and network files the logged runs used (see logged_run_vertex_costs and logged_run_base_dir). Set the
-WDN_BASE_DIR environment variable to read Data/ from another folder; the test is skipped only if no
-Data/WDN_Data folder is found.
+and network files the logged runs used (see logged_run_vertex_costs and logged_run_base_dir). The
+Apulia, Fossolo and ZJ runs read logs/run_inputs, so the WDN_BASE_DIR environment variable, which reads
+Data/ from another folder, affects only the Modena runs. A run is skipped only if its own Data/WDN_Data
+folder is missing.
 """
 
 from __future__ import annotations
@@ -158,7 +159,6 @@ def logged_runs() -> list:
     return runs
 
 
-@pytest.mark.skipif(not (DATA_BASE_DIR / "Data" / "WDN_Data").is_dir(), reason=f"no Data/WDN_Data in {DATA_BASE_DIR}")
 @pytest.mark.parametrize("city,log_path", logged_runs())
 def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(city: str, log_path: Path) -> None:
     """Regression oracle: every logged energy must follow from the current code and the run's inputs.
@@ -169,9 +169,12 @@ def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(cit
     historical results until the runs are redone.
     """
     # Arrange
+    base_dir = logged_run_base_dir(city)
+    if not (base_dir / "Data" / "WDN_Data").is_dir():
+        pytest.skip(f"no Data/WDN_Data in {base_dir}")
     run = json.loads(log_path.read_text())
     with redirect_stdout(io.StringIO()):
-        coords, edges, water_consumption = network.WDN_network_data(city, base_dir=str(logged_run_base_dir(city)))
+        coords, edges, water_consumption = network.WDN_network_data(city, base_dir=str(base_dir))
     graph = network.Construct_Graph(city, coords, edges)
     vertex_cost, edge_weight = network.centrality(graph, water_consumption)
     vertex_cost = logged_run_vertex_costs(graph, vertex_cost)

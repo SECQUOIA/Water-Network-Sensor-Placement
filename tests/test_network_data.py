@@ -41,3 +41,24 @@ def test__check_network__given_extra_repeated_and_nan_consumption_rows__reports_
     assert any("not in the .inp file ['J-999']" in problem for problem in problems)
     assert any("repeated consumption rows ['J-2']" in problem for problem in problems)
     assert any("not finite ['J-1']" in problem for problem in problems)
+
+
+def test__check_network__given_rows_with_the_wrong_number_of_fields_or_a_bad_coordinate__reports_each(
+    tmp_path: Path,
+) -> None:
+    """The loaders read the TXT files by position, so an extra or missing field shifts every column."""
+    # Arrange
+    shutil.copytree(DATA_DIR / "Fossolo_WDN", tmp_path / "Fossolo_WDN")
+    nodes = tmp_path / "Fossolo_WDN" / "Fossolo_WDN_Nodes.txt"
+    edges = tmp_path / "Fossolo_WDN" / "Fossolo_WDN_Edges.txt"
+    nodes.write_text(nodes.read_bytes().decode().replace("J-1, 7111.65, 7532.36", "J-1, 7111.65", 1)
+                     .replace("J-2, 5679.61, 9538.83", "J-2, abc, 9538.83", 1), newline="")
+    edges.write_text(edges.read_bytes().decode().replace("J-1, J-17", "J-1, J-17, 3", 1), newline="")
+
+    # Act
+    problems = checker.check_network(tmp_path, "Fossolo")
+
+    # Assert
+    node_problem = next(problem for problem in problems if problem.startswith("node rows without"))
+    assert "'J-1'" in node_problem and "'J-2'" in node_problem
+    assert any(problem.startswith("edge rows without exactly two fields") for problem in problems)

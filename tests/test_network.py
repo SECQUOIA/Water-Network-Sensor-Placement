@@ -144,6 +144,17 @@ def test__centrality__given_a_network__keys_the_edge_weights_like_the_graph_edge
     assert set(edge_weight) == set(path_graph_abc.edges())
 
 
+def test__centrality__given_a_single_node__raises_value_error() -> None:
+    """networkx gives a lone node a degree centrality of 1, but deg(i) / (n - 1) is undefined for n = 1."""
+    # Arrange
+    graph = nx.Graph()
+    graph.add_node("a")
+
+    # Act / Assert
+    with pytest.raises(ValueError, match="two nodes"):
+        network.centrality(graph, {"a": 1.0})
+
+
 @pytest.mark.xfail(
     reason="BUG-09: a node missing from the consumption data is silently dropped from the vertex costs "
     "(the docstring promises a KeyError); build_Q_matrix then fails far from the cause",

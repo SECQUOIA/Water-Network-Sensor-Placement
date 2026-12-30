@@ -173,7 +173,7 @@ tests/                                one test file per src module (SEFOP mirror
 
 ```bash
 pip install -r requirements.txt
-pytest                                   # 86 passed, 13 xfailed
+pytest                                   # 96 passed, 13 xfailed
 pytest -m "not integration"              # fast unit tests only
 pytest -m integration                    # pipeline runs, and every JSON log in logs/ against its inputs
 WDN_BASE_DIR=/other/folder pytest        # read Data/ from another folder
