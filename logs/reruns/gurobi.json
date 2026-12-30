@@ -106,6 +106,8 @@
        "energy": 2.477741197301853,
        "bound": 2.477741197301853,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.477741197301845,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0008099079132080078,
        "attempts": 1
       },
@@ -153,6 +155,8 @@
        "energy": 2.4777411973018957,
        "bound": 2.4777411973018957,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.477741197301845,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0009829998016357422,
        "attempts": 1
       }
@@ -241,6 +245,8 @@
        "energy": 2.477741197301853,
        "bound": 2.477741197301853,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.477741197301845,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0008099079132080078,
        "attempts": 1
       },
@@ -295,6 +301,8 @@
        "energy": 2.4777411973019525,
        "bound": 2.4777411973019525,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.477741197301845,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0008690357208251953,
        "attempts": 1
       }
@@ -363,6 +371,8 @@
        "energy": 2.7042927159612304,
        "bound": 2.7042927159612304,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.7042927159612313,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0004930496215820312,
        "attempts": 1
       },
@@ -400,6 +410,8 @@
        "energy": 2.7042927159612447,
        "bound": 2.7042927159612447,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.7042927159612313,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0008978843688964844,
        "attempts": 1
       }
@@ -468,6 +480,8 @@
        "energy": 2.7042927159612304,
        "bound": 2.7042927159612304,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.7042927159612313,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0014450550079345703,
        "attempts": 1
       },
@@ -505,6 +519,8 @@
        "energy": 2.7042927159612447,
        "bound": 2.7042927159612447,
        "gap_percent": 0.0,
+       "best_feasible_f": 2.7042927159612313,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0009150505065917969,
        "attempts": 1
       }
@@ -579,6 +595,8 @@
        "energy": 3.6433933933933917,
        "bound": 3.6433933933933917,
        "gap_percent": 0.0,
+       "best_feasible_f": 3.6433933933933926,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0012488365173339844,
        "attempts": 1
       },
@@ -614,6 +632,8 @@
        "energy": 3.643393393393392,
        "bound": 3.643393393393392,
        "gap_percent": 0.0,
+       "best_feasible_f": 3.6433933933933926,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0011529922485351562,
        "attempts": 1
       }
@@ -678,6 +698,8 @@
        "energy": 3.6433933933933917,
        "bound": 3.6433933933933917,
        "gap_percent": 0.0,
+       "best_feasible_f": 3.6433933933933926,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0011479854583740234,
        "attempts": 1
       },
@@ -713,6 +735,8 @@
        "energy": 3.643393393393392,
        "bound": 3.643393393393392,
        "gap_percent": 0.0,
+       "best_feasible_f": 3.6433933933933926,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.00102996826171875,
        "attempts": 1
       }
@@ -822,6 +846,8 @@
        "energy": 5.5606982181778335,
        "bound": -1190.3361739524796,
        "gap_percent": 0.0,
+       "best_feasible_f": 5.5606982181778735,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.015231847763061523,
        "attempts": 1
       },
@@ -878,6 +904,8 @@
        "energy": 5.5606982181770945,
        "bound": -2.1224218720416133,
        "gap_percent": 0.0,
+       "best_feasible_f": 5.5606982181778735,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.020952939987182617,
        "attempts": 1
       }
@@ -984,6 +1012,8 @@
        "energy": 5.5606982181778335,
        "bound": -159.42381668980366,
        "gap_percent": 0.0,
+       "best_feasible_f": 5.5606982181778735,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.01108098030090332,
        "attempts": 1
       },
@@ -1047,6 +1077,8 @@
        "energy": 5.5606982181770945,
        "bound": -6493.195635573271,
        "gap_percent": 0.0,
+       "best_feasible_f": 5.5606982181778735,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.01621103286743164,
        "attempts": 1
       }
@@ -1137,6 +1169,8 @@
        "energy": 6.011699016519259,
        "bound": -335.66867755277906,
        "gap_percent": 0.0,
+       "best_feasible_f": 6.011699016519248,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.0416409969329834,
        "attempts": 1
       },
@@ -1192,6 +1226,8 @@
        "energy": 6.011699016519287,
        "bound": 3.523895200557212,
        "gap_percent": 0.0,
+       "best_feasible_f": 6.011699016519248,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.023128986358642578,
        "attempts": 1
       }
@@ -1275,6 +1311,8 @@
        "energy": 6.011699016519245,
        "bound": 6.011699016519245,
        "gap_percent": 0.0,
+       "best_feasible_f": 6.011699016519248,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.017997026443481445,
        "attempts": 1
       },
@@ -1330,6 +1368,8 @@
        "energy": 6.01169901651906,
        "bound": -4105.315693997701,
        "gap_percent": 0.0,
+       "best_feasible_f": 6.011699016519248,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.02215290069580078,
        "attempts": 1
       }
@@ -1608,6 +1648,8 @@
        "energy": 8.743703183521575,
        "bound": 2.9001743073319375,
        "gap_percent": 0.0,
+       "best_feasible_f": 8.74370318352182,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 1.0784339904785156,
        "attempts": 1
       },
@@ -1745,6 +1787,8 @@
        "energy": 8.743703184823971,
        "bound": -4162.107198797169,
        "gap_percent": 0.0,
+       "best_feasible_f": 8.74370318352182,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.2719860076904297,
        "attempts": 1
       }
@@ -1992,6 +2036,8 @@
        "energy": 8.743703183521575,
        "bound": -3132.849032996182,
        "gap_percent": 0.0,
+       "best_feasible_f": 8.74370318352182,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 1.2609398365020752,
        "attempts": 1
       },
@@ -2136,6 +2182,8 @@
        "energy": 8.743703185056802,
        "bound": -114657.2668570325,
        "gap_percent": 0.0,
+       "best_feasible_f": 8.74370318352182,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 1.1559538841247559,
        "attempts": 1
       }
@@ -2294,6 +2342,8 @@
        "energy": 9.522350852951604,
        "bound": 5.992059976455511,
        "gap_percent": 0.0,
+       "best_feasible_f": 9.522350852951483,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.2541370391845703,
        "attempts": 1
       },
@@ -2390,6 +2440,8 @@
        "energy": 9.52235085281427,
        "bound": 5.913509987664228,
        "gap_percent": 0.0,
+       "best_feasible_f": 9.522350852951483,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.2702629566192627,
        "attempts": 1
       }
@@ -2548,6 +2600,8 @@
        "energy": 9.522350852951604,
        "bound": -2066.3205637689894,
        "gap_percent": 0.0,
+       "best_feasible_f": 9.522350852951483,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.30820798873901367,
        "attempts": 1
       },
@@ -2644,6 +2698,8 @@
        "energy": 9.52235085281427,
        "bound": -100863.61738342259,
        "gap_percent": 0.0,
+       "best_feasible_f": 9.522350852951483,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 0.43435192108154297,
        "attempts": 1
       }
@@ -3081,6 +3137,8 @@
        "energy": 12.483548462063482,
        "bound": -4.291524900162903,
        "gap_percent": 0.02910126386454992,
+       "best_feasible_f": 12.483548462075582,
+       "best_feasible_gap_percent": 0.02910126386454992,
        "time_to_optimum_seconds": null,
        "attempts": 1
       },
@@ -3301,6 +3359,8 @@
        "energy": 12.483416347764432,
        "bound": -3578.4958460990642,
        "gap_percent": 0.028042443487465662,
+       "best_feasible_f": 12.483416322175064,
+       "best_feasible_gap_percent": 0.028042443487465662,
        "time_to_optimum_seconds": null,
        "attempts": 1
       }
@@ -3714,6 +3774,8 @@
        "energy": 12.50170269751834,
        "bound": -228.6037265198562,
        "gap_percent": 0.17456886561209495,
+       "best_feasible_f": 12.501702697524395,
+       "best_feasible_gap_percent": 0.17456886561209495,
        "time_to_optimum_seconds": null,
        "attempts": 1
       },
@@ -3941,6 +4003,8 @@
        "energy": 12.506172583438456,
        "bound": -5523273.163199862,
        "gap_percent": 0.2103852450086114,
+       "best_feasible_f": 12.506172551819628,
+       "best_feasible_gap_percent": 0.2103852450086114,
        "time_to_optimum_seconds": null,
        "attempts": 1
       }
@@ -4195,6 +4259,8 @@
        "energy": 13.415119935316397,
        "bound": 6.080995514984774,
        "gap_percent": 0.002057410471974941,
+       "best_feasible_f": 13.415119935314333,
+       "best_feasible_gap_percent": 0.002057410471974941,
        "time_to_optimum_seconds": null,
        "attempts": 1
       },
@@ -4360,6 +4426,8 @@
        "energy": 13.414843936217949,
        "bound": -4266.289769560222,
        "gap_percent": 0.0,
+       "best_feasible_f": 13.414843936910376,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 240.8118441104889,
        "attempts": 1
       }
@@ -4593,6 +4661,8 @@
        "energy": 13.414843936910984,
        "bound": -11656.172565509214,
        "gap_percent": 0.0,
+       "best_feasible_f": 13.414843936910376,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 235.41376090049744,
        "attempts": 1
       },
@@ -4751,6 +4821,8 @@
        "energy": 13.414843936334364,
        "bound": -89307.75706454247,
        "gap_percent": 0.0,
+       "best_feasible_f": 13.414843936910376,
+       "best_feasible_gap_percent": 0.0,
        "time_to_optimum_seconds": 212.99644494056702,
        "attempts": 1
       }

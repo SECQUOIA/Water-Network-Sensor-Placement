@@ -104,3 +104,29 @@ def test__committed_reruns__given_the_summary__has_one_matching_row_per_run():
         assert int(rows[name]["num_reads"]) == run["num_reads"]
         assert float(rows[name]["gap_percent"]) == pytest.approx(run["gap_percent"], abs=1e-12)
         assert float(rows[name]["run_time_seconds"]) == pytest.approx(run["run_time_seconds"], rel=1e-12)
+
+
+def _qubo_solves():
+    gurobi = _load("gurobi.json")["networks"]
+    return [(city, key, penalty, solve) for city, record in gurobi.items()
+            for key, entry in record["budgets"].items() for penalty, solve in entry.get("qubo", {}).items()]
+
+
+@pytest.mark.parametrize("city,key,penalty,solve", _qubo_solves(), ids=lambda value: str(value)[:20])
+def test__committed_gurobi__given_each_qubo_solve__has_times_and_gaps_that_recompute_from_its_incumbents(
+    city, key, penalty, solve
+):
+    # Arrange
+    f_star = _load("gurobi.json")["networks"][city]["budgets"][key]["f_star"]
+    incumbents = solve["incumbents"]
+    times = [entry["time_seconds"] for entry in incumbents]
+
+    # Act
+    best = rb.best_feasible_f(incumbents)
+
+    # Assert
+    assert times == sorted(times) and times[-1] <= solve["runtime_seconds"]
+    assert solve["best_feasible_f"] == best
+    assert solve["best_feasible_gap_percent"] == rb.gap_percent(best, f_star)
+    assert solve["gap_percent"] == rb.gap_percent(solve["f"] if solve["feasible"] else None, f_star)
+    assert solve["time_to_optimum_seconds"] == rb.time_to_optimum(incumbents, f_star)

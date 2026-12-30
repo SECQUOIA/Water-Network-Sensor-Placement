@@ -5,7 +5,9 @@ Written by `rerun_baselines.py`. The networks use the costs of #9 and the networ
 - `gurobi.json` has, for each network, `n`, the number of pipes and `s*`, the number of sensors Gurobi
   places with no budget. For each budget it has the Gurobi optimum `f*` of the constrained model, with the
   sensors placed, the time to the optimum and the time to the proof. It also has Gurobi's answer to the
-  QUBO with each penalty, with the same two times, the best answer, its bound and every incumbent.
+  QUBO with each penalty, with the same two times, the answer it ended with, its bound, every incumbent,
+  and the best incumbent that meets the budget with its gap to `f*`. In every committed QUBO solve that
+  best incumbent is the final answer.
 - `<network>_s<s>_<budget>_rho<penalty>_<solver>.json` is one sampler run. `penalty` is `2` for `rho = 2`
   or `nb` for the notebook's `rho = sum_i |c_i| + 1`. The file holds the seed, the solver settings, the
   time of the sampler calls, the fraction of feasible and of optimal reads, the best feasible objective and
@@ -62,5 +64,5 @@ At least 99.5% of the reads were feasible in every run, with either penalty.
 | Apulia | at most 5.1 ms | at most 1.5 ms | 8 of 8, in 2.4 to 139 s |
 | Fossolo | at most 11 ms | at most 1.3 ms | 4 of 4, in at most 6 ms |
 | ZJ | at most 18 ms | at most 42 ms | 1 of 8 |
-| Modena | at most 23 ms | 0.25 to 1.3 s | 0 of 8 |
+| Modena | at most 38 ms | 0.25 to 1.3 s | 0 of 8 |
 | Kentucky | at most 49 ms | 213 to 241 s in 3 of 8, the other 5 end 0.002% to 0.21% above `f*` | 0 of 8 |

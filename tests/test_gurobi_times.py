@@ -24,6 +24,8 @@ from src.network import centrality
 C = np.array([1.0, 2.0, 3.0])
 EDGES = np.array([[0, 1], [1, 2]])
 W = np.array([0.5, 0.25])
+APULIA_OPTIMA = {"n": 24, "pipes": 34, "s_star": 6, "budgets": {"3_equality": {
+        "s": 3, "budget": "equality", "f_star": 2.7042927159612313, "sensors": ["J-3", "J-6", "J-8"]}}}
 
 
 def _gurobi_available() -> bool:
@@ -247,6 +249,8 @@ def _tiny_bqm():
 
 def test__sample__given_a_time_limit_too_short_for_every_read__stops_at_the_limit() -> None:
     """Tabu search spends 20 ms per read, so 60 reads need about 1.2 s and a 0.5 s limit stops it early."""
+    pytest.importorskip("tabu")
+
     # Act
     result, seconds, settings = rb.sample("TabuSearch", _tiny_bqm(), 60, seed=1, time_limit=0.5)
 
@@ -282,8 +286,7 @@ def test__main__given_reuse_gurobi_with_a_different_time_limit__refuses_to_run(t
 @pytest.mark.integration
 def test__main__given_reuse_gurobi__runs_the_samplers_without_solving_again(tmp_path, monkeypatch) -> None:
     # Arrange
-    stored = {"settings": {"qubo_time_limit_seconds": 5.0}, "networks": {"Apulia": {
-        "n": 24, "s_star": 6, "budgets": {"3_equality": {"s": 3, "budget": "equality", "f_star": 2.704293}}}}}
+    stored = {"settings": {"qubo_time_limit_seconds": 5.0}, "networks": {"Apulia": APULIA_OPTIMA}}
     (tmp_path / "gurobi.json").write_text(json.dumps(stored))
     monkeypatch.setattr(rb, "gurobi_optima", lambda city: pytest.fail("Gurobi ran again"))
 
@@ -316,3 +319,168 @@ def test__sample__given_no_read_cap__samples_in_chunks_until_the_limit_is_used()
 def test__sample__given_neither_a_cap_nor_a_limit__refuses() -> None:
     with pytest.raises(ValueError):
         rb.sample("TabuSearch", _tiny_bqm(), None, seed=0)
+
+
+# Hardening: callback errors, solves without an incumbent, guards on stored files, seeds and threads.
+
+@needs_gurobi
+def test__gurobi_solve__given_a_callback_that_fails__stops_and_raises_the_callback_error(monkeypatch) -> None:
+    """Gurobi ignores errors raised in a callback, so without the guard the solve would run on."""
+    # Arrange
+    def broken(*args, **kwargs):
+        raise ValueError("broken incumbent")
+
+    monkeypatch.setattr(rb, "incumbent_entry", broken)
+
+    # Act / Assert
+    with pytest.raises(RuntimeError, match="logging an incumbent failed") as caught:
+        rb.gurobi_solve(C, EDGES, W, 1, "equality")
+    assert isinstance(caught.value.__cause__, ValueError)
+
+
+@needs_gurobi
+def test__gurobi_qubo_solve__given_no_time_for_a_first_incumbent__records_an_unreached_run() -> None:
+    # Arrange
+    Q = np.array([[-1.0, 2.0, 0.0], [0.0, -1.0, 2.0], [0.0, 0.0, -1.0]])
+
+    # Act
+    record = rb.gurobi_qubo_solve(Q, np.array([0.0]), 3, C, EDGES, W, 1, "equality", 1.0, time_limit=0.0)
+
+    # Assert
+    assert record["status"] == "time_limit"
+    assert record["f"] is None and record["energy"] is None and record["sensors"] == []
+    assert record["feasible"] is False and record["gap_percent"] is None
+    assert record["best_feasible_f"] is None and record["time_to_optimum_seconds"] is None
+
+
+def test__best_feasible_f__given_an_infeasible_last_incumbent__returns_the_best_feasible_one() -> None:
+    # Arrange
+    incumbents = [{"f": 5.0, "feasible": True}, {"f": 4.0, "feasible": True}, {"f": 1.0, "feasible": False}]
+
+    # Act / Assert
+    assert rb.best_feasible_f(incumbents) == 4.0
+    assert rb.best_feasible_f(incumbents[2:]) is None
+    assert rb.gap_percent(4.0, 2.0) == pytest.approx(100.0)
+    assert rb.gap_percent(2.0 + rb.OPT_TOL / 2, 2.0) == 0.0
+
+
+def test__retry_clock_jumps__given_two_jumps__succeeds_on_the_third_attempt_and_raises_after_three() -> None:
+    # Arrange
+    calls = []
+
+    def jumpy(fail_times):
+        calls.append(1)
+        if len(calls) <= fail_times:
+            raise rb.ClockJumpError("jump")
+        return "solved"
+
+    # Act / Assert
+    assert rb.retry_clock_jumps(jumpy, 2) == ("solved", 3)
+    calls.clear()
+    with pytest.raises(rb.ClockJumpError):
+        rb.retry_clock_jumps(jumpy, rb.CLOCK_ATTEMPTS)
+    assert len(calls) == rb.CLOCK_ATTEMPTS
+
+
+def test__main__given_gurobi_only_and_a_stored_gurobi_json__refuses_to_overwrite_it(tmp_path, monkeypatch) -> None:
+    # Arrange
+    (tmp_path / "gurobi.json").write_text("{}")
+    monkeypatch.setattr(rb, "gurobi_optima", lambda city: pytest.fail("Gurobi ran"))
+
+    # Act / Assert
+    with pytest.raises(SystemExit):
+        rb.main(["--networks", "Apulia", "--gurobi-only", "--out", str(tmp_path)])
+    assert (tmp_path / "gurobi.json").read_text() == "{}"
+
+
+def test__main__given_reuse_gurobi_without_qubo_solves__refuses_to_run(tmp_path) -> None:
+    # Arrange
+    stored = {"settings": {"qubo_time_limit_seconds": None}, "networks": {"Apulia": APULIA_OPTIMA}}
+    (tmp_path / "gurobi.json").write_text(json.dumps(stored))
+
+    # Act / Assert
+    with pytest.raises(SystemExit, match="no QUBO solves"):
+        rb.main(["--networks", "Apulia", "--reuse-gurobi", "--out", str(tmp_path)])
+
+
+@pytest.mark.parametrize(("field", "value", "message"), [
+    ("pipes", 33, "nodes and 33 pipes"),
+    ("sensors", ["J-1", "J-2", "J-4"], "now scores"),
+])
+def test__check_stored_optima__given_optima_that_no_longer_fit_the_network__raises(field, value, message) -> None:
+    # Arrange
+    record = json.loads(json.dumps(APULIA_OPTIMA))
+    target = record if field == "pipes" else record["budgets"]["3_equality"]
+    target[field] = value
+
+    # Act / Assert
+    with pytest.raises(SystemExit, match=message):
+        rb.check_stored_optima("Apulia", record)
+    rb.check_stored_optima("Apulia", APULIA_OPTIMA)
+
+
+def test__sample__given_zero_reads__raises() -> None:
+    with pytest.raises(ValueError, match="at least 1"):
+        rb.sample("SimulatedAnnealing", _tiny_bqm(), 0, seed=1, time_limit=1.0)
+
+
+def test__sample__given_a_seed_near_the_top__keeps_every_call_seed_below_2_to_the_31(monkeypatch) -> None:
+    # Arrange
+    seeds = []
+
+    def fake_call(solver, bqm, num_reads, seed):
+        seeds.append(seed)
+        sampleset = dimod.SampleSet.from_samples([{0: 0, 1: 0, 2: 0}] * num_reads, "BINARY", [0.0] * num_reads)
+        return sampleset, 0.001 * num_reads, {}
+
+    monkeypatch.setattr(rb, "_sample_call", fake_call)
+
+    # Act
+    rb.sample("SimulatedAnnealing", _tiny_bqm(), 100, seed=2**31 - 1, time_limit=10.0)
+
+    # Assert
+    assert len(seeds) >= 2
+    assert all(0 <= seed < 2**31 for seed in seeds)
+
+
+def test__module__given_import__caps_blas_and_openmp_at_one_thread() -> None:
+    """Spawned workers inherit these variables, so their NumPy uses one thread."""
+    import os
+
+    assert all(os.environ[name] == "1" for name in rb.ONE_THREAD)
+
+
+def test__main__given_reuse_gurobi_with_optima_of_an_older_network__refuses_to_run(tmp_path, monkeypatch) -> None:
+    # Arrange
+    stale = json.loads(json.dumps(APULIA_OPTIMA))
+    stale["pipes"] = 33
+    stored = {"settings": {"qubo_time_limit_seconds": 600.0}, "networks": {"Apulia": stale}}
+    (tmp_path / "gurobi.json").write_text(json.dumps(stored))
+    monkeypatch.setattr(rb, "run_one", lambda task: pytest.fail("the samplers ran"))
+
+    # Act / Assert
+    with pytest.raises(SystemExit, match="33 pipes"):
+        rb.main(["--networks", "Apulia", "--reuse-gurobi", "--out", str(tmp_path)])
+
+
+@needs_gurobi
+def test__gurobi_qubo_solve__given_an_infeasible_final_answer__reports_the_best_feasible_incumbent(monkeypatch) -> None:
+    """The QUBO's minimum puts a sensor on every node, which breaks s = 1. A feasible incumbent with f = 3
+    is added to the front of the log, so the best feasible f is 3 while the final answer has no gap."""
+    # Arrange
+    real = rb._optimize_logged
+
+    def with_an_early_feasible_incumbent(*args):
+        early = {"time_seconds": 0.0, "energy": 0.0, "f": 3.0, "sensors": 1, "feasible": True}
+        return [early, *real(*args)]
+
+    monkeypatch.setattr(rb, "_optimize_logged", with_an_early_feasible_incumbent)
+    Q = -np.eye(3)
+
+    # Act
+    record = rb.gurobi_qubo_solve(Q, np.array([0.0]), 3, C, EDGES, W, 1, "equality", 2.0, time_limit=10.0)
+
+    # Assert
+    assert record["feasible"] is False and record["gap_percent"] is None
+    assert record["best_feasible_f"] == 3.0
+    assert record["best_feasible_gap_percent"] == pytest.approx(50.0)
