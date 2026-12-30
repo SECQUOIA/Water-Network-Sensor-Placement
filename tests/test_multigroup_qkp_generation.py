@@ -14,7 +14,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import qkp.multigroup_qkp_generation as mg
 from qkp.multigroup_qkp_generation import (
+    ClockJumpWarning,
+    _best_known_entries,
     _log_if_better,
     _warn_on_clock_jump,
     instance_filename,
@@ -119,6 +122,8 @@ def test_multigroup_same_arguments_give_the_same_instance() -> None:
         {"small_fraction": 1.0},
         {"num_items": 12, "groups": 14},
         {"capacity": 100, "small_max": 300},
+        {"epsilon": -0.5},
+        {"small_max": 0},
     ],
 )
 def test_multigroup_rejects_arguments_that_cannot_give_an_instance(kwargs: dict) -> None:
@@ -176,8 +181,88 @@ def test_multigroup_gurobi_log_keeps_only_improvements() -> None:
 
 
 def test_multigroup_gurobi_log_warns_when_the_wall_clock_jumps() -> None:
-    with pytest.warns(UserWarning, match="incumbent times are too large"):
+    with pytest.warns(ClockJumpWarning, match="machine was awake"):
         _warn_on_clock_jump(gurobi_seconds=1800.0, monotonic_seconds=600.0)
+
+
+def test_multigroup_rejects_negative_epsilon_and_empty_noise_with_its_own_message() -> None:
+    args = {"num_items": 20, "capacity": 1000, "groups": 4, "pair_strength": 0.1,
+            "density": 25, "seed": 0}
+
+    for bad in ({"epsilon": -0.5}, {"small_max": 0}):
+        with pytest.raises(ValueError, match="epsilon >= 0 and small_max >= 1"):
+            multigroup_qkp_instance(**args | bad)
+
+
+def test_multigroup_write_refuses_to_save_times_after_a_clock_jump(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def jumping_solve(raw: dict, time_limit: float) -> dict:
+        _warn_on_clock_jump(gurobi_seconds=1800.0, monotonic_seconds=600.0)
+        return {"best_known_objective": 0}
+
+    monkeypatch.setattr(mg, "solve_with_incumbent_log", jumping_solve)
+    settings = [{"num_items": 12, "capacity": 1000, "groups": 3, "pair_strength": 0.5,
+                 "density": 100, "seed": 5, "small_max": 50}]
+
+    with pytest.raises(ClockJumpWarning):
+        write_multigroup_instances(settings, tmp_path, time_limit=30)
+
+    assert list(tmp_path.iterdir()) == []
+
+
+class _StoppedModel:
+    """Stand-in for a Gurobi model that stopped with the given bound."""
+
+    def __init__(self, bound: float) -> None:
+        self.ObjBound = bound
+
+
+def _tiny_instance(constant: float = 0) -> dict[str, Any]:
+    return {"num_items": 3, "capacity": 10, "weights": [6, 5, 4], "values": [7, 5, 0],
+            "quadratic_values": [{"items": [1, 2], "value": 3}], "constant": constant}
+
+
+def test_multigroup_entries_without_a_finite_bound_are_not_proven() -> None:
+    pytest.importorskip("gurobipy")
+    log = [{"time": 0.1, "objective": 7}]
+
+    entries = _best_known_entries(_tiny_instance(), [0], _StoppedModel(float("inf")), 1, log)
+
+    assert entries["proven_optimal"] is False
+    assert entries["gurobi"]["upper_bound"] is None
+    assert entries["gurobi"]["relative_gap"] is None
+
+
+def test_multigroup_entries_with_a_zero_objective_have_no_relative_gap() -> None:
+    pytest.importorskip("gurobipy")
+    log = [{"time": 0.1, "objective": 0}]
+
+    entries = _best_known_entries(_tiny_instance(), [2], _StoppedModel(8.0), 1, log)
+
+    assert entries["gurobi"]["upper_bound"] == 8
+    assert entries["gurobi"]["relative_gap"] is None
+
+
+def test_multigroup_entries_reject_a_final_choice_that_overfills() -> None:
+    pytest.importorskip("gurobipy")
+    log = [{"time": 0.1, "objective": 12}]
+
+    with pytest.raises(RuntimeError, match="overfills"):
+        _best_known_entries(_tiny_instance(), [0, 1], _StoppedModel(12.0), 1, log)
+
+
+def test_multigroup_gurobi_counts_the_constant_in_its_bound() -> None:
+    pytest.importorskip("gurobipy")
+    instance = _tiny_instance(constant=-4)
+
+    entries = mg.solve_with_incumbent_log(instance, time_limit=30)
+
+    # Items 1 and 2 fit (weight 9) and score 5 + 0 + 3 - 4 = 4, beating item 0 alone (3).
+    assert entries["best_known_objective"] == 4
+    assert entries["best_known_solution"] == [1, 2]
+    assert entries["proven_optimal"] is True
+    assert entries["gurobi"]["upper_bound"] == 4
 
 
 @pytest.mark.parametrize("path", MULTIGROUP_FILES, ids=lambda p: p.stem)
