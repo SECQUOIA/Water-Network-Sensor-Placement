@@ -141,3 +141,12 @@ def test__iterate_over_rho__given_an_inequality_budget__samples_the_inequality_q
     # Assert
     assert simulated_annealing_gaps == pytest.approx([0.0])
     assert tabu_gaps == pytest.approx([0.0])
+
+
+def test__coverage_and_iterate_over_rho__given_an_unknown_budget_and_nothing_to_run__raise_value_error() -> None:
+    """With an empty list of budgets or penalties, a bad budget string used to return empty results silently."""
+    # Act / Assert
+    with pytest.raises(ValueError, match="budget"):
+        experiments.coverage(None, [], None, None, None, budget="<=")
+    with pytest.raises(ValueError, match="budget"):
+        experiments.iterate_over_rho(None, {}, {}, 1, [], 1.0, budget="<=")

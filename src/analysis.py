@@ -2,6 +2,9 @@
 time to solution (TTS), the feasibility boundary and the approximation gap.
 """
 
+import math
+import operator
+
 import numpy as np
 import pandas as pd
 
@@ -157,10 +160,14 @@ def _sensor_count(sample, num_nodes=None):
     The count is a Python int. dimod stores sample values as int8, and summing those without a cast wraps
     around at 128 sensors.
     """
+    if num_nodes is not None:
+        num_nodes = operator.index(num_nodes)
+        if num_nodes < 0:
+            raise ValueError(f"num_nodes must be nonnegative, got {num_nodes}")
     if hasattr(sample, "items"):
         if num_nodes is None:
             return sum(int(value) for value in sample.values())
-        return sum(int(value) for label, value in sample.items() if int(label) < num_nodes)
+        return sum(int(value) for label, value in sample.items() if 0 <= int(label) < num_nodes)
     values = np.asarray(sample).ravel()
     return int(values.sum() if num_nodes is None else values[:num_nodes].sum())
 
@@ -183,12 +190,22 @@ def tts_99(single_run_time, p):
     -------
     float
         The TTS, in the unit of single_run_time: t when p >= 0.99, infinity when p = 0.
+
+    Raises
+    ------
+    ValueError
+        If single_run_time is not positive and finite, or p is NaN.
     """
-    if p >= 1:
-        return single_run_time
+    if not (math.isfinite(single_run_time) and single_run_time > 0):
+        raise ValueError(f"single_run_time must be positive and finite, not {single_run_time}")
+    if math.isnan(p):
+        raise ValueError("p is NaN")
+    if p >= 0.99:
+        return float(single_run_time)
     if p <= 0:
         return np.inf
-    return max(single_run_time, single_run_time * np.log(1 - 0.99) / np.log(1 - p))
+    # log1p keeps log(1 - p) nonzero for p far below 1e-16, where 1 - p rounds to 1.
+    return float(single_run_time * math.log(0.01) / math.log1p(-p))
 
 
 def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality", num_nodes=None):
@@ -215,7 +232,8 @@ def calculate_tts(sample_set, s, energy_threshold, exec_time, budget="equality",
         when it places at most s.
     num_nodes : int, optional
         Count only the first num_nodes variables as sensors, leaving out the slack bits of the inequality
-        QUBO. Default None counts every variable.
+        QUBO. Default None counts every variable. Pass num_nodes=len(G) for raw samples of the inequality
+        QUBO: without it the slack bits count as sensors and p_fea and p_opt come out too low.
     Returns
     -------
     tuple
@@ -280,7 +298,8 @@ def run_time_seconds(solver_name, timing):
     KeyError
         If the timing record does not hold the field this solver's time is read from.
     ValueError
-        If that field is empty, zero or negative, as when D-Wave did not report a run time.
+        If that field is empty, zero, negative, infinite, NaN or a bool, as when D-Wave did not report a
+        run time.
     """
     if solver_name not in RUN_TIME_FIELDS:
         raise ValueError(f"unknown solver {solver_name!r}; expected one of {sorted(RUN_TIME_FIELDS)}")
@@ -288,9 +307,10 @@ def run_time_seconds(solver_name, timing):
     if field not in timing:
         raise KeyError(f"the timing record of {solver_name} has no {field!r} field (it has {sorted(timing)})")
     value = timing[field]
-    if value is None or float(value) <= 0:
-        raise ValueError(f"the timing record of {solver_name} has no positive {field!r}: {value!r}")
-    return float(value) * seconds_per_unit
+    seconds = None if value is None or isinstance(value, bool) else float(value)
+    if seconds is None or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError(f"the timing record of {solver_name} has no positive finite {field!r}: {value!r}")
+    return seconds * seconds_per_unit
 
 
 def calculate_tts_seconds(sample_set, s, energy_threshold, solver_name, timing, budget="equality", num_nodes=None):

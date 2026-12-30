@@ -32,6 +32,23 @@ def _check_budget(budget):
         raise ValueError(f"budget must be {EQUALITY!r} or {INEQUALITY!r}, got {budget!r}")
 
 
+def _check_s(s):
+    """Returns the sensor budget s as a Python int, so NumPy integer budgets cannot wrap around.
+
+    Args:
+        s (int): The sensor budget. Any integer type, including NumPy integers, is accepted.
+    Returns:
+        int: s as a Python int.
+    Raises:
+        TypeError: If s is not an integer (for example 1.5).
+        ValueError: If s is negative.
+    """
+    s = operator.index(s)
+    if s < 0:
+        raise ValueError(f"the sensor budget s must be nonnegative, got {s}")
+    return s
+
+
 def slack_coefficients(s):
     """Returns the coefficients beta_1, ..., beta_K of the slack bits that encode the budget sum x <= s.
 
@@ -52,9 +69,7 @@ def slack_coefficients(s):
         >>> slack_coefficients(0)
         []
     """
-    s = operator.index(s)
-    if s < 0:
-        raise ValueError(f"the sensor budget s must be nonnegative, got {s}")
+    s = _check_s(s)
     if s == 0:
         return []
     K = s.bit_length()  # floor(log2 s) + 1 for s >= 1
@@ -89,7 +104,7 @@ def build_Q_matrix(G, VC, EB, s, rho, *, budget=EQUALITY):
     """
     _check_budget(budget)
     # A NumPy integer budget would wrap around in b^T b (int8 at s >= 12 with rho = 2), so use a Python int.
-    s = operator.index(s)
+    s = _check_s(s)
     nodes = list(G.nodes())
     vertex_cost = np.array([VC[node] for node in nodes], dtype=float)
     weight = EB
@@ -188,12 +203,14 @@ def MIQP(G, model_in, s, *, budget):
         pyo.ConcreteModel: The updated Pyomo model with the objective function and constraints added, or
         None if model_in is None.
     Raises:
-        ValueError: If budget is not "equality" or "inequality".
+        TypeError: If s is not an integer.
+        ValueError: If budget is not "equality" or "inequality", or s is negative.
     Examples:
         >>> model = MIQP(G, model, 5, budget="equality")
         >>> print(model.obj)
     """
     _check_budget(budget)
+    s = _check_s(s)
     if model_in is None:
         return None
     model = model_in.clone()
@@ -227,13 +244,16 @@ def QUBO(G, model_in, s, rho, *, budget=EQUALITY):
         pyo.ConcreteModel: The updated Pyomo model with the QUBO objective function added, or None if
         model_in is None.
     Raises:
-        ValueError: If budget is not "equality" or "inequality".
+        TypeError: If s is not an integer.
+        ValueError: If budget is not "equality" or "inequality", or s is negative.
     Examples:
         >>> model = QUBO(G, model, 5, 0.1)
         >>> model = QUBO(G, model, 5, 0.1, budget="inequality")
         >>> print(model.obj)
     """
     _check_budget(budget)
+    # A NumPy integer s would wrap around in (budget_row - s) ** 2, so use a Python int (as build_Q_matrix).
+    s = _check_s(s)
     if model_in is None:
         return None
     model = model_in.clone()
