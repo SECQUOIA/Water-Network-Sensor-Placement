@@ -17,7 +17,8 @@ Four solvers sample each weighting.
 - ``simulated_quantum_annealing``, OpenJij's ``SQASampler`` with 1000 sweeps and 8
   Trotter slices, in place of a quantum annealer.
 - ``gurobi``, which solves each weighted sum to optimality on one thread and so
-  returns one supported point per weighting.
+  returns one supported point per weighting. A solve that the time limit stops
+  returns nothing.
 
 Every solver gets the same resources, one thread and the same time limit per
 network, 600 s by default, and samples new weightings until the next one would
@@ -27,7 +28,8 @@ solver time, the number of weightings and the hypervolume of the nondominated
 samples. Where an exact front from ``multiobjective.py`` exists, it also records
 the hypervolume ratio and how many exact and supported front points the samples
 found. Only the calls to the samplers and to Gurobi are timed, not the
-bookkeeping.
+bookkeeping. Each run record also stores the package versions, the number of runs
+at a time and the load average when the run started.
 
 Run from the repository root (needs ``numpy``, ``scipy``, ``dimod``,
 ``dwave-samplers``, ``openjij`` and ``gurobipy``)::
@@ -42,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import os
 import platform
 import time
@@ -51,7 +54,14 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
-import numpy as np
+# Every run gets one thread. BLAS and OpenMP read these variables once, when NumPy is first
+# imported, so set them before importing NumPy, and start the workers fresh (spawn) so that their
+# NumPy reads them too.
+ONE_THREAD = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+for _name in ONE_THREAD:
+    os.environ[_name] = "1"
+
+import numpy as np  # noqa: E402
 
 from qkp.multiobjective import (
     DECIMALS,
@@ -73,7 +83,7 @@ SETTINGS: dict[str, dict[str, Any]] = {
     "simulated_annealing": {"num_sweeps": 1000, "beta_schedule_type": "geometric"},
     "tabu": {"timeout_ms": 20},
     "simulated_quantum_annealing": {"num_sweeps": 1000, "trotter": 8},
-    "gurobi": {"threads": 1, "mip_gap": 0.0},
+    "gurobi": {"threads": 1, "mip_gap": 0.0, "optimality_tol": 1e-9, "objective_scale": 1000.0},
 }
 DEFAULT_TIME_LIMIT = 600.0
 DEFAULT_READS = 100
@@ -102,6 +112,16 @@ def objective_scale(objectives: SensorObjectives) -> tuple[np.ndarray, np.ndarra
     return ideal, objectives.reference_point() - ideal
 
 
+def scaled_weights(weighting: np.ndarray, scale: np.ndarray) -> np.ndarray:
+    """Return ``weighting / scale``, with 0 for an objective whose range is 0.
+
+    An objective with a zero range is the same for every placement, so it cannot
+    change which placement is best and gets no weight.
+    """
+    weighting = np.asarray(weighting, dtype=float)
+    return np.divide(weighting, scale, out=np.zeros_like(weighting), where=scale > 0)
+
+
 def normalized_weighted_qubo(
     objectives: SensorObjectives, weighting: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, float]:
@@ -112,7 +132,7 @@ def normalized_weighted_qubo(
         pipe in ``objectives.edges`` order, and the constant.
     """
     ideal, scale = objective_scale(objectives)
-    scaled = np.asarray(weighting, dtype=float) / scale
+    scaled = scaled_weights(weighting, scale)
     linear, quadratic, constant = weighted_qubo(objectives, tuple(scaled))
     return linear, quadratic, constant - float(scaled @ ideal)
 
@@ -180,15 +200,22 @@ class GurobiWeightedSum:
     The model is built once. ``f2`` is linear in ``y_ij >= 1 - x_i - x_j``, the
     indicator that pipe ``(i, j)`` has no sensor at either end, and each call only
     changes the objective. Gurobi runs on one thread with a zero optimality gap
-    and an optimality tolerance of 1e-9. At the default 1e-6 it returned a few
-    weighted-sum answers that were not optimal, which are unsupported points.
+    and an optimality tolerance of 1e-9. The scaled weighted sum lies in
+    ``[0, 1]``, so it is multiplied by 1000 before solving. Without that factor a
+    few answers on the larger networks were up to 1e-6 above the optimum, and
+    such answers can be unsupported points.
     """
 
     def __init__(self, objectives: SensorObjectives) -> None:
         import gurobipy as gp
 
         self.objectives = objectives
-        self.env = gp.Env(params={"OutputFlag": 0, "Threads": 1, "MIPGap": 0.0, "OptimalityTol": 1e-9})
+        settings = SETTINGS["gurobi"]
+        self.objective_scale = settings["objective_scale"]
+        self.env = gp.Env(params={
+            "OutputFlag": 0, "Threads": settings["threads"], "MIPGap": settings["mip_gap"],
+            "OptimalityTol": settings["optimality_tol"],
+        })
         self.model = gp.Model(env=self.env)
         n = objectives.num_nodes
         self.x = self.model.addMVar(n, vtype=gp.GRB.BINARY)
@@ -201,13 +228,14 @@ class GurobiWeightedSum:
         """Return the best placement of one weighted sum as a 1 x n matrix, and the solve seconds.
 
         ``time_limit`` caps the seconds of this solve, so one hard weighting cannot run past
-        the budget of a run. A solve stopped by it returns its incumbent, or a 0 x n matrix
-        when it has none. ``self.time_limited`` counts the solves it stopped.
+        the budget of a run. A solve stopped by it returns a 0 x n matrix, even when it has
+        an incumbent, because an incumbent that is not proven optimal may be an unsupported
+        point. ``self.time_limited`` counts the solves it stopped.
         """
         import gurobipy as gp
 
-        ideal, scale = objective_scale(self.objectives)
-        l1, l2, l3 = np.asarray(weighting, dtype=float) / scale
+        _, scale = objective_scale(self.objectives)
+        l1, l2, l3 = self.objective_scale * scaled_weights(weighting, scale)
         self.model.setObjective(
             (l1 * self.objectives.costs + l3) @ self.x + (l2 * self.objectives.weights) @ self.y,
             gp.GRB.MINIMIZE,
@@ -218,9 +246,8 @@ class GurobiWeightedSum:
         seconds = time.perf_counter() - start
         if self.model.Status == gp.GRB.TIME_LIMIT:
             self.time_limited += 1
-            if self.model.SolCount == 0:
-                return np.empty((0, self.objectives.num_nodes), dtype=np.int8), seconds
-        elif self.model.Status != gp.GRB.OPTIMAL:
+            return np.empty((0, self.objectives.num_nodes), dtype=np.int8), seconds
+        if self.model.Status != gp.GRB.OPTIMAL:
             raise RuntimeError(f"Gurobi status {self.model.Status}")
         return (self.x.X > 0.5).astype(np.int8)[None, :], seconds
 
@@ -399,8 +426,10 @@ def versions() -> dict[str, str | None]:
 
 
 def _run(task: tuple) -> dict[str, Any]:
-    name, solver, time_limit, num_reads, out = task
+    name, solver, time_limit, num_reads, out, workers = task
+    load = list(os.getloadavg())
     record = sample_front(name, solver, time_limit, num_reads)
+    record["environment"] = {"versions": versions(), "workers": workers, "load_average_at_start": load}
     write_points_json(Path(out, f"{name}_{solver}.json"), record)
     final = record["trace"][-1]
     print(f"{name} {solver}: {final['points']} points, normalized HV {final['normalized_hypervolume']:.4f}, "
@@ -421,21 +450,18 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    settings = {"versions": versions(), "threads": 1, "time_limit_seconds": args.time_limit,
-                "reads_per_weighting": args.reads, "workers": args.workers,
-                "load_average_at_start": list(os.getloadavg())}
-    tasks = [(name, solver, args.time_limit, args.reads, str(args.out))
+    tasks = [(name, solver, args.time_limit, args.reads, str(args.out), args.workers)
              for name in args.networks for solver in args.solvers]
     tasks.sort(key=lambda task: int(task[0].split("_")[-1][:-5]), reverse=True)
     if args.workers > 1:
-        with ProcessPoolExecutor(args.workers) as pool:
+        with ProcessPoolExecutor(args.workers, mp_context=multiprocessing.get_context("spawn")) as pool:
             records = list(pool.map(_run, tasks))
     else:
         records = [_run(task) for task in tasks]
     summary_path = args.out / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
     summary.setdefault("runs", {})
-    summary["settings"] = settings
+    summary.pop("settings", None)  # each run stores its own settings and environment
     for record in records:
         summary["runs"][f"{record['network']}_{record['solver']}"] = record
     summary_path.write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")

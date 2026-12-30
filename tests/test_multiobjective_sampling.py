@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib.util
 import itertools
 import json
+import os
 from pathlib import Path
 
 import networkx as nx
@@ -282,14 +283,63 @@ def test__gurobi_weighted_sum__given_each_weighting__returns_a_brute_force_minim
         solver.close()
 
 
-
-def test__gurobi_weighted_sum__uses_an_optimality_tolerance_of_1e_9() -> None:
+@needs_gurobi
+def test__gurobi_weighted_sum__uses_an_optimality_tolerance_of_1e_9_and_scales_the_objective_by_1000() -> None:
     """At the default 1e-6 Gurobi returned unsupported points on ZJ, Modena and Kentucky."""
     solver = ms.GurobiWeightedSum(_objectives(5))
     try:
         assert solver.model.Params.OptimalityTol == 1e-9
+        assert solver.objective_scale == 1000.0
+        assert ms.SETTINGS["gurobi"]["optimality_tol"] == 1e-9
     finally:
         solver.close()
+
+
+@needs_gurobi
+def test__gurobi_weighted_sum__given_kentucky_weighting_296__no_committed_placement_beats_its_answer() -> None:
+    """Oracle: the placements of the committed Kentucky archive, scored unrounded.
+
+    Without the factor of 1000 Gurobi stops 7.3e-7 above the optimum of this weighting, and a placement in
+    the archive scores lower than its answer.
+    """
+    # Arrange
+    name = "kentucky_859nodes"
+    objectives = mo.sensor_objectives(json.loads(ms.instance_path(name).read_text(encoding="utf-8")))
+    ideal, scale = ms.objective_scale(objectives)
+    record = json.loads((ms.RESULTS_DIR / f"{name}_gurobi.json").read_text(encoding="utf-8"))
+    X = np.zeros((len(record["points"]), objectives.num_nodes), dtype=np.int8)
+    for row, point in enumerate(record["points"]):
+        X[row, point["sensors"]] = 1
+    archive = (objectives.evaluate_many(X) - ideal) / scale
+    weighting = ms.random_weightings(296, seed=0)[-1]
+    solver = ms.GurobiWeightedSum(objectives)
+
+    try:
+        # Act
+        placement, _ = solver.solve(weighting)
+    finally:
+        solver.close()
+
+    # Assert
+    value = ((objectives.evaluate(placement[0]) - ideal) / scale) @ weighting
+    assert value <= (archive @ weighting).min() + 1e-9
+
+
+def test__scaled_weights__given_an_objective_with_zero_range__gives_it_no_weight_without_a_warning() -> None:
+    # Arrange
+    weighting, scale = np.array([0.2, 0.5, 0.3]), np.array([2.0, 0.0, 4.0])
+
+    # Act
+    with np.errstate(all="raise"):
+        scaled = ms.scaled_weights(weighting, scale)
+
+    # Assert
+    assert scaled.tolist() == [0.1, 0.0, 0.075]
+
+
+def test__module__given_import__caps_blas_and_openmp_at_one_thread() -> None:
+    """Spawned workers inherit these variables, so their NumPy uses one thread."""
+    assert all(os.environ[name] == "1" for name in ms.ONE_THREAD)
 
 
 def test__sample_front__given_gurobi__passes_each_solve_the_time_left_in_the_run(monkeypatch, tmp_path) -> None:
@@ -335,14 +385,52 @@ def test__gurobi_weighted_sum__given_no_time_left__returns_without_an_error_and_
         placement, seconds = solver.solve(np.array([0.2, 0.5, 0.3]), time_limit=0.0)
 
         # Assert
-        assert placement.shape in {(0, objectives.num_nodes), (1, objectives.num_nodes)}
+        assert placement.shape == (0, objectives.num_nodes), "an unproven incumbent must not be returned"
         assert seconds < 1.0
         assert solver.time_limited == 1
     finally:
         solver.close()
 
+@needs_gurobi
+def test__gurobi_weighted_sum__given_a_stop_with_an_unproven_incumbent__returns_no_placement() -> None:
+    """A fake model reports a time-limit stop that holds an incumbent, which may be an unsupported point."""
+    # Arrange
+    import gurobipy as gp
+
+    class TimedOutWithIncumbent:
+        Status = gp.GRB.TIME_LIMIT
+        SolCount = 1
+        Params = type("Params", (), {"TimeLimit": None})()
+
+        def setObjective(self, *args) -> None:
+            pass
+
+        def optimize(self) -> None:
+            pass
+
+    objectives = _objectives(6)
+    solver = ms.GurobiWeightedSum(objectives)
+    real = solver.model
+    solver.model = TimedOutWithIncumbent()
+
+    try:
+        # Act
+        placement, _ = solver.solve(np.array([0.2, 0.5, 0.3]), time_limit=1.0)
+    finally:
+        solver.model = real
+        solver.close()
+
+    # Assert
+    assert placement.shape == (0, objectives.num_nodes)
+    assert solver.time_limited == 1
+
+
 RESULTS = sorted(ms.RESULTS_DIR.glob("*_*.json")) if ms.RESULTS_DIR.exists() else []
 RESULTS = [path for path in RESULTS if path.name != "summary.json"]
+RECORD_KEYS = {
+    "network", "instance_file", "solver", "settings", "num_weightings", "time_limited_solves", "weighting_seed",
+    "num_nodes", "reference_point", "ideal_point", "trace", "points", "environment",
+}
 
 
 @pytest.mark.parametrize("path", RESULTS, ids=[path.stem for path in RESULTS])
@@ -376,3 +464,37 @@ def test__committed_results__given_each_run__recompute_from_their_placements_and
         for point in np.round(stored, mo.DECIMALS):
             beaten = np.all(point <= rounded_exact, axis=1) & np.any(point < rounded_exact, axis=1)
             assert not beaten.any(), "a sample dominates a point of the exact front"
+        found = ms._keys(stored)
+        supported = exact[[p["supported"] for p in front["points"]]]
+        assert final["exact_points_found"] == len(found & ms._keys(exact))
+        assert final["supported_points_found"] == len(found & ms._keys(supported))
+
+
+@pytest.mark.parametrize("path", RESULTS, ids=[path.stem for path in RESULTS])
+def test__committed_results__given_each_run__have_every_field_a_monotone_trace_and_match_the_summary(
+    path: Path,
+) -> None:
+    # Arrange
+    record = json.loads(path.read_text(encoding="utf-8"))
+    summary = json.loads((ms.RESULTS_DIR / "summary.json").read_text(encoding="utf-8"))
+    trace = record["trace"]
+
+    # Act
+    steps = {key: np.diff([entry[key] for entry in trace]) for key in ("seconds", "weightings", "reads")}
+    growth = np.diff([entry["hypervolume"] for entry in trace])
+
+    # Assert
+    assert RECORD_KEYS <= set(record)
+    assert set(record["environment"]) == {"versions", "workers", "load_average_at_start"}
+    assert record["solver"] == "gurobi" or record["time_limited_solves"] == 0
+    assert all((step >= 0).all() for step in steps.values()) and (steps["weightings"] > 0).all()
+    assert (growth >= -1e-9 * trace[-1]["hypervolume"]).all()
+    assert record["num_weightings"] == trace[-1]["weightings"]
+    assert trace[-1]["seconds"] <= 1.01 * record["settings"]["time_limit_seconds"]
+    assert summary["runs"][path.stem] == {key: value for key, value in record.items() if key != "points"}
+
+
+def test__committed_summary__lists_exactly_the_committed_runs() -> None:
+    summary = json.loads((ms.RESULTS_DIR / "summary.json").read_text(encoding="utf-8"))
+    assert set(summary) == {"runs"}
+    assert set(summary["runs"]) == {path.stem for path in RESULTS}
