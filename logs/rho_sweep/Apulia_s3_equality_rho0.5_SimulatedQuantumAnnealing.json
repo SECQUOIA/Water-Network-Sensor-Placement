@@ -32,11 +32,11 @@
   "3": 6011
  },
  "within_fraction": 0.4558309765430045,
- "tts99_within_seconds": 0.03777787479399806,
+ "tts99_within_seconds": 0.03777787479399805,
  "sufficient_bound": 0.18821946659210226,
  "tts99_optimal_par_seconds": 0.0880637754763352,
  "optimal_reached": true,
- "tts99_within_par_seconds": 0.03777787479399806,
+ "tts99_within_par_seconds": 0.03777787479399805,
  "within_reached": true,
  "critical_rho": 0.18821946659210198,
  "rho_over_critical": 2.6564733661878357

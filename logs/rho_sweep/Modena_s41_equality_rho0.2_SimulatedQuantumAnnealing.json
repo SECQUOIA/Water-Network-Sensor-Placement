@@ -32,11 +32,11 @@
   "41": 190
  },
  "within_fraction": 0.005263157894736842,
- "tts99_within_seconds": 139.18314254766653,
+ "tts99_within_seconds": 139.183142547667,
  "sufficient_bound": 0.07506230338201023,
  "tts99_optimal_par_seconds": 300.0,
  "optimal_reached": false,
- "tts99_within_par_seconds": 139.18314254766653,
+ "tts99_within_par_seconds": 139.183142547667,
  "within_reached": true,
  "critical_rho": 0.04142427014415162,
  "rho_over_critical": 4.828087478766032

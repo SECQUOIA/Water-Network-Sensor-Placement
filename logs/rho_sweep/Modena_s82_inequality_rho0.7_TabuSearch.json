@@ -92,11 +92,11 @@
   "82": 14
  },
  "within_fraction": 0.07620416966211359,
- "tts99_within_seconds": 1.252385749634721,
+ "tts99_within_seconds": 1.252385749634722,
  "sufficient_bound": 0.026516696848384216,
  "tts99_optimal_par_seconds": 300.0,
  "optimal_reached": false,
- "tts99_within_par_seconds": 1.252385749634721,
+ "tts99_within_par_seconds": 1.252385749634722,
  "within_reached": true,
  "critical_rho": 0.0,
  "rho_over_critical": null

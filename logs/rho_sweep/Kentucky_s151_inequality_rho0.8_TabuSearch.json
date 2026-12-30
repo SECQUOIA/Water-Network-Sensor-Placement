@@ -104,11 +104,11 @@
   "151": 3
  },
  "within_fraction": 0.01132852729145211,
- "tts99_within_seconds": 12.481155194667885,
+ "tts99_within_seconds": 12.481155194667831,
  "sufficient_bound": 0.029346343811603032,
  "tts99_optimal_par_seconds": 300.0,
  "optimal_reached": false,
- "tts99_within_par_seconds": 12.481155194667885,
+ "tts99_within_par_seconds": 12.481155194667831,
  "within_reached": true,
  "critical_rho": 0.0,
  "rho_over_critical": null
