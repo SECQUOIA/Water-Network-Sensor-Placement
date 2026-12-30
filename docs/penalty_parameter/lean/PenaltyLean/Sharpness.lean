@@ -478,8 +478,8 @@ theorem prop7b_tie (s : ℕ) {wt : ℝ} (hwt : 0 < wt) :
 
 /-- **Proposition 11(b).**  For the `s + 1` disjoint pipes of Proposition 7(b) and any slack
 encoding, `ρ̄_≤ = w`, `M_s = w`, and for every `ρ < w` every minimizer of `G_ρ` places more
-than `s` sensors.  (For `ρ < 0` the note's argument does not apply; the claim still holds,
-by comparison with the point that sets every bit to `1`.) -/
+than `s` sensors.  (For `ρ < 0` the proof compares with the point that sets every bit to `1`,
+as the note's proof now does too.) -/
 theorem prop11b_pipes (s : ℕ) {wt : ℝ} (hwt : 0 < wt) (enc : Slack s) :
     rhoBarLe (pipes (s + 1)) (fun _ => 0) (fun _ => wt) = wt ∧
       MLe (pipes (s + 1)) (fun _ => 0) (fun _ => wt) s = wt ∧

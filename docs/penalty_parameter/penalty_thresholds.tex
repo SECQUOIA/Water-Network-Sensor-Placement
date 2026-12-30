@@ -43,10 +43,11 @@ balanced minimum-cut threshold, these values do not grow with $n$: a single sens
 move changes the objective only through its own neighborhood. Both thresholds are
 sharp for every instance, because the exact critical penalty attains them at the
 extreme budgets $s\in\{0,n\}$. For the costs and edge-betweenness weights built
-by the repository's \texttt{centrality} from nonnegative demands, $\rho=2$ is
-strictly exact on every graph, for every equality budget $s\le n-1$ and every
-inequality budget, and for every weighted sum of the two parts of the objective other
-than the cost part alone, while the rule $\rho=\sum_i|c_i|+1$ used in the notebook grows
+by the repository's \texttt{centrality} on $n\ge2$ nodes from nonnegative demands that
+are not all zero, $\rho=2$ is strictly exact on every graph, for every equality budget
+$s\le n-1$ and every inequality budget. It stays so for every weighted sum
+$\lambda_1f_1+\lambda_2f_2$ of the cost part $f_1$ and the pipe part $f_2$ with
+$\lambda_1,\lambda_2\in[0,1]$, except $\lambda=(1,0)$ with the equality budget, while the rule $\rho=\sum_i|c_i|+1$ used in the notebook grows
 from $5.8$ to $112$ across those networks. Finally, the exact per-instance critical penalty is
 an explicit function of the coverage curve, and it vanishes at the budget the
 notebook selects: there the penalty enforces nothing and only rescales the energy
@@ -60,9 +61,9 @@ definitions of $f$, $F_\rho$, $G_\rho$, the sorted values, the critical penaltie
 repository costs and the normalized edge betweenness, which is built from counts of
 shortest walks, so Lemma~\ref{lem:betweenness} is proved there rather than assumed.
 Every main theorem depends only on Lean's standard axioms, a CI job checks this on
-every change, and the README of that folder maps each result to its Lean theorem. The
-formalization also shows that the hypothesis $\rble>0$ of
-Theorem~\ref{thm:le-boundary} is not needed, that $n\ge2$ suffices in
+every change to that folder, and the README of that folder maps each result to its Lean theorem. The
+formalization also shows that Theorem~\ref{thm:le-boundary} needs no hypothesis
+$\rble>0$, that $n\ge2$ suffices in
 Corollary~\ref{cor:wdn}, that the corollary holds on every graph for $s\le n-1$ and
 not only when no vertex is adjacent to all others, and that Proposition~\ref{prop:le-sharp}(b) needs a separate
 argument for $\rho<0$, which its proof below now gives.
@@ -102,7 +103,7 @@ M_k:=\min\Bigl\{f(\x):\textstyle\sum_i x_i\le k\Bigr\}=\min_{j\le k}m_j .
 \label{eq:coverage}
 \end{equation}
 The sequence $(M_k)$ is the curve computed by \texttt{coverage} in
-\texttt{src/experiments.py}, whose \texttt{MIQP} uses $\sum_ix_i\le s$.
+\texttt{src/experiments.py} with the inequality budget $\sum_ix_i\le s$.
 
 \paragraph{Equality budget.}
 For a budget $0\le s\le n$, the constrained problem has optimal value $m_s$ and
@@ -377,7 +378,7 @@ $\tilde\x$. Conversely every optimal $\x$ extends to the minimizer $(\x,\y_\x)$.
 
 \begin{theorem}[Boundary case $\rho=\bar\rho_{\le}$]
 \label{thm:le-boundary}
-If $\rble>0$, then $\min G_{\rble}=M_s$, although infeasible optimal ties may occur.
+$\min G_{\rble}=M_s$, although infeasible optimal ties may occur.
 \end{theorem}
 
 \begin{proof}
@@ -519,10 +520,12 @@ $\lambda_1<1$ or $\lambda_2>0$. If $\lambda_1<1$ every cost satisfies
 $\lambda_1c_i\le2\lambda_1<2$, and if $\lambda_2>0$ the pipe $\{i,j\}$ in that proof
 still has weight $\lambda_2w_{ij}>0$. So $\rho=2$ is strictly exact on every graph for
 every weighting other than $\lambda=(1,0)$, every equality budget $s\le n-1$ and every
-inequality budget. The cost-only weighting $\lambda=(1,0)$ needs a condition such as
-$\Delta\le n-2$. On the complete graph with equal demands every cost is $2$ and every pipe weight is
-multiplied by $0$, so removing a sensor from an optimal placement gives a tie for every
-budget $1\le s\le n$. One penalty serves every weighted sum of the two objectives.
+inequality budget. For the inequality budget this also holds at $\lambda=(1,0)$,
+since every $a_i=-c_i\le0$ gives $\rble=0$. For the equality budget, the cost-only
+weighting $\lambda=(1,0)$ needs a condition such as $\Delta\le n-2$. On the complete graph
+with equal demands every cost is $2$ and every pipe weight is multiplied by $0$, so
+removing a sensor from an optimal placement gives a tie for every equality budget
+$1\le s\le n$. One penalty serves every weighted sum of the two objectives.
 
 Table~\ref{tab:networks} evaluates the thresholds on every network in
 \texttt{Data/WDN\_Data}. In every network $\rbeq=\max_ic_i$, between $1.002$
@@ -667,10 +670,12 @@ linearly in $n$, reaching $112$ on Kentucky.
 There is no conflict between these values: $\rho_{\rm nb}$ is exact because it
 exceeds $\rbeq$, and $\rbeq$ is the worst case of $\rho^\star(s)$ over budgets.
 
-\paragraph{Practical guidance.} Use $\rho=2$ for every network and every budget
-$s\le n-1$, or
-$\rbeq(s)(1+\varepsilon)$ from Corollary~\ref{cor:eq-budget} when a smaller value is
-wanted for a fixed budget. At $s^\ast$, any small $\rho>0$ is exact. The penalty
+\paragraph{Practical guidance.} When the costs come from \texttt{centrality} on
+$n\ge2$ nodes with nonnegative demands that are not all zero, as in every network of
+Table~\ref{tab:networks}, use $\rho=2$ for every equality budget $s\le n-1$ and every
+inequality budget (Corollary~\ref{cor:wdn}). For other costs, such as networks with
+negative demands, or when a smaller value is wanted for a fixed budget, use
+$\rbeq(s)(1+\varepsilon)$ from Corollary~\ref{cor:eq-budget}. At $s^\ast$, any small $\rho>0$ is exact. The penalty
 sets the scale of $Q$: the diagonal entries are
 $c_i-W_i+\rho(1-2s)$, which for Modena ($s=87$) is about $-8012$ at
 $\rho_{\rm nb}=46.31$ against about $-346$ at $\rho=2$, a dynamic range $23$ times
@@ -707,7 +712,9 @@ the slack bits, on $300$ random connected graphs with $n\le9$ (seed
 $20261007$), half scored with \texttt{centrality} and half with generic
 $c_i\sim U[-1,2]$, $w_{ij}\sim U[0,2]$;
 \item the sharpness families of Propositions~\ref{prop:eq-sharp}(b)--(c)
-and~\ref{prop:le-sharp}(b).
+and~\ref{prop:le-sharp}(b), the latter at $\rho=0.99$ and at $\rho=-1$;
+\item Corollary~\ref{cor:wdn} at $\rho=2$ on every graph with $2\le n\le6$ that has a
+vertex adjacent to all others, for every budget and three weightings.
 \end{itemize}
 It also computes Tables~\ref{tab:networks} and~\ref{tab:rhostar}, which it writes
 to \texttt{penalty\_thresholds\_results.json}.

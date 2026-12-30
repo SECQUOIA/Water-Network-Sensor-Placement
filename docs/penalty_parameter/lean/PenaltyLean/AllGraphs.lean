@@ -294,6 +294,22 @@ theorem corollary13_weighted_rho_two_exact_all_graphs [Nonempty V]
   · have h2 := weighted_rhoBarLe_le (G := G) hn hq hqmax h₁0 h₁1 h₂1
     exact theorem8_strict_exact_le hw enc (by linarith)
 
+/-- **Corollary 13 on every graph, weighted sum, inequality budget, `ρ = 2`.** For `n ≥ 2`,
+`q ≥ 0`, `max q > 0` and `λ₁, λ₂ ∈ [0, 1]`, including the cost part alone `λ = (1, 0)`, the
+penalty `ρ = 2` is strictly exact for `λ₁ f₁ + λ₂ f₂`, every inequality budget and every slack
+encoding. Only the equality budget needs `λ₁ < 1` or `λ₂ > 0`. -/
+theorem corollary13_weighted_rho_two_exact_le_all_graphs [Nonempty V]
+    (hn : 2 ≤ Fintype.card V) {q : V → ℝ} (hq : ∀ i, 0 ≤ q i)
+    (hqmax : 0 < Finset.univ.sup' Finset.univ_nonempty q)
+    {l₁ l₂ : ℝ} (h₁0 : 0 ≤ l₁) (h₁1 : l₁ ≤ 1) (h₂0 : 0 ≤ l₂) (h₂1 : l₂ ≤ 1)
+    (s : ℕ) (enc : Slack s) :
+    StrictlyExactLe G (fun i => l₁ * repoCost G q i) (fun e => l₂ * edgeBetweenness G e) enc 2 := by
+  have hw : ∀ e ∈ G.edgeSet, 0 ≤ (fun e => l₂ * edgeBetweenness G e) e :=
+    fun e _ => mul_nonneg h₂0 (edgeBetweenness_nonneg e)
+  have h4 := two_mul_pred_div_lt_two (V := V)
+  have h2 := weighted_rhoBarLe_le (G := G) hn hq hqmax h₁0 h₁1 h₂1
+  exact theorem8_strict_exact_le hw enc (by linarith)
+
 /-- **Corollary 13 on every graph, `ρ = 2`.** For `n ≥ 2`, `q ≥ 0` and `max q > 0`, the
 penalty `ρ = 2` is strictly exact for every equality budget `s ≤ n - 1` and every
 inequality budget and slack encoding, on every graph. -/

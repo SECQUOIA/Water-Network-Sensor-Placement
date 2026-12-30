@@ -3,9 +3,10 @@ import PenaltyLean.WDN
 /-!
 # Corollary 13 for the weighted objective `λ₁ f₁ + λ₂ f₂`
 
-The paper extends Corollary 13: the penalty stays exact when `f` is replaced by
-`λ₁ f₁ + λ₂ f₂` with `λ₁, λ₂ ∈ [0, 1]`, where `f₁(S) = ∑_{i ∈ S} c_i` is the sensor-cost part
-and `f₂(S)` is the total weight of the unmonitored pipes.  The note does not state this case.
+The note's paragraph on weighted objectives, after Remark 14, extends Corollary 13: the
+penalty stays exact when `f` is replaced by `λ₁ f₁ + λ₂ f₂` with `λ₁, λ₂ ∈ [0, 1]`, where
+`f₁(S) = ∑_{i ∈ S} c_i` is the sensor-cost part and `f₂(S)` is the total weight of the
+unmonitored pipes.
 
 `λ` is a reserved word in Lean, so the two factors are written `l₁` and `l₂`.  The weighted
 objective is the objective `f` of `Setup.lean` with costs `l₁ • c` and weights `l₂ • w`

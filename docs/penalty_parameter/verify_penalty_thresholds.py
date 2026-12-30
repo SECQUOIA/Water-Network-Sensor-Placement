@@ -335,6 +335,9 @@ def check_sharpness() -> None:
         check(counts == {s + 1}, f"pipes (=): minimizers not all infeasible at rho < w, s={s}")
         _, pairs = penalized_inequality(c, edges, w, n, s, 0.99)
         check(all(k == s + 1 for k, _ in pairs), f"pipes (<=): minimizers not all infeasible at rho < w, s={s}")
+        # Proposition 11(b) also covers rho < 0, where the slack bits make the penalty large and negative.
+        _, pairs = penalized_inequality(c, edges, w, n, s, -1.0)
+        check(all(k > s for k, _ in pairs), f"pipes (<=): minimizers not all infeasible at rho = -1, s={s}")
         _, counts = penalized_equality(c, edges, w, n, s, 1.0)
         check(s + 1 in counts and s in counts, f"pipes (=): no infeasible tie at rho = w, s={s}")
     for s in range(1, 5):
@@ -355,7 +358,8 @@ def check_corollary13_all_graphs() -> dict:
     Every graph with 2 to 6 nodes that has a vertex adjacent to all others, so that the old
     condition Delta <= n - 2 fails, with the largest demand at that vertex and with equal demands.
     rho = 2 must be strictly exact for every equality budget s <= n - 1 and every inequality
-    budget, for the weightings (1, 1), (1, 0.5) and (0.9, 0). At s = n the weighting (1, 1) must
+    budget, for the weightings (1, 1), (1, 0.5) and (0.9, 0), and for every inequality budget with the
+    cost-only weighting (1, 0). At s = n the weighting (1, 1) must
     tie, and the cost-only weighting (1, 0) must tie at every 1 <= s <= n on the complete graph
     with equal demands.
     """
@@ -384,6 +388,11 @@ def check_corollary13_all_graphs() -> dict:
                     check(all(d == 0 and k <= s for k, d in pairs),
                           f"all graphs (<=): rho = 2 not exact, n={n}, s={s}, l=({l1}, {l2})")
                     checked += 1
+            for s in range(n + 1):
+                # Cost only, inequality budget: every a_i = -c_i <= 0, so rho_bar_le = 0 and rho = 2 is exact.
+                _, pairs = penalized_inequality(c, edges, 0.0 * w, n, s, 2.0)
+                check(all(d == 0 and k <= s for k, d in pairs), f"cost only (<=): rho = 2 not exact, n={n}, s={s}")
+                checked += 1
             _, counts = penalized_equality(c, edges, w, n, n, 2.0)
             check(counts == {n - 1, n}, f"all graphs: no tie at s = n, n={n}")
             if G.number_of_edges() == n * (n - 1) // 2 and len(set(demand.values())) == 1:

@@ -79,11 +79,14 @@ open Penalty
 #print axioms remark1_spin_units
 #print axioms remark14_old_degree_term_le
 #print axioms remark14_old_rho_two_exact
--- Corollary 13, weighted sum (stated in the paper, not in the note)
+-- Corollary 13, weighted sum (the note's paragraph after Remark 14)
 #print axioms f_weighted
+#print axioms f_eq_f1_add_f2
 #print axioms corollary13_weighted_rho_two_exact
 #print axioms corollary13_weighted_exact_of_gt_two
 -- Corollary 13 on every graph
+#print axioms repoCost_le_two
+#print axioms corollary13_weighted_rho_two_exact_le_all_graphs
 #print axioms F_insert_le_gain
 #print axioms infeasible_gt_of_repairable_gain
 #print axioms strictlyExactEq_of_repairable_gain

@@ -24,3 +24,6 @@ jobs:
         with:
           lake-package-directory: docs/penalty_parameter/lean
           axiom-audit: "true"
+      - name: Build the axiom report
+        working-directory: docs/penalty_parameter/lean
+        run: lake build PenaltyLean.Axioms

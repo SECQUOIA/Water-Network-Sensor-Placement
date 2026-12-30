@@ -134,8 +134,8 @@ theorem corollary13_exact_of_gt_two [Nonempty V] (hn : 2 ≤ Fintype.card V) {q 
 
 /-- **Corollary 13, `ρ = 2`.**  If no vertex is adjacent to all others (`Δ ≤ n - 2`), the
 penalty `ρ = 2` is strictly exact for every budget `s`, for both the equality and the
-inequality budget.  (The note also assumes `n ≥ 3`; that is not needed, see
-`corollary13_rho_two_exact_as_stated`.) -/
+inequality budget.  (An earlier version of the note also assumed `n ≥ 3`, which is not needed.
+`corollary13_rho_two_exact_as_stated` keeps that form.) -/
 theorem corollary13_rho_two_exact [Nonempty V] (hn : 2 ≤ Fintype.card V) {q : V → ℝ}
     (hq : ∀ i, 0 ≤ q i) (hqmax : 0 < Finset.univ.sup' Finset.univ_nonempty q)
     (hΔ : G.maxDegree ≤ Fintype.card V - 2) :
@@ -157,7 +157,7 @@ theorem corollary13_rho_two_exact [Nonempty V] (hn : 2 ≤ Fintype.card V) {q : 
   have h4 := two_mul_pred_div_lt_two (V := V)
   refine exact_both (lt_of_le_of_lt h1 (max_lt hdeg h4)) (by linarith)
 
-/-- **Corollary 13, `ρ = 2`, with the note's hypotheses** (`n ≥ 3` and `Δ ≤ n - 2`). -/
+/-- **Corollary 13, `ρ = 2`, with the earlier note's hypotheses** (`n ≥ 3` and `Δ ≤ n - 2`). -/
 theorem corollary13_rho_two_exact_as_stated [Nonempty V] (h3 : 3 ≤ Fintype.card V)
     {q : V → ℝ} (hq : ∀ i, 0 ≤ q i) (hqmax : 0 < Finset.univ.sup' Finset.univ_nonempty q)
     (hΔ : G.maxDegree ≤ Fintype.card V - 2) :

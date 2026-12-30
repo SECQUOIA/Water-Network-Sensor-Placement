@@ -136,14 +136,16 @@ note (`sigma_eq_zero_of_not_reachable`). Shortest walks are paths by Mathlib's
 | Corollary 13 | `ρ = 2` is strictly exact on every graph, for every equality budget `s ≤ n - 1` and every inequality budget | `corollary13_rho_two_exact_all_graphs` | `AllGraphs.lean` |
 | Corollary 13 | at `s = n`, `ρ = 2` is not strictly exact when a vertex of largest demand is adjacent to all others (and `ρ ≤ c_i` breaks `s = n` for any costs) | `corollary13_rho_two_not_exact_n`, `not_strictlyExactEq_n_of_le_cost` | `AllGraphs.lean` |
 | Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]` with `λ₁ < 1` or `λ₂ > 0`, `ρ = 2` is strictly exact on every graph, for every equality budget `s ≤ n - 1` and every inequality budget | `corollary13_weighted_rho_two_exact_all_graphs`, `weighted_gain_lt_two` | `AllGraphs.lean` |
-| Weighted objectives (after Remark 14) | for `λ = (1, 0)`, the complete graph with equal demands ties at every budget `1 ≤ s ≤ n` (and zero weights with every `c_i ≥ ρ` tie for any costs) | `corollary13_weighted_rho_two_not_exact_cost_only`, `not_strictlyExactEq_of_zero_weights` | `AllGraphs.lean` |
+| Weighted objectives (after Remark 14) | for `λ₁, λ₂ ∈ [0, 1]`, including `λ = (1, 0)`, `ρ = 2` is strictly exact on every graph for every inequality budget | `corollary13_weighted_rho_two_exact_le_all_graphs` | `AllGraphs.lean` |
+| Weighted objectives (after Remark 14) | for `λ = (1, 0)`, the complete graph with equal demands ties at every equality budget `1 ≤ s ≤ n` (and with zero weights, costs `c_i ≥ ρ` break strict exactness for every equality budget `1 ≤ s ≤ n`, with a strictly better infeasible point when `c_i > ρ`) | `corollary13_weighted_rho_two_not_exact_cost_only`, `not_strictlyExactEq_of_zero_weights` | `AllGraphs.lean` |
 
 The weighted rows cover the note's paragraph on weighted objectives after Remark 14, which
 says `ρ = 2` stays exact when `f` is replaced by `λ₁ f₁ + λ₂ f₂` with `λ₁, λ₂ ∈ [0, 1]`. Here
 `f₁(S) = ∑_{i ∈ S} c_i` is the sensor-cost part and `f₂(S)` the weight of the unmonitored
 pipes. Since `λ` is a reserved word in Lean, the factors are named `l₁` and `l₂` in the code.
-The proof bounds the weighted thresholds by the unweighted ones, using `0 ≤ λ₁ c_i ≤ c_i` and
-`λ₂ W_i ≤ W_i`. The hypothesis `λ₂ ≥ 0` keeps the weights nonnegative, which Theorems 4 and 8
+The proof bounds both weighted thresholds by the bounds of Corollary 13, using
+`0 ≤ λ₁ c_i ≤ c_i ≤ 1 + Δ/(n-1)` and `λ₂ W_i ≤ W_i ≤ 2(n-1)/n`. (The weighted thresholds can
+exceed the unweighted ones, since a smaller `λ₁` raises `λ₂ W_i - λ₁ c_i`.) The hypothesis `λ₂ ≥ 0` keeps the weights nonnegative, which Theorems 4 and 8
 need.
 
 The `AllGraphs.lean` rows drop the condition `Δ ≤ n - 2` for every equality budget `s ≤ n - 1`.
@@ -153,8 +155,9 @@ change of eq. (8) for an added sensor. When a set has fewer than `s ≤ n - 1` s
 vertices `i ≠ j` lack one. If `c_i = 2` then `i` is adjacent to `j`, and adding a sensor at `i`
 also monitors the pipe `{i, j}`, whose betweenness is positive, so the step lowers `F_2`
 strictly. In the weighted case the same holds when `λ₂ > 0`, and when `λ₁ < 1` every weighted
-cost is below `2`. The last two rows show that both remaining exceptions, `s = n` and
-`λ = (1, 0)`, are needed.
+cost is below `2`. For the inequality budget no exception is needed, because `ρ̄_≤` is at most
+`2(n-1)/n < 2` for every weighting. The cost-only rows show that both remaining exceptions of
+the equality budget, `s = n` and `λ = (1, 0)`, are needed.
 
 "Exact" for a penalty means the corresponding strict exactness structure. For the equality
 budget the Lean statements cover every `s ≤ n`, and for the inequality budget every `s` and
@@ -184,17 +187,19 @@ every slack encoding whose range contains `0, …, s`.
 
 ## Discrepancies and strengthenings
 
-No statement of the note was found to be false. The differences are the following.
+No statement of the note was found to be false. The formalization changed the note in the
+places below. Items 1 to 3 and 8 describe an earlier version of the note, which now states the
+stronger form.
 
-1. Theorem 9 assumes `ρ̄_≤ > 0`. The hypothesis is not needed. If `ρ̄_≤ = 0` then every
+1. Theorem 9 assumed `ρ̄_≤ > 0`. The hypothesis is not needed. If `ρ̄_≤ = 0` then every
    `a_i ≤ 0`, removing sensors never increases `f`, and `min G_0 = min f = f(∅) = M_s`.
    `theorem9_boundary_le` is proved without it, and `theorem9_boundary_le_as_stated` keeps the
-   note's form.
-2. Corollary 13 assumes `n ≥ 3` for `ρ = 2`. Given `Δ ≤ n - 2`, the case `n = 2` (a graph
+   earlier form.
+2. Corollary 13 assumed `n ≥ 3` for `ρ = 2`. Given `Δ ≤ n - 2`, the case `n = 2` (a graph
    without edges) also works, so `corollary13_rho_two_exact` only needs `n ≥ 2`, which the cost
-   formula needs anyway. `corollary13_rho_two_exact_as_stated` keeps the note's hypotheses.
+   formula needs anyway. `corollary13_rho_two_exact_as_stated` keeps the earlier hypotheses.
 3. Proposition 11(b) claims the conclusion for every `ρ < w`, and the statement is true, but
-   the note's proof covers only `ρ ≥ 0`. For `ρ < 0` the value `min_y G_ρ(x•, y)` is not `ρ`
+   the note's earlier proof covered only `ρ ≥ 0`. For `ρ < 0` the value `min_y G_ρ(x•, y)` is not `ρ`
    (the penalty is then maximized by large slack values), and the bound
    `G_ρ ≥ f ≥ M_s` used for points with at most `s` sensors fails. The Lean proof handles
    `ρ < 0` separately, comparing with the point that sets every sensor and every slack bit.
@@ -210,7 +215,10 @@ No statement of the note was found to be false. The differences are the followin
 8. Corollary 13 assumed `Δ ≤ n - 2` for `ρ = 2`. That condition is sufficient but not
    needed for any equality budget `s ≤ n - 1` or any inequality budget
    (`corollary13_rho_two_exact_all_graphs`), and the note now states the corollary that way.
-   It is needed at `s = n` (`corollary13_rho_two_not_exact_n`).
+   At `s = n` it is sufficient but still not needed. What breaks `s = n` is a vertex of largest
+   demand adjacent to all others, which has cost `2` (`corollary13_rho_two_not_exact_n`). A star
+   whose center has smaller demand than its leaves has `Δ = n - 1` and is still strictly exact
+   at `s = n`.
 
 Some statements of the note are not formalized, because they are not claims about the
 optimization problems. These are the statements about code (`build_Q_matrix`, `coverage`,
@@ -221,8 +229,8 @@ extended to `ρ < 0` along the lines of the Lean proof.
 
 ## Axioms
 
-`lake build PenaltyLean.Axioms` prints, for each of the 58 theorems listed in
-`PenaltyLean/Axioms.lean`, a line of the form
+`lake build PenaltyLean.Axioms` prints, for each theorem listed in `PenaltyLean/Axioms.lean`, a
+line of the form
 
 ```
 'Penalty.theorem4_strict_exact_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
