@@ -5,6 +5,8 @@
  "settings": {
   "threads": 1,
   "mip_gap": 0.0,
+  "optimality_tol": 1e-09,
+  "objective_scale": 1.0,
   "num_reads": 1,
   "time_limit_seconds": 600.0,
   "max_weightings": 1000000
@@ -105,6 +107,23 @@
    "normalized_hypervolume": 0.8074706101196649
   }
  ],
+ "environment": {
+  "versions": {
+   "python": "3.12.3",
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "dimod": "0.12.24",
+   "dwave-samplers": "1.9.0",
+   "openjij": "0.13.0",
+   "gurobipy": "13.0.2"
+  },
+  "workers": 3,
+  "load_average_at_start": [
+   3.24853515625,
+   3.2099609375,
+   2.822265625
+  ]
+ },
  "points": [
 {"objectives":[0.0,14.04471456,0.0],"sensors":[]},
 {"objectives":[0.00738007,13.93136232,1.0],"sensors":[257]},

@@ -11,6 +11,7 @@
   "max_weightings": 1000000
  },
  "num_weightings": 133,
+ "time_limited_solves": 0,
  "weighting_seed": 0,
  "num_nodes": 272,
  "reference_point": [
@@ -89,6 +90,19 @@
    "normalized_hypervolume": 0.7926229449733585
   }
  ],
+ "environment": {
+  "versions": {
+   "python": "3.12.3",
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "dimod": "0.12.24",
+   "dwave-samplers": "1.9.0",
+   "openjij": "0.13.0",
+   "gurobipy": "13.0.2"
+  },
+  "workers": 3,
+  "load_average_at_start": null
+ },
  "points": [
 {"objectives":[0.0,14.04471456,0.0],"sensors":[]},
 {"objectives":[0.16312924,13.46155463,1.0],"sensors":[88]},
