@@ -7,7 +7,7 @@ import pyomo.environ as pyo
 from tabu import TabuSampler
 
 from .analysis import calculate_approximation_ratio
-from .formulations import EQUALITY, INEQUALITY, QUBO_dimod, build_Q_matrix
+from .formulations import EQUALITY, INEQUALITY, QUBO_dimod, _check_budget, build_Q_matrix
 
 
 def coverage(G, s, model, MIQP, solver, budget=INEQUALITY):
@@ -34,6 +34,7 @@ def coverage(G, s, model, MIQP, solver, budget=INEQUALITY):
         >>> print(objective_value_list_MIQP)
         [100, 95, 90]
     """
+    _check_budget(budget)
     objective_value_list_MIP = []
     for s_val in s:
         model_MIQP = MIQP(G, model, s_val, budget=budget)
@@ -97,6 +98,7 @@ def iterate_over_rho(G, VC, EB, s, rho_values, reference_objective, budget=EQUAL
     Examples:
         >>> gaps_SA, gaps_tabu = iterate_over_rho(G, VC, EB, s, [1.0, 2.0], objective_value_list_MIP_min)
     """
+    _check_budget(budget)
     approx_errors_SA = []
     approx_errors_tabu = []
 
