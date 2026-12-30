@@ -513,3 +513,21 @@ def test__calculate_approximation_ratio__given_a_zero_reference__raises_value_er
 
     # Assert
     assert isinstance(error.value, ValueError)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True], ids=["nan", "inf", "bool"])
+def test__run_time_seconds__given_a_non_finite_or_bool_time__raises_value_error(value) -> None:
+    """A NaN or infinite run time would make every TTS NaN or infinite without an error (review of #31)."""
+    # Act / Assert
+    with pytest.raises(ValueError, match="positive finite"):
+        analysis.run_time_seconds("SimulatedAnnealing", {"total_time_seconds": value})
+
+
+def test__calculate_tts__given_a_negative_num_nodes__raises_value_error() -> None:
+    """A negative num_nodes used to drop the last variables of a list but count nothing in a dict."""
+    # Arrange
+    reads = [([1, 0, 0], 1.0, 1)]
+
+    # Act / Assert
+    with pytest.raises(ValueError, match="num_nodes"):
+        analysis.calculate_tts(reads, 1, 1.0, 1.0, num_nodes=-1)

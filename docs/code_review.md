@@ -75,11 +75,11 @@ breaks reproducibility. **L** is an edge case.
 | BUG-05 | M | `src/plotting.py:115` | Tests `== 1` on solver values. Gurobi can return `0.9999999`, and that sensor is then drawn as "no sensor". | `test_plotting.py` |
 | BUG-06 | M | `src/analysis.py:165-168` `calculate_tts` | When a sample is not dict-like (a NumPy array or list), `total_size` keeps its previous value, so every read counts as feasible: `p_fea = 1.0` instead of 0.5. | `test_analysis.py` |
 | BUG-07 | M | Notebook cells 48–51 | TTS mixes units. SA and Tabu use wall-clock seconds, while Leap `run_time` and QA `qpu_access_time` are in µs. The cells also hard-code `s = 15/11` and thresholds 1.877/1.313 from other networks while `city = "Modena"` (s = 87). Check whether the published TTS values were converted. | none (notebook) |
-| BUG-08 | L/M | `src/analysis.py:130` `bin_energy_levels` (also `src/plotting.py:276,286`) | Float floor division misplaces values on bin edges: `0.3 // 0.1 == 2.0`, so 0.3 lands in the 0.2 bin and 0.7 in the 0.6 bin. Bars, the Gurobi line and the boundary line can be off by one bin. | `test_analysis.py` |
+| BUG-08 | L/M | `src/analysis.py` `bin_energy_levels` (also the energy binning in `src/plotting.py`) | Float floor division misplaces values on bin edges: `0.3 // 0.1 == 2.0`, so 0.3 lands in the 0.2 bin and 0.7 in the 0.6 bin. Bars, the Gurobi line and the boundary line can be off by one bin. | `test_analysis.py` |
 | BUG-09 | L | `src/network.py:182-184` `centrality` | A node missing from the consumption file is silently dropped (the docstring promises `KeyError`). `build_Q_matrix` then fails later with an unrelated-looking `KeyError`. | `test_network.py` |
-| BUG-10 | L | `src/results_io.py:103-112` `save_results_json` | `np.bool_` is not converted, so `json.dump` raises `TypeError`. The function also mutates the caller's dict. | `test_results_io.py` |
+| BUG-10 | L | `src/results_io.py` `save_results_json` | `np.bool_` is not converted, so `json.dump` raises `TypeError`. The function also mutates the caller's dict. | `test_results_io.py` |
 | BUG-11 | L | `src/analysis.py:106-111` `sum_infeas_soln` | An energy exactly equal to the threshold produces a duplicate index entry, and the index name is dropped. | `test_analysis.py` |
-| BUG-12 | L | `src/formulations.py:45-50` `build_Q_matrix` | For a self-loop `(i, i)` the linear term is subtracted twice (−2w instead of −w). | `test_formulations.py` |
+| BUG-12 | L | `src/formulations.py` `build_Q_matrix` | For a self-loop `(i, i)` the linear term is subtracted twice (−2w instead of −w). | `test_formulations.py` |
 | BUG-13 | L | Notebook cell 24 | `G = nx.from_numpy_array(Q)` overwrites the network graph. Later uses of `G` for plotting or sensor results would be wrong. | none (notebook) |
 | BUG-14 | L | Docstrings | Several docstrings contradict the code. `calculate_approximation_ratio` claims (150, 100) → 1.5 but returns −0.5. The `QUBO_dimod` example output is wrong. `build_Q_matrix` omits `rho`. `coverage` documents a `rho` argument it does not take. `WDN_network_data` says it raises, but it returns `(None, None, None)`. The `Construct_Graph` example uses the wrong signature. | characterization tests |
 | BUG-15 | M | `src/analysis.py` `calculate_tts` | The TTS formula multiplies the run time of all reads by `log(0.01)/log(1-p)`, where `p` is the success probability of one read. Cell 47 defines TTS with the time of a single run, so every TTS was too large by the number of reads, 4000 in the logs. | `test_analysis.py` |
@@ -100,8 +100,9 @@ BUG-07 has new ones in `test_analysis.py`.
 - **BUG-06.** `calculate_tts` counts the sensors of dict, array, list and tuple samples. Its `budget` and
   `num_nodes` arguments handle the inequality QUBO's slack bits.
 - **BUG-07.** `run_time_seconds` converts each solver's logged run time to seconds in one place, and
-  `calculate_tts_seconds` returns TTS in seconds. Cells 50 and 51 use it. #13 replaced their hard-coded
-  `s` and thresholds from other networks with the network's `s` and Gurobi optimum.
+  `calculate_tts_seconds` returns TTS in seconds. Cells 50 and 51 call `run_time_seconds` and pass its
+  result to `calculate_tts`. #13 replaced their hard-coded `s` and thresholds from other networks with the
+  network's `s` and Gurobi optimum.
 - The `build_Q_matrix` docstring now documents `rho` (part of BUG-14).
 
 **Fixed in #13: BUG-15.** `calculate_tts` divides the run time by the number of reads, and `tts_99` holds
@@ -203,7 +204,7 @@ tests/                                one test file per src module (SEFOP mirror
 
 ```bash
 pip install -r requirements.txt
-pytest                                   # 168 passed, 9 xfailed
+pytest                                   # 234 passed, 9 xfailed
 pytest -m "not integration"              # fast unit tests only
 pytest -m integration                    # pipeline runs, and every JSON log in logs/ against its inputs
 WDN_BASE_DIR=/other/folder pytest        # read Data/ from another folder
@@ -226,6 +227,7 @@ and all eight were caught. They were:
 - an unsquared Pyomo penalty;
 - 2ρ in the boundary.
 
-The fixes of #10 were checked with 23 reversible mutations of the fixed code, such as the old `≤` in the
-equality MIQP, a wrong last slack coefficient, Leap times read as seconds, or the old log name in the
-migration, were each caught by the new tests.
+The fixes of #10 were checked with 25 reversible mutations of the fixed code, such as the old `≤` in the
+equality MIQP, a wrong last slack coefficient, Leap times read as seconds, the old log name in the
+migration, a NumPy budget left unconverted in the Pyomo QUBO, or a migration that overwrites an existing
+log. The new tests caught each of them.
