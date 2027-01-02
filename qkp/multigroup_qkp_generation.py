@@ -86,7 +86,9 @@ def multigroup_qkp_instance(
         ValueError: If an argument is out of range, a tier would be empty, or
             an item would not fit in the knapsack on its own.
     """
-    _check_arguments(num_items, capacity, groups, pair_strength, density, small_fraction)
+    _check_arguments(
+        num_items, capacity, groups, pair_strength, density, small_fraction, epsilon, small_max
+    )
     rng = np.random.default_rng(seed)
     noise = rng.integers(1, small_max + 1, size=(num_items, 2))
     pair_draw = rng.random((num_items, num_items))
@@ -134,8 +136,12 @@ def _check_arguments(
     pair_strength: float,
     density: int,
     small_fraction: float,
+    epsilon: float,
+    small_max: int,
 ) -> None:
     """Raise ValueError if the generator arguments cannot give a valid instance."""
+    if epsilon < 0 or small_max < 1:
+        raise ValueError(f"Need epsilon >= 0 and small_max >= 1, got {epsilon} and {small_max}")
     if groups < 2 or capacity < 1 or pair_strength < 0 or not 0 <= density <= 100:
         raise ValueError(
             "Need groups >= 2, capacity >= 1, pair_strength >= 0 and 0 <= density <= 100, "
@@ -160,7 +166,7 @@ def _tiered_items(
     values, weights = [], []
     for item in range(num_items):
         tier = item // per_tier + 1
-        base = (1 / 2**tier + epsilon) * capacity if tier < groups else 0
+        base = (0.5**tier + epsilon) * capacity if tier < groups else 0
         values.append(int(base + noise[item, 0]))
         weights.append(int(base + noise[item, 1]))
     return values, weights
@@ -208,10 +214,12 @@ def solve_with_incumbent_log(
 ) -> dict[str, Any]:
     """Run Gurobi on a maximization QKP instance and log every improved solution.
 
-    Gurobi runs on one thread with a relative gap of zero. Its integrality
-    tolerance is tightened to 1e-9, because the default of 1e-5 times item
-    values near a million lets Gurobi overstate its objective. Every logged
-    objective is recomputed from the chosen items with ``qkp_objective``.
+    Gurobi runs on one thread with a relative gap of zero. Its integrality and
+    feasibility tolerances are tightened to 1e-9, because the defaults times
+    item values and weights near a million let Gurobi overstate its objective
+    or round to a choice that overfills the knapsack. Every logged objective is
+    recomputed from the chosen items with ``qkp_objective``, and a rounded
+    choice that overfills the knapsack is not logged.
 
     Args:
         instance: Maximization QKP instance in the ``qkp/instances`` format.
@@ -225,9 +233,14 @@ def solve_with_incumbent_log(
         ``incumbents`` list of times and objectives.
 
     Raises:
-        RuntimeError: If Gurobi finds no feasible solution, or its final
-            solution is missing from the log, which happens when the callback
-            fails, since Gurobi ignores errors raised there.
+        RuntimeError: If Gurobi finds no feasible solution, its rounded final
+            solution overfills the knapsack, or its final solution is missing
+            from the log, which happens when the callback fails, since Gurobi
+            ignores errors raised there.
+
+    Warns:
+        ClockJumpWarning: If Gurobi's clock ran ahead of the machine's, so the
+            logged times are too large.
     """
     import gurobipy as gp
 
@@ -236,7 +249,8 @@ def solve_with_incumbent_log(
         x = model.addVars(instance["num_items"], vtype=gp.GRB.BINARY)
         x_list = list(x.values())
         model.setObjective(
-            gp.quicksum(v * x[i] for i, v in enumerate(instance["values"]))
+            instance.get("constant", 0)
+            + gp.quicksum(v * x[i] for i, v in enumerate(instance["values"]))
             + gp.quicksum(t["value"] * x[t["items"][0]] * x[t["items"][1]]
                           for t in instance["quadratic_values"]),
             gp.GRB.MAXIMIZE,
@@ -247,6 +261,7 @@ def solve_with_incumbent_log(
         )
         model.Params.MIPGap = 0.0
         model.Params.IntFeasTol = 1e-9
+        model.Params.FeasibilityTol = 1e-9
         model.Params.Threads = 1
         model.Params.Seed = seed
         model.Params.TimeLimit = time_limit
@@ -254,6 +269,8 @@ def solve_with_incumbent_log(
         def log_improvement(m: Any, where: int) -> None:
             if where == gp.GRB.Callback.MIPSOL:
                 chosen = [i for i, v in enumerate(m.cbGetSolution(x_list)) if v > 0.5]
+                if not _fits(instance, chosen):
+                    return
                 runtime = round(m.cbGet(gp.GRB.Callback.RUNTIME), 3)
                 _log_if_better(incumbents, runtime, round(qkp_objective(instance, chosen)))
 
@@ -272,12 +289,22 @@ def _log_if_better(incumbents: list[dict[str, float]], runtime: float, found: in
         incumbents.append({"time": runtime, "objective": found})
 
 
+def _fits(instance: dict[str, Any], chosen: list[int]) -> bool:
+    """Return whether the chosen items fit within the capacity."""
+    return sum(instance["weights"][i] for i in chosen) <= instance["capacity"]
+
+
+class ClockJumpWarning(UserWarning):
+    """Gurobi's wall clock ran ahead of the machine's, so its logged times are too large."""
+
+
 def _warn_on_clock_jump(gurobi_seconds: float, monotonic_seconds: float) -> None:
     """Warn when Gurobi's wall clock ran ahead, as it does if the machine sleeps."""
     if gurobi_seconds - monotonic_seconds > 1.0:
         warnings.warn(
             f"Gurobi timed {gurobi_seconds:.0f} s but only {monotonic_seconds:.0f} s passed "
             "while the machine was awake, so the incumbent times are too large",
+            ClockJumpWarning,
             stacklevel=3,
         )
 
@@ -292,10 +319,13 @@ def _best_known_entries(
     """Return the solution entries that ``solve_with_incumbent_log`` adds to a file."""
     import gurobipy as gp
 
+    if not _fits(instance, chosen):
+        raise RuntimeError("Gurobi's rounded final solution overfills the knapsack")
     best = round(qkp_objective(instance, chosen))
     if not incumbents or incumbents[-1]["objective"] != best:
         raise RuntimeError("The incumbent log does not end at Gurobi's final solution")
-    bound = max(math.floor(model.ObjBound + 1e-6), best)
+    # Gurobi reports an infinite bound when it stops before solving the root relaxation.
+    bound = max(math.floor(model.ObjBound + 1e-6), best) if math.isfinite(model.ObjBound) else None
     return {
         "best_known_objective": best,
         "best_known_solution": chosen,
@@ -305,7 +335,7 @@ def _best_known_entries(
             "time_limit": time_limit,
             "threads": 1,
             "upper_bound": bound,
-            "relative_gap": (bound - best) / best,
+            "relative_gap": None if bound is None or best == 0 else (bound - best) / best,
             "incumbents": incumbents,
         },
     }
@@ -327,12 +357,19 @@ def write_multigroup_instances(
 
     Returns:
         Paths of the written files.
+
+    Raises:
+        ClockJumpWarning: If Gurobi's clock jumps during a solve. That
+            instance and the ones after it are not written, so no file holds
+            inflated times.
     """
     paths = []
     for kwargs in settings:
         raw = multigroup_qkp_instance(**kwargs)
         if time_limit is not None:
-            raw |= solve_with_incumbent_log(raw, time_limit)
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", ClockJumpWarning)
+                raw |= solve_with_incumbent_log(raw, time_limit)
         path = out_dir / instance_filename(raw)
         path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
         paths.append(path)

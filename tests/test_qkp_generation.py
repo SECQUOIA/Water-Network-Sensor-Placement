@@ -198,6 +198,11 @@ def test_committed_qkp_instances_reach_their_recorded_objectives(path: Path) -> 
     kind = "optimal" if "optimal_solution" in raw else "best_known"
     solution = raw[f"{kind}_solution"]
 
+    # Only the hard instances may lack a proven optimum.
+    if kind == "best_known":
+        assert raw["family"] == "multigroup_qkp"
+        assert raw["proven_optimal"] is False
+
     assert raw["num_items"] == len(raw["values"]) == len(raw["weights"])
     assert len(set(solution)) == len(solution)
     assert all(0 <= i < raw["num_items"] for i in solution)

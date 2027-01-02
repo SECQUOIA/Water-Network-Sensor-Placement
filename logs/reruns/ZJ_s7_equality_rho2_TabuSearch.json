@@ -1,0 +1,44 @@
+{
+ "run": "ZJ_s7_equality_rho2_TabuSearch",
+ "city": "ZJ",
+ "s": 7,
+ "budget": "equality",
+ "penalty": "2",
+ "rho": 2.0,
+ "solver": "TabuSearch",
+ "seed": 21773622,
+ "settings": {
+  "timeout_ms": 20,
+  "tenure": "default",
+  "num_reads_requested": null,
+  "time_limit_seconds": 600.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 6
+ },
+ "num_variables": 114,
+ "slack_coefficients": [],
+ "f_star": 6.011699016519248,
+ "run_time_seconds": 599.9872280959826,
+ "best_energy": 6.011699016519252,
+ "best_feasible_sensors": [
+  "J-32",
+  "J-43",
+  "J-45",
+  "J-46",
+  "J-69",
+  "J-79",
+  "J-110"
+ ],
+ "num_reads": 28543,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.46466734400728726,
+ "best_feasible_objective": 6.011699016519247,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.02102046834936701,
+ "tts99_optimal_seconds": 0.15491751633368112,
+ "tts99_feasible_seconds": 0.02102046834936701,
+ "sensor_count_distribution": {
+  "7": 28543
+ },
+ "timestamp": "2026-12-26T16:24:33+00:00"
+}

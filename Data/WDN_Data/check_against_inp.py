@@ -29,6 +29,7 @@ from pathlib import Path
 
 NETWORKS = {
     "Apulia": "Apulia_WDN/apulia.inp",
+    "Apulian": "Apulian_WDN/apulia.inp",  # a copy of Apulia that the docstring examples load
     "Fossolo": "Fossolo_WDN/fossolo.inp",
     "ZJ": "ZJ_WDN/Zhi Jiang.inp",
     "Modena": "Modena_WDN/modena.inp",
@@ -61,6 +62,15 @@ def read_rows(path: Path) -> list[list[str]]:
     return [[cell.strip() for cell in row] for row in rows if any(cell.strip() for cell in row)]
 
 
+def finite(text: str) -> float | None:
+    """The text as a float, or None when it is not a finite number."""
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
 def check_network(data_dir: Path, network: str) -> list[str]:
     """Every difference between a network's TXT files and its .inp file, as readable messages."""
     sections = read_inp(data_dir / NETWORKS[network])
@@ -90,7 +100,7 @@ def check_network(data_dir: Path, network: str) -> list[str]:
     node_rows = read_rows(Path(f"{prefix}_Nodes.txt"))
     edge_rows = read_rows(Path(f"{prefix}_Edges.txt"))
     consumption_rows = read_rows(Path(f"{prefix}_Water_Consumption.txt"))
-    consumption = {row[0]: float(row[1]) for row in consumption_rows if len(row) >= 2}
+    consumption = {row[0]: finite(row[1]) for row in consumption_rows if len(row) >= 2}
 
     problems = []
     nodes = [row[0] for row in node_rows]
@@ -100,11 +110,16 @@ def check_network(data_dir: Path, network: str) -> list[str]:
         problems.append(f"nodes missing from the node file {missing}")
     if extra := sorted(set(nodes) - expected_nodes):
         problems.append(f"nodes not in the .inp file {extra}")
-    moved = [row[0] for row in node_rows
-             if row[0] in coordinates and (float(row[1]), float(row[2])) != coordinates[row[0]]]
+    # The loaders read every row by position, so a missing or extra field shifts the columns.
+    if bad := [row for row in node_rows if len(row) != 3 or finite(row[1]) is None or finite(row[2]) is None]:
+        problems.append(f"node rows without exactly three fields or with coordinates that are not numbers {bad[:10]}")
+    moved = [row[0] for row in node_rows if len(row) == 3 and row[0] in coordinates
+             and (finite(row[1]), finite(row[2])) != coordinates[row[0]]]
     if moved:
         problems.append(f"coordinates differ for {moved[:10]}")
 
+    if wide := [row for row in edge_rows if len(row) != 2]:
+        problems.append(f"edge rows without exactly two fields {wide[:10]}")
     edges = Counter(frozenset(row[:2]) for row in edge_rows)
     if repeated := sorted(tuple(sorted(edge)) for edge, count in edges.items() if count > 1):
         problems.append(f"repeated edge rows {repeated}")
@@ -122,10 +137,10 @@ def check_network(data_dir: Path, network: str) -> list[str]:
         problems.append(f"repeated consumption rows {repeated}")
     if extra := sorted(set(consumption) - expected_nodes):
         problems.append(f"consumption rows for nodes not in the .inp file {extra}")
-    if nonfinite := sorted(node for node, value in consumption.items() if not math.isfinite(value)):
+    if nonfinite := sorted(node for node, value in consumption.items() if value is None):
         problems.append(f"consumption values that are not finite {nonfinite}")
     wrong = [(node, consumption[node], expected_demand[node]) for node in sorted(expected_demand)
-             if node in consumption and abs(consumption[node] - expected_demand[node]) > 1e-9]
+             if consumption.get(node) is not None and abs(consumption[node] - expected_demand[node]) > 1e-9]
     if wrong:
         problems.append(f"{len(wrong)} consumption values differ (node, file, .inp) {wrong[:10]}")
     return problems

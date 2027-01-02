@@ -50,3 +50,23 @@ where `s` is the total number of sensors that is predefined.
 
 The optimal sensor placement problem is solved using five different solvers: Gurobi, dwave-tabu Tabu Search Sampler, dwave-neal Simulated Annealing Sampler, D-Wave Leap Hybrid Quantum-Classical solver and D-Wave Advantage 4.1 Quantum Annealer.
 Additionally, we leverage **[Networkx](https://networkx.github.io/)** for network models and graphs.
+
+## Rerunning the annealing baselines
+
+`rerun_baselines.py` reruns simulated annealing (dwave-neal), tabu search (dwave-tabu) and simulated quantum
+annealing (OpenJij) on Apulia, Fossolo, ZJ, Modena and Kentucky (issue #13). For each network it takes the
+unconstrained optimum `s*` from Gurobi and the binding budget `floor(s*/2)`, with the equality and the
+inequality budget, at `rho = 2` and at the notebook's `rho = sum_i |c_i| + 1`. It needs `gurobipy` with a
+license and `openjij`.
+
+```
+python rerun_baselines.py --gurobi-only --workers 3 --time-limit 600 --force   # gurobi.json, about 1 h 20 min
+python rerun_baselines.py --reuse-gurobi --workers 3 --time-limit 600 --force   # the samplers, about 6 h
+```
+
+`--force` is needed because `logs/reruns` already holds the committed runs and `gurobi.json`. Without it the
+script refuses to write over them, so a partial run cannot replace the committed results. `--reuse-gurobi`
+also refuses a `gurobi.json` without QUBO solves, or one whose networks or optima no longer match the
+current network files. Each worker starts fresh with one BLAS and OpenMP thread.
+
+The results are in `logs/reruns` (see its README). TTS99 there uses the time of one read.

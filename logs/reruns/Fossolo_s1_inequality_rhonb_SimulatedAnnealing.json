@@ -1,0 +1,46 @@
+{
+ "run": "Fossolo_s1_inequality_rhonb_SimulatedAnnealing",
+ "city": "Fossolo",
+ "s": 1,
+ "budget": "inequality",
+ "penalty": "nb",
+ "rho": 21.00935093509351,
+ "solver": "SimulatedAnnealing",
+ "seed": 375396375,
+ "settings": {
+  "num_sweeps": 1000,
+  "beta_schedule_type": "geometric",
+  "beta_range": [
+   0.00045163054330174686,
+   0.3923375058648755
+  ],
+  "num_reads_requested": null,
+  "time_limit_seconds": 600.0,
+  "stopped_by": "time_limit",
+  "sampler_calls": 16
+ },
+ "num_variables": 38,
+ "slack_coefficients": [
+  1
+ ],
+ "f_star": 3.6433933933933926,
+ "run_time_seconds": 600.0006390100316,
+ "best_energy": 3.6433933928010447,
+ "best_feasible_sensors": [
+  "T-1"
+ ],
+ "num_reads": 520274,
+ "feasible_fraction": 0.9960501581858789,
+ "optimal_fraction": 0.029989966825172888,
+ "best_feasible_objective": 3.643393393393394,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.0011532397140930194,
+ "tts99_optimal_seconds": 0.17441915528763538,
+ "tts99_feasible_seconds": 0.0011532397140930194,
+ "sensor_count_distribution": {
+  "0": 15424,
+  "1": 502795,
+  "2": 2055
+ },
+ "timestamp": "2026-12-26T16:04:36+00:00"
+}

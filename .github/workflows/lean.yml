@@ -1,0 +1,29 @@
+name: Lean proofs
+
+on:
+  push:
+    paths:
+      - "docs/penalty_parameter/lean/**"
+      - ".github/workflows/lean.yml"
+  pull_request:
+    paths:
+      - "docs/penalty_parameter/lean/**"
+      - ".github/workflows/lean.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and audit axioms
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: docs/penalty_parameter/lean
+          axiom-audit: "true"
+      - name: Build the axiom report
+        working-directory: docs/penalty_parameter/lean
+        run: lake build PenaltyLean.Axioms

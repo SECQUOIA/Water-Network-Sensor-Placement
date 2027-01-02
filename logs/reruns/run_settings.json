@@ -1,0 +1,23 @@
+{
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "2.5.3",
+  "networkx": "3.7",
+  "dimod": "0.12.22",
+  "dwave-samplers": "1.8.0",
+  "dwave-neal": "0.6.0",
+  "dwave-tabu": "0.5.0",
+  "openjij": "0.13.0",
+  "gurobipy": "13.0.2"
+ },
+ "num_reads": null,
+ "opt_tol": 1e-06,
+ "threads": 1,
+ "time_limit_seconds": 600.0,
+ "workers": 3,
+ "load_average_at_start": [
+  3.1416015625,
+  3.21240234375,
+  2.89013671875
+ ]
+}
