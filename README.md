@@ -70,3 +70,7 @@ also refuses a `gurobi.json` without QUBO solves, or one whose networks or optim
 current network files. Each worker starts fresh with one BLAS and OpenMP thread.
 
 The results are in `logs/reruns` (see its README). TTS99 there uses the time of one read.
+
+`rho_sweep.py` runs the same four solvers over a grid of penalties `rho` for every budget, and plots the
+feasible fraction, the gap and TTS99 against `rho`. The runs, figures and results are in `logs/rho_sweep` (see its
+README).
