@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import networkx as nx
@@ -19,6 +20,7 @@ from qkp import multiobjective
 from qkp.multiobjective import (
     RESULTS_DIR,
     brute_force_front,
+    count_fronts,
     exact_pareto_front,
     front_name,
     hypervolume,
@@ -308,6 +310,130 @@ def test_parallel_front_refuses_counts_saved_with_another_step(tmp_path: Path) -
         parallel_pareto_front(objectives, tmp_path, delta=1e-5)
 
 
+def _folder_contents(folder: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in folder.iterdir()}
+
+
+@pytest.mark.parametrize("change", [{"delta": 1e-5}, {"bound": "f1"}], ids=["step", "bound"])
+def test_parallel_front_given_a_missing_count_refuses_other_settings_before_solving(
+    tmp_path: Path, change: dict
+) -> None:
+    # Solving the missing count first would mix its settings into the folder before the error.
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+    parallel_pareto_front(objectives, tmp_path)
+    (tmp_path / "count_0001.npz").unlink()
+    before = _folder_contents(tmp_path)
+
+    with pytest.raises(ValueError, match="other settings"):
+        parallel_pareto_front(objectives, tmp_path, **change)
+
+    assert _folder_contents(tmp_path) == before
+
+
+@pytest.mark.parametrize("field", ["items", "costs", "edges", "weights"])
+@pytest.mark.parametrize("missing", [False, True], ids=["complete", "one_missing"])
+def test_parallel_front_refuses_counts_saved_for_another_network(tmp_path: Path, field: str, missing: bool) -> None:
+    # Same number of junctions and the same settings, so only the network itself tells them apart.
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+    other = {
+        "items": ("a", "b", "d"),
+        "costs": objectives.costs + np.array([1.0, 0.0, 0.0]),
+        "edges": np.array([[0, 1], [0, 2]]),
+        "weights": objectives.weights * 2.0,
+    }[field]
+    parallel_pareto_front(objectives, tmp_path)
+    if missing:
+        (tmp_path / "count_0001.npz").unlink()
+    before = _folder_contents(tmp_path)
+
+    with pytest.raises(ValueError, match="another network"):
+        parallel_pareto_front(replace(objectives, **{field: other}), tmp_path)
+
+    assert _folder_contents(tmp_path) == before
+
+
+def test_parallel_front_refuses_counts_that_do_not_say_which_network_they_are_for(tmp_path: Path) -> None:
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+    parallel_pareto_front(objectives, tmp_path)
+    path = tmp_path / "count_0000.npz"
+    with np.load(path) as saved:
+        older = {key: saved[key] for key in saved.files if key != "fingerprint"}
+    np.savez_compressed(path, **older)
+
+    with pytest.raises(ValueError, match="another network"):
+        parallel_pareto_front(objectives, tmp_path)
+
+
+def test_fingerprint_ignores_the_name_and_follows_the_data() -> None:
+    objectives = _objectives(*_path_graph())
+    again = _objectives(*_path_graph())
+
+    assert replace(again, network="renamed").fingerprint() == objectives.fingerprint()
+    assert replace(again, costs=again.costs + 1e-12).fingerprint() != objectives.fingerprint()
+    # Two junction lists whose names join to the same text must still differ.
+    assert replace(again, items=("ab", "c", "d")).fingerprint() != replace(again, items=("a", "bc", "d")).fingerprint()
+
+
+def test_parallel_front_with_one_worker_starts_no_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("gurobipy")
+    import concurrent.futures
+
+    def no_pool(*args: object, **kwargs: object) -> None:
+        raise AssertionError("one worker must solve in this process")
+
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", no_pool)
+    objectives = _objectives(*_path_graph())
+    expected, _ = brute_force_front(objectives)
+
+    points, _, record = parallel_pareto_front(objectives, tmp_path)
+
+    assert points == pytest.approx(expected, abs=1e-8)
+    assert record["counts_solved_now"] == objectives.num_nodes + 1
+
+
+def _model_that_stops_early(stops: int) -> type:
+    """A Gurobi model whose first ``stops`` solves report a numerical failure."""
+    import gurobipy as gp
+
+    class StopsEarly(gp.Model):
+        _solves = 0
+
+        def optimize(self) -> None:
+            StopsEarly._solves += 1
+            super().optimize()
+
+        @property
+        def Status(self) -> int:
+            return gp.GRB.NUMERIC if StopsEarly._solves <= stops else super().Status
+
+    return StopsEarly
+
+
+def test_count_fronts_retries_a_solve_that_stops_early_and_counts_the_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    gp = pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+    [(_, expected, _, solves, _)] = list(count_fronts(objectives, [1]))
+    monkeypatch.setattr(gp, "Model", _model_that_stops_early(multiobjective.SOLVE_RETRIES))
+
+    with pytest.warns(RuntimeWarning, match="retrying"):
+        [(_, points, _, solves_now, retries)] = list(count_fronts(objectives, [1]))
+
+    assert points == pytest.approx(expected)
+    assert retries == multiobjective.SOLVE_RETRIES
+    assert solves_now == solves + multiobjective.SOLVE_RETRIES
+
+
+def test_count_fronts_raises_when_every_retry_stops_early(monkeypatch: pytest.MonkeyPatch) -> None:
+    gp = pytest.importorskip("gurobipy")
+    monkeypatch.setattr(gp, "Model", _model_that_stops_early(multiobjective.SOLVE_RETRIES + 1))
+
+    with pytest.warns(RuntimeWarning), pytest.raises(RuntimeError, match="after 3 retries"):
+        list(count_fronts(_objectives(*_path_graph()), [1]))
+
+
 def test_exact_front_raises_when_the_step_is_below_the_solver_tolerance() -> None:
     # With a step this small Gurobi's tolerances let it return the last placement
     # again with f2 just above the new bound, which must not be recorded.
@@ -346,6 +472,10 @@ def test_exact_front_rejects_a_bad_step_or_bound_before_importing_gurobipy(monke
         exact_pareto_front(objectives, delta=0.0)
     with pytest.raises(ValueError):
         exact_pareto_front(objectives, bound="f3")
+    with pytest.raises(ValueError):
+        list(count_fronts(objectives, [1], delta=0.0))
+    with pytest.raises(ValueError):
+        list(count_fronts(objectives, [1], bound="f3"))
 
 
 def test_supported_mask_given_an_objective_with_zero_range_scales_only_the_others() -> None:
@@ -473,3 +603,25 @@ def test_main_needs_a_checkpoint_folder_for_more_than_one_worker(tmp_path) -> No
     with pytest.raises(SystemExit):
         main(["--networks", "apulia_24nodes", "--workers", "4", "--out", str(tmp_path)])
 
+
+@pytest.mark.parametrize("bound", ["f2", "f1"])
+def test_main_given_a_network_with_a_zero_range_writes_its_front_and_the_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture, bound: str
+) -> None:
+    # With every cost zero the box has no volume, so there is no normalized hypervolume to print.
+    pytest.importorskip("gurobipy")
+    from qkp.multiobjective import main
+
+    instance = wdn_qkp_instance(*_path_graph(), 1, "test")
+    costs = sensor_objectives(instance).costs
+    instance["values"] = [value - cost for value, cost in zip(instance["values"], costs)]
+    (tmp_path / "wdn_flat_3nodes_1cap.json").write_text(json.dumps(instance), encoding="utf-8")
+    monkeypatch.setattr(multiobjective, "INSTANCE_DIR", tmp_path)
+    out = tmp_path / "out"
+
+    main(["--networks", "flat_3nodes", "--bound", bound, "--out", str(out)])
+
+    assert "normalized HV n/a" in capsys.readouterr().out
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert summary["flat_3nodes"]["normalized_hypervolume"] is None
+    assert summary["flat_3nodes"]["solver"]["bound"] == bound

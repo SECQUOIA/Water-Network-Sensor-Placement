@@ -28,17 +28,26 @@ they do not depend on the machine, but the recorded times do.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import time
 import warnings
 from dataclasses import dataclass
+from functools import partial
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any, Callable, Iterable, Iterator
 
-import numpy as np
+# One thread for BLAS and OpenMP in this process and in the spawned workers, which would
+# otherwise compete for the same cores. NumPy reads these variables once, when it is first
+# imported, so they are set before importing it.
+ONE_THREAD = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+for _name in ONE_THREAD:
+    os.environ[_name] = "1"
+
+import numpy as np  # noqa: E402
 
 INSTANCE_DIR = Path(__file__).parent / "instances"
 RESULTS_DIR = Path(__file__).parent / "results" / "pareto_fronts"
@@ -84,6 +93,20 @@ class SensorObjectives:
     def num_nodes(self) -> int:
         """Number of junctions ``n``."""
         return len(self.costs)
+
+    def fingerprint(self) -> str:
+        """Return a SHA-256 of the junctions, costs, pipes and pipe weights.
+
+        It is the same on every machine and changes with any of the four, so a
+        saved result can say which network it belongs to. The network's name is
+        left out, because it does not change the front.
+        """
+        digest = hashlib.sha256(json.dumps([str(item) for item in self.items]).encode("utf-8"))
+        for values, kind in ((self.costs, "<f8"), (self.edges, "<i8"), (self.weights, "<f8")):
+            array = np.ascontiguousarray(values, dtype=kind)
+            digest.update(str(array.shape).encode("ascii"))
+            digest.update(array.tobytes())
+        return digest.hexdigest()
 
     def incident_weights(self) -> np.ndarray:
         """Return ``W_i``, the summed weight of the pipes at each junction."""
@@ -345,13 +368,10 @@ def exact_pareto_front(
     Raises:
         ValueError: If ``delta`` is not positive or ``bound`` is unknown.
         RuntimeError: If Gurobi stops without proving a solve optimal or
-            infeasible ``SOLVE_RETRIES`` times in a row, or returns a placement
-            outside its bounds.
+            infeasible on the first try and on each of ``SOLVE_RETRIES``
+            retries, or returns a placement outside its bounds. Each retry
+            gives a ``RuntimeWarning`` and counts as a MIP solve.
     """
-    if delta <= 0:
-        raise ValueError("delta must be positive")
-    if bound not in ("f1", "f2"):
-        raise ValueError(f"Unknown bound {bound!r}")
     points, placements, solves = [], [], 0
     for _, count_points, count_placements, count_solves, _ in count_fronts(
         objectives, range(objectives.num_nodes + 1), delta, threads, bound
@@ -365,8 +385,32 @@ def exact_pareto_front(
     return front, chosen, solves
 
 
+def _check_solve_arguments(delta: float, bound: str) -> None:
+    """Raise a ValueError for a ``delta`` or ``bound`` that ``count_fronts`` cannot use."""
+    if not delta > 0:
+        raise ValueError("delta must be positive")
+    if bound not in ("f1", "f2"):
+        raise ValueError(f"Unknown bound {bound!r}")
+
+
 def _count_path(folder: Path, k: int) -> Path:
     return folder / f"count_{k:04d}.npz"
+
+
+def _count_settings(objectives: SensorObjectives, delta: float, bound: str) -> dict[str, np.ndarray]:
+    """Return what every saved count records about its run, the solve settings and the network."""
+    return {
+        "settings": np.array([objectives.num_nodes, delta, 1.0 if bound == "f2" else 2.0]),
+        "fingerprint": np.array(objectives.fingerprint()),
+    }
+
+
+def _check_saved_count(saved: Any, path: Path, expected: dict[str, np.ndarray]) -> None:
+    """Raise a ValueError unless the saved count in ``path`` comes from the run ``expected`` describes."""
+    if not np.array_equal(saved["settings"], expected["settings"]):
+        raise ValueError(f"{path} was solved with other settings")
+    if "fingerprint" not in saved or str(saved["fingerprint"]) != str(expected["fingerprint"]):
+        raise ValueError(f"{path} was solved for another network, or does not say which")
 
 
 def _solve_count(
@@ -379,8 +423,8 @@ def _solve_count(
     )
     seconds = time.perf_counter() - start
     path = _count_path(folder, k)
-    partial = path.with_suffix(".partial")
-    with partial.open("wb") as handle:
+    unfinished = path.with_suffix(".partial")
+    with unfinished.open("wb") as handle:
         np.savez_compressed(
             handle,
             points=points,
@@ -388,11 +432,38 @@ def _solve_count(
             solves=solves,
             retries=retries,
             seconds=seconds,
-            settings=np.array([objectives.num_nodes, delta, 1.0 if bound == "f2" else 2.0]),
+            **_count_settings(objectives, delta, bound),
         )
     # Renaming only a finished file means a stopped run never leaves half a count.
-    os.replace(partial, path)
+    os.replace(unfinished, path)
     return {"count": k, "points": len(points), "solves": solves, "retries": retries, "seconds": seconds}
+
+
+def _solve_counts(
+    objectives: SensorObjectives,
+    counts: list[int],
+    delta: float,
+    threads: int,
+    bound: str,
+    folder: Path,
+    workers: int,
+) -> Iterator[tuple[int, Callable[[], dict[str, Any]]]]:
+    """Yield each count with a call that returns its ``_solve_count`` record or raises its error."""
+    if workers == 1:
+        for k in counts:
+            yield k, partial(_solve_count, objectives, k, delta, threads, bound, folder)
+        return
+    if not counts:
+        return
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from multiprocessing import get_context
+
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        futures = {
+            pool.submit(_solve_count, objectives, k, delta, threads, bound, folder): k for k in counts
+        }
+        for future in as_completed(futures):
+            yield futures[future], future.result
 
 
 def parallel_pareto_front(
@@ -405,10 +476,12 @@ def parallel_pareto_front(
 ) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
     """Return ``exact_pareto_front`` solved one sensor count per process, resuming from saved counts.
 
-    Each count is solved on its own Gurobi model in one of ``workers`` processes
-    and saved to ``folder`` as soon as it is done. A later call with the same
-    folder solves only the counts that are missing, so a stopped run loses at
-    most the counts in progress. The fronts are the same as from
+    Each count is solved on its own Gurobi model in one of ``workers`` processes,
+    or in this process when ``workers`` is 1, and saved to ``folder`` as soon as
+    it is done. A later call with the same folder solves only the counts that are
+    missing, so a stopped run loses at most the counts in progress. Each saved
+    count records its settings and a fingerprint of the network, and all of them
+    are checked before anything is solved. The fronts are the same as from
     ``exact_pareto_front``, though a point with ties can come with a different
     placement.
 
@@ -427,51 +500,45 @@ def parallel_pareto_front(
 
     Raises:
         ValueError: If ``delta``, ``bound`` or ``workers`` is invalid, or a saved
-            count was solved with other settings.
+            count was solved with other settings or for another network. Nothing
+            is solved or written then.
         RuntimeError: If any count fails. The counts that finished stay saved.
     """
-    from concurrent.futures import ProcessPoolExecutor, as_completed
-    from multiprocessing import get_context
-
-    if delta <= 0:
-        raise ValueError("delta must be positive")
-    if bound not in ("f1", "f2"):
-        raise ValueError(f"Unknown bound {bound!r}")
+    _check_solve_arguments(delta, bound)
     if workers < 1:
         raise ValueError("workers must be at least 1")
     n = objectives.num_nodes
-    settings = np.array([n, delta, 1.0 if bound == "f2" else 2.0])
+    expected = _count_settings(objectives, delta, bound)
     folder.mkdir(parents=True, exist_ok=True)
+    # Check every saved count first, so a folder from another run is refused before
+    # new counts are solved and mixed into it.
+    for path in sorted(folder.glob("count_*.npz")):
+        with np.load(path) as saved:
+            _check_saved_count(saved, path, expected)
     missing = [k for k in range(n + 1) if not _count_path(folder, k).exists()]
     # The middle counts have the longest fronts, so they start first.
     missing.sort(key=lambda k: abs(k - n // 3))
     failures = {}
-    if missing:
-        with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
-            futures = {
-                pool.submit(_solve_count, objectives, k, delta, threads, bound, folder): k
-                for k in missing
-            }
-            for done, future in enumerate(as_completed(futures), 1):
-                k = futures[future]
-                try:
-                    info = future.result()
-                except Exception as error:  # noqa: BLE001 - reported together below
-                    failures[k] = repr(error)
-                    print(f"[{done}/{len(missing)}] {k} sensors failed: {error!r}", flush=True)
-                    continue
-                print(
-                    f"[{done}/{len(missing)}] {k} sensors: {info['points']} points, "
-                    f"{info['solves']} solves, {info['retries']} retries, {info['seconds']:.1f} s",
-                    flush=True,
-                )
+    solved = _solve_counts(objectives, missing, delta, threads, bound, folder, workers)
+    for done, (k, result) in enumerate(solved, 1):
+        try:
+            info = result()
+        except Exception as error:  # noqa: BLE001 - reported together below
+            failures[k] = repr(error)
+            print(f"[{done}/{len(missing)}] {k} sensors failed: {error!r}", flush=True)
+            continue
+        print(
+            f"[{done}/{len(missing)}] {k} sensors: {info['points']} points, "
+            f"{info['solves']} solves, {info['retries']} retries, {info['seconds']:.1f} s",
+            flush=True,
+        )
     if failures:
         raise RuntimeError(f"Counts {sorted(failures)} failed: {failures}")
     points, placements, record = [], [], {"mip_solves": 0, "solve_retries": 0, "seconds": 0.0}
     for k in range(n + 1):
-        with np.load(_count_path(folder, k)) as saved:
-            if not np.array_equal(saved["settings"], settings):
-                raise ValueError(f"Count {k} in {folder} was solved with other settings")
+        path = _count_path(folder, k)
+        with np.load(path) as saved:
+            _check_saved_count(saved, path, expected)
             points.append(saved["points"])
             placements.append(saved["placements"])
             record["mip_solves"] += int(saved["solves"])
@@ -657,8 +724,10 @@ def count_fronts(
         ``(P, n)``, its MIP solves and how many of them were retries.
 
     Raises:
-        RuntimeError: As ``exact_pareto_front``.
+        ValueError, RuntimeError: As ``exact_pareto_front``, once the first
+            count is asked for.
     """
+    _check_solve_arguments(delta, bound)
     import gurobipy as gp
     from gurobipy import GRB
 
@@ -838,6 +907,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-nodes", type=int, default=45)
     parser.add_argument("--networks", nargs="*", help="Front names such as apulia_24nodes")
     parser.add_argument("--delta", type=float, default=DEFAULT_DELTA)
+    parser.add_argument(
+        "--bound", choices=("f2", "f1"), default="f2", help="Objective bounded at each step. Both give the same front"
+    )
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--out", type=Path, default=RESULTS_DIR)
     parser.add_argument(
@@ -864,12 +936,12 @@ def main(argv: list[str] | None = None) -> None:
         name = front_name(path)
         start = time.perf_counter()
         if args.checkpoints is None:
-            points, placements, solves = exact_pareto_front(objectives, args.delta, args.threads)
+            points, placements, solves = exact_pareto_front(objectives, args.delta, args.threads, args.bound)
             seconds = time.perf_counter() - start
             counts = {"mip_solves": solves, "seconds": round(seconds, 2)}
         else:
             points, placements, counts = parallel_pareto_front(
-                objectives, args.checkpoints / name, args.workers, args.delta, args.threads
+                objectives, args.checkpoints / name, args.workers, args.delta, args.threads, args.bound
             )
             solves, seconds = counts["mip_solves"], counts["seconds"]
             counts = {
@@ -883,14 +955,16 @@ def main(argv: list[str] | None = None) -> None:
             "version": version("gurobipy"),
             "threads": args.threads,
             "delta": args.delta,
+            "bound": args.bound,
             **counts,
         }
         record = front_record(objectives, path.name, points, placements, solver, args.workers)
         write_points_json(args.out / f"{name}.json", record)
         summary[name] = {key: value for key, value in record.items() if key != "points"}
+        volume = record["normalized_hypervolume"]  # None when an objective has a zero range
         print(
             f"{name}: {record['num_points']} points, {record['num_supported']} supported, "
-            f"normalized HV {record['normalized_hypervolume']:.4f}, {solves} solves, {seconds:.1f} s"
+            f"normalized HV {'n/a' if volume is None else format(volume, '.4f')}, {solves} solves, {seconds:.1f} s"
         )
     ordered = dict(sorted(summary.items(), key=lambda item: (item[1]["num_nodes"], item[0])))
     summary_path.write_text(json.dumps(ordered, indent=1) + "\n", encoding="utf-8")

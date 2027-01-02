@@ -29,6 +29,7 @@
   "version": "13.0.2",
   "threads": 1,
   "delta": 1e-06,
+  "bound": "f2",
   "mip_solves": 2254,
   "seconds": 12.97
  },
