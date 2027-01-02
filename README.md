@@ -60,10 +60,13 @@ inequality budget, at `rho = 2` and at the notebook's `rho = sum_i |c_i| + 1`. I
 license and `openjij`.
 
 ```
-python rerun_baselines.py --workers 10 --force   # 1000 reads per run, 1 h 30 min on a 10-core laptop CPU
+python rerun_baselines.py --gurobi-only --workers 3 --time-limit 600 --force   # gurobi.json, about 1 h 20 min
+python rerun_baselines.py --reuse-gurobi --workers 3 --time-limit 600 --force   # the samplers, about 6 h
 ```
 
-`--force` is needed because `logs/reruns` already holds the committed runs. Without it the script refuses to
-write into a folder with run files, so a partial run cannot replace the committed summary.
+`--force` is needed because `logs/reruns` already holds the committed runs and `gurobi.json`. Without it the
+script refuses to write over them, so a partial run cannot replace the committed results. `--reuse-gurobi`
+also refuses a `gurobi.json` without QUBO solves, or one whose networks or optima no longer match the
+current network files. Each worker starts fresh with one BLAS and OpenMP thread.
 
 The results are in `logs/reruns` (see its README). TTS99 there uses the time of one read.
