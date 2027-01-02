@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from qkp import multiobjective
 from qkp.multiobjective import (
     RESULTS_DIR,
     brute_force_front,
@@ -23,6 +24,7 @@ from qkp.multiobjective import (
     hypervolume,
     network_instances,
     nondominated_mask,
+    parallel_pareto_front,
     sensor_objectives,
     supported_mask,
     weighted_qubo,
@@ -138,6 +140,26 @@ def test_nondominated_mask_drops_dominated_and_repeated_points() -> None:
     assert nondominated_mask(points).tolist() == [True, True, False, False, False, True]
 
 
+def _nondominated_by_definition(points: np.ndarray) -> list[bool]:
+    keep = []
+    for i, point in enumerate(points):
+        dominated = any(np.all(other <= point) and np.any(other < point) for other in points)
+        repeated = any(np.array_equal(points[j], point) for j in range(i))
+        keep.append(not dominated and not repeated)
+    return keep
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_nondominated_mask_in_three_objectives_matches_the_definition(seed: int) -> None:
+    # Large fronts take a sort-based filter for three objectives. Small integer
+    # values make ties in every objective and repeated rows common.
+    rng = np.random.default_rng(seed)
+    points = rng.integers(0, 4, size=(120, 3)).astype(float)
+    points[:, :2] += rng.choice([0.0, 0.5], size=(120, 2))
+
+    assert nondominated_mask(points).tolist() == _nondominated_by_definition(points)
+
+
 def test_hypervolume_of_one_point_is_its_box() -> None:
     assert hypervolume(np.array([[1.0, 2.0, 3.0]]), np.array([4.0, 4.0, 4.0])) == pytest.approx(6.0)
 
@@ -192,6 +214,53 @@ def test_supported_mask_does_not_flag_a_point_within_1e_7_of_the_hull() -> None:
     assert supported.tolist() == [True, False, True]
 
 
+@pytest.mark.parametrize("seed", range(4))
+def test_supported_mask_matches_programs_against_every_point(seed: int) -> None:
+    # Pseudo-oracle: the original programs, which compare each point with every
+    # front point instead of only the hull's vertices.
+    rng = np.random.default_rng(seed)
+    sphere = rng.normal(size=(300, 3))
+    sphere = np.abs(sphere) / np.linalg.norm(sphere, axis=1, keepdims=True)
+    # Points on a sphere bulging towards the origin are all on the hull, and
+    # points on one bulging away are mostly not, so both kinds occur.
+    points = np.vstack([1.0 - sphere[:150], 0.4 + 0.6 * sphere[150:], rng.uniform(0.2, 1.0, size=(100, 3))])
+    points = points[nondominated_mask(points)]
+    reference = np.full(3, 1.5)
+
+    supported = supported_mask(points, reference)
+
+    expected, _ = multiobjective._supported_rows(points / reference, points / reference)
+    assert supported.tolist() == expected.tolist()
+    assert 0 < supported.sum() < len(points)
+
+
+def test_supported_mask_checks_its_weights_against_every_point(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Compared with the two end points alone, (2.4, 1.4) lies below f1 + f2 = 4, so
+    # equal weights make it optimal. Beating (2, 1.5) as well needs f2 to weigh at
+    # least 4 times f1, and beating (4, 0) needs at most 8/7 times, so it is not
+    # supported. Leaving (2, 1.5) out of the hull must not change the answer.
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [2.0, 1.5, 1.0], [2.4, 1.4, 1.0], [5.0, 5.0, 0.0]])
+    reference = np.array([10.0, 10.0, 2.0])
+    expected = supported_mask(points, reference)
+    monkeypatch.setattr(multiobjective, "_hull_vertices", lambda scaled: np.array([0, 1, 3, 4]))
+
+    supported = supported_mask(points, reference)
+
+    assert supported.tolist() == expected.tolist()
+    assert expected.tolist() == [True, True, True, False, True]
+
+
+def test_supported_mask_split_over_processes_matches_one_process() -> None:
+    record = json.loads((RESULTS_DIR / "apulia_24nodes.json").read_text(encoding="utf-8"))
+    points = np.array([point["objectives"] for point in record["points"]])
+    reference, ideal = np.array(record["reference_point"]), np.array(record["ideal_point"])
+
+    split = supported_mask(points, reference, ideal, workers=3)
+
+    assert split.tolist() == supported_mask(points, reference, ideal).tolist()
+    assert split.tolist() == [point["supported"] for point in record["points"]]
+
+
 def test_brute_force_front_rejects_large_networks() -> None:
     graph = nx.path_graph(5)
 
@@ -211,6 +280,32 @@ def test_exact_front_matches_brute_force_on_small_graphs(name: str, bound: str) 
     assert solves > len(points)
     assert points == pytest.approx(expected, abs=1e-8)
     assert objectives.evaluate_many(placements) == pytest.approx(points)
+
+
+def test_parallel_front_matches_the_sequential_front_and_resumes(tmp_path: Path) -> None:
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_small_graphs()["random"])
+    expected, _, solves = exact_pareto_front(objectives)
+
+    points, placements, record = parallel_pareto_front(objectives, tmp_path, workers=2)
+    (tmp_path / "count_0003.npz").unlink()
+    again, _, resumed = parallel_pareto_front(objectives, tmp_path)
+
+    assert points == pytest.approx(expected, abs=1e-8)
+    assert objectives.evaluate_many(placements) == pytest.approx(points)
+    assert record["mip_solves"] == solves
+    assert record["counts_solved_now"] == objectives.num_nodes + 1
+    assert resumed["counts_solved_now"] == 1
+    assert again == pytest.approx(expected, abs=1e-8)
+
+
+def test_parallel_front_refuses_counts_saved_with_another_step(tmp_path: Path) -> None:
+    pytest.importorskip("gurobipy")
+    objectives = _objectives(*_path_graph())
+    parallel_pareto_front(objectives, tmp_path)
+
+    with pytest.raises(ValueError, match="other settings"):
+        parallel_pareto_front(objectives, tmp_path, delta=1e-5)
 
 
 def test_exact_front_raises_when_the_step_is_below_the_solver_tolerance() -> None:
@@ -240,6 +335,61 @@ def test_exact_front_rejects_a_step_that_is_not_positive_or_an_unknown_bound() -
         exact_pareto_front(objectives, delta=0.0)
     with pytest.raises(ValueError):
         exact_pareto_front(objectives, bound="f3")
+
+
+def test_exact_front_rejects_a_bad_step_or_bound_before_importing_gurobipy(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A None entry in sys.modules makes `import gurobipy` raise ImportError.
+    monkeypatch.setitem(sys.modules, "gurobipy", None)
+    objectives = _objectives(*_path_graph())
+
+    with pytest.raises(ValueError):
+        exact_pareto_front(objectives, delta=0.0)
+    with pytest.raises(ValueError):
+        exact_pareto_front(objectives, bound="f3")
+
+
+def test_supported_mask_given_an_objective_with_zero_range_scales_only_the_others() -> None:
+    # Known oracle: with f3 fixed at 1 the test of the first case above applies to f1 and f2 alone.
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [2.2, 2.2, 1.0], [1.0, 3.0, 1.0]])
+
+    with np.errstate(all="raise"):
+        supported = supported_mask(points, np.array([10.0, 10.0, 1.0]), np.array([0.0, 0.0, 1.0]))
+
+    assert supported.tolist() == [True, True, False, True]
+
+
+def test_supported_mask_raises_when_a_program_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    import scipy.optimize
+
+    class Failed:
+        status, message, fun, x = 4, "numerical difficulties", 0.0, np.zeros(4)
+
+    monkeypatch.setattr(scipy.optimize, "linprog", lambda *args, **kwargs: Failed())
+    points = np.array([[0.0, 4.0, 1.0], [4.0, 0.0, 1.0], [5.0, 5.0, 0.0]])
+
+    with pytest.raises(RuntimeError, match="status 4"):
+        supported_mask(points, np.array([10.0, 10.0, 2.0]))
+
+
+def test_front_record_given_an_objective_with_zero_range_has_no_normalized_hypervolume() -> None:
+    # A graph with no pipes leaves the pipe objective at 0 for every placement.
+    graph = nx.Graph()
+    graph.add_nodes_from(["a", "b"])
+    objectives = _objectives(graph, {"a": 1.0, "b": 2.0})
+    points, placements = brute_force_front(objectives)
+
+    record = multiobjective.front_record(objectives, "test.json", points, placements)
+
+    assert record["normalized_hypervolume"] is None
+
+
+def test_write_points_json_given_only_points_writes_valid_json(tmp_path: Path) -> None:
+    path = tmp_path / "only_points.json"
+    record = {"points": [{"objectives": [1.0, 2.0, 3.0], "sensors": [0]}]}
+
+    write_points_json(path, record)
+
+    assert json.loads(path.read_text()) == record
 
 
 def test_exact_front_records_a_nondominated_point_at_every_step() -> None:
@@ -315,4 +465,11 @@ def test_main_rejects_an_unknown_network_name(tmp_path) -> None:
 
     with pytest.raises(SystemExit):
         main(["--networks", "apulia_24node", "--out", str(tmp_path)])
+
+
+def test_main_needs_a_checkpoint_folder_for_more_than_one_worker(tmp_path) -> None:
+    from qkp.multiobjective import main
+
+    with pytest.raises(SystemExit):
+        main(["--networks", "apulia_24nodes", "--workers", "4", "--out", str(tmp_path)])
 

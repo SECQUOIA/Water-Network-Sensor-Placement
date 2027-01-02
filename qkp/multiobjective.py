@@ -29,12 +29,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import time
+import warnings
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable, Iterator
 
 import numpy as np
 
@@ -52,7 +54,12 @@ DEFAULT_DELTA = 1e-6
 # A point is supported when some weighting with every weight above this, after
 # scaling each objective by its reference value, makes it optimal.
 SUPPORT_TOL = 1e-7
+# Feasibility tolerance of the supported-point programs, and of the check of their weights.
+SUPPORT_LP_TOL = 1e-10
 BRUTE_FORCE_MAX_NODES = 24
+# A solve that Gurobi stops without proving optimal or infeasible is retried this
+# many times from scratch, each with a new random seed, before the front fails.
+SOLVE_RETRIES = 3
 
 
 @dataclass(frozen=True)
@@ -198,6 +205,13 @@ def nondominated_mask(points: np.ndarray) -> np.ndarray:
         A boolean mask of shape ``(N,)``.
     """
     rounded = _rounded(points)
+    if rounded.ndim == 2 and rounded.shape[1] == 3:
+        return _nondominated_mask_3d(rounded)
+    return _nondominated_mask_pairwise(rounded)
+
+
+def _nondominated_mask_pairwise(rounded: np.ndarray) -> np.ndarray:
+    """``nondominated_mask`` by comparing every row with every other, in ``O(N^2)``."""
     keep = np.zeros(len(rounded), dtype=bool)
     if not len(rounded):
         return keep
@@ -208,6 +222,34 @@ def nondominated_mask(points: np.ndarray) -> np.ndarray:
         better = np.any(rounded < rounded[i], axis=1)
         if np.any(no_worse & better):
             keep[i] = False
+    return keep
+
+
+def _nondominated_mask_3d(rounded: np.ndarray) -> np.ndarray:
+    """``nondominated_mask`` for three objectives in ``O(N log N)``.
+
+    After a stable lexicographic sort on ``(f1, f2, f3)``, a row is dominated or
+    repeats an earlier equal row exactly when some earlier row is no worse in
+    ``f2`` and ``f3``. A Fenwick tree over the ranks of ``f3`` keeps the least
+    ``f2`` of the rows seen so far at or below each rank. Large fronts, such as
+    Modena's, need this, because the pairwise filter is quadratic.
+    """
+    keep = np.zeros(len(rounded), dtype=bool)
+    order = np.lexsort((rounded[:, 2], rounded[:, 1], rounded[:, 0]))
+    levels = np.unique(rounded[:, 2])
+    ranks = np.searchsorted(levels, rounded[:, 2])
+    tree = [np.inf] * (len(levels) + 1)
+    for i in order:
+        f2, rank = rounded[i, 1], int(ranks[i]) + 1
+        least, j = np.inf, rank
+        while j > 0:
+            least = min(least, tree[j])
+            j -= j & -j
+        keep[i] = least > f2
+        while rank < len(tree):
+            if f2 < tree[rank]:
+                tree[rank] = f2
+            rank += rank & -rank
     return keep
 
 
@@ -303,82 +345,143 @@ def exact_pareto_front(
     Raises:
         ValueError: If ``delta`` is not positive or ``bound`` is unknown.
         RuntimeError: If Gurobi stops without proving a solve optimal or
-            infeasible, or returns a placement outside its bounds.
+            infeasible ``SOLVE_RETRIES`` times in a row, or returns a placement
+            outside its bounds.
     """
-    import gurobipy as gp
-    from gurobipy import GRB
+    if delta <= 0:
+        raise ValueError("delta must be positive")
+    if bound not in ("f1", "f2"):
+        raise ValueError(f"Unknown bound {bound!r}")
+    points, placements, solves = [], [], 0
+    for _, count_points, count_placements, count_solves, _ in count_fronts(
+        objectives, range(objectives.num_nodes + 1), delta, threads, bound
+    ):
+        points.extend(count_points)
+        placements.extend(count_placements)
+        solves += count_solves
+    points_array, placements_array = np.array(points), np.array(placements)
+    mask = nondominated_mask(points_array)
+    front, chosen = _sorted_front(points_array[mask], placements_array[mask])
+    return front, chosen, solves
+
+
+def _count_path(folder: Path, k: int) -> Path:
+    return folder / f"count_{k:04d}.npz"
+
+
+def _solve_count(
+    objectives: SensorObjectives, k: int, delta: float, threads: int, bound: str, folder: Path
+) -> dict[str, Any]:
+    """Solve one sensor count and save it to ``folder``, for ``parallel_pareto_front``."""
+    start = time.perf_counter()
+    [(_, points, placements, solves, retries)] = list(
+        count_fronts(objectives, [k], delta, threads, bound)
+    )
+    seconds = time.perf_counter() - start
+    path = _count_path(folder, k)
+    partial = path.with_suffix(".partial")
+    with partial.open("wb") as handle:
+        np.savez_compressed(
+            handle,
+            points=points,
+            placements=placements,
+            solves=solves,
+            retries=retries,
+            seconds=seconds,
+            settings=np.array([objectives.num_nodes, delta, 1.0 if bound == "f2" else 2.0]),
+        )
+    # Renaming only a finished file means a stopped run never leaves half a count.
+    os.replace(partial, path)
+    return {"count": k, "points": len(points), "solves": solves, "retries": retries, "seconds": seconds}
+
+
+def parallel_pareto_front(
+    objectives: SensorObjectives,
+    folder: Path,
+    workers: int = 1,
+    delta: float = DEFAULT_DELTA,
+    threads: int = 1,
+    bound: str = "f2",
+) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+    """Return ``exact_pareto_front`` solved one sensor count per process, resuming from saved counts.
+
+    Each count is solved on its own Gurobi model in one of ``workers`` processes
+    and saved to ``folder`` as soon as it is done. A later call with the same
+    folder solves only the counts that are missing, so a stopped run loses at
+    most the counts in progress. The fronts are the same as from
+    ``exact_pareto_front``, though a point with ties can come with a different
+    placement.
+
+    Args:
+        objectives: The network's objectives.
+        folder: Where each count is saved.
+        workers: Processes to solve counts in.
+        delta: How far below the last point the bounded objective must be.
+        threads: Gurobi threads in each process.
+        bound: The objective held by ``eps``, ``"f2"`` or ``"f1"``.
+
+    Returns:
+        The front and its placements as from ``exact_pareto_front`` and a record
+        of the solves, retries and seconds, summed over the counts, and the
+        counts solved by this call.
+
+    Raises:
+        ValueError: If ``delta``, ``bound`` or ``workers`` is invalid, or a saved
+            count was solved with other settings.
+        RuntimeError: If any count fails. The counts that finished stay saved.
+    """
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from multiprocessing import get_context
 
     if delta <= 0:
         raise ValueError("delta must be positive")
     if bound not in ("f1", "f2"):
         raise ValueError(f"Unknown bound {bound!r}")
-    n, edges = objectives.num_nodes, objectives.edges
-    points, placements, solves = [], [], 0
-    with gp.Env(params={"OutputFlag": 0}) as env, gp.Model(env=env) as model:
-        model.Params.Threads = threads
-        model.Params.MIPGap = 0.0
-        model.Params.FeasibilityTol = 1e-9
-        model.Params.IntFeasTol = 1e-9
-        model.Params.OptimalityTol = 1e-9
-        # With FeasibilityTol at 1e-9 Gurobi can prove a wrong optimum on ZJ for a
-        # step of 1e-7. The careful numerics avoid it.
-        model.Params.NumericFocus = 3
-        x = model.addVars(n, vtype=GRB.BINARY)
-        y = model.addVars(len(edges), lb=0.0, ub=1.0)
-        for e, (i, j) in enumerate(edges):
-            model.addLConstr(y[e] + x[int(i)] + x[int(j)], GRB.GREATER_EQUAL, 1.0)
-        f1 = gp.LinExpr(objectives.costs.tolist(), [x[i] for i in range(n)])
-        f2 = gp.LinExpr(objectives.weights.tolist(), [y[e] for e in range(len(edges))])
-        first, second = (f1, f2) if bound == "f2" else (f2, f1)
-        first_index, second_index = (0, 1) if bound == "f2" else (1, 0)
-        count = model.addLConstr(gp.quicksum(x.values()), GRB.EQUAL, 0.0)
-        eps = model.addLConstr(second, GRB.LESS_EQUAL, GRB.INFINITY)
-        hold = model.addLConstr(first, GRB.LESS_EQUAL, GRB.INFINITY)
-
-        def solve(objective: gp.LinExpr) -> bool:
-            nonlocal solves
-            model.setObjective(objective, GRB.MINIMIZE)
-            model.optimize()
-            solves += 1
-            if model.Status == GRB.INFEASIBLE:
-                return False
-            if model.Status != GRB.OPTIMAL:
-                raise RuntimeError(f"Gurobi stopped with status {model.Status}")
-            return True
-
-        def above(value: float, limit: float, tol: float) -> bool:
-            return value > limit + tol * (1.0 + abs(limit))
-
-        for k in range(n + 1):
-            count.RHS = k
-            eps.RHS = GRB.INFINITY
-            while True:
-                hold.RHS = GRB.INFINITY
-                if not solve(first):
-                    break
-                hold.RHS = model.ObjVal + 1e-9 * max(1.0, abs(model.ObjVal))
-                if not solve(second):
-                    raise RuntimeError("The second lexicographic solve was infeasible")
-                placed = np.array([round(x[i].X) for i in range(n)], dtype=np.int8)
-                point = objectives.evaluate(placed)
-                if above(point[second_index], eps.RHS, 1e-12) or above(
-                    point[first_index], hold.RHS, 1e-9
-                ):
-                    raise RuntimeError(
-                        "Gurobi returned a placement outside its bounds, so delta is "
-                        "too small for its tolerances"
-                    )
-                points.append(point)
-                placements.append(placed)
-                bound_next = point[second_index] - delta
-                if not above(point[second_index], bound_next, 1e-12):
-                    # The check above would let this placement through again, forever.
-                    raise RuntimeError("delta is too small to move the bound past the last point")
-                eps.RHS = bound_next
-    points_array, placements_array = np.array(points), np.array(placements)
+    if workers < 1:
+        raise ValueError("workers must be at least 1")
+    n = objectives.num_nodes
+    settings = np.array([n, delta, 1.0 if bound == "f2" else 2.0])
+    folder.mkdir(parents=True, exist_ok=True)
+    missing = [k for k in range(n + 1) if not _count_path(folder, k).exists()]
+    # The middle counts have the longest fronts, so they start first.
+    missing.sort(key=lambda k: abs(k - n // 3))
+    failures = {}
+    if missing:
+        with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+            futures = {
+                pool.submit(_solve_count, objectives, k, delta, threads, bound, folder): k
+                for k in missing
+            }
+            for done, future in enumerate(as_completed(futures), 1):
+                k = futures[future]
+                try:
+                    info = future.result()
+                except Exception as error:  # noqa: BLE001 - reported together below
+                    failures[k] = repr(error)
+                    print(f"[{done}/{len(missing)}] {k} sensors failed: {error!r}", flush=True)
+                    continue
+                print(
+                    f"[{done}/{len(missing)}] {k} sensors: {info['points']} points, "
+                    f"{info['solves']} solves, {info['retries']} retries, {info['seconds']:.1f} s",
+                    flush=True,
+                )
+    if failures:
+        raise RuntimeError(f"Counts {sorted(failures)} failed: {failures}")
+    points, placements, record = [], [], {"mip_solves": 0, "solve_retries": 0, "seconds": 0.0}
+    for k in range(n + 1):
+        with np.load(_count_path(folder, k)) as saved:
+            if not np.array_equal(saved["settings"], settings):
+                raise ValueError(f"Count {k} in {folder} was solved with other settings")
+            points.append(saved["points"])
+            placements.append(saved["placements"])
+            record["mip_solves"] += int(saved["solves"])
+            record["solve_retries"] += int(saved["retries"])
+            record["seconds"] += float(saved["seconds"])
+    record["counts_solved_now"] = len(missing)
+    points_array, placements_array = np.concatenate(points), np.concatenate(placements)
     mask = nondominated_mask(points_array)
     front, chosen = _sorted_front(points_array[mask], placements_array[mask])
-    return front, chosen, solves
+    return front, chosen, record
 
 
 def hypervolume_2d(points: np.ndarray, reference: np.ndarray) -> float:
@@ -423,7 +526,10 @@ def hypervolume(points: np.ndarray, reference: np.ndarray) -> float:
 
 
 def supported_mask(
-    points: np.ndarray, reference: np.ndarray, ideal: np.ndarray | None = None
+    points: np.ndarray,
+    reference: np.ndarray,
+    ideal: np.ndarray | None = None,
+    workers: int = 1,
 ) -> np.ndarray:
     """Return which front points minimize some weighted sum with every weight positive.
 
@@ -434,42 +540,217 @@ def supported_mask(
     ``SUPPORT_TOL``. These are the points a weighted-sum method can find, the
     convex-hull points of the front.
 
+    A linear function is smallest over the front at a vertex of its convex hull,
+    so each program only compares ``p`` with the hull's vertices. That keeps the
+    programs small on fronts with hundreds of thousands of points. Each point the
+    small program flags is then checked against every front point with the
+    weights it found, and solved against every point when that check fails. A
+    program with fewer rows has an optimum at least as large, so a point it does
+    not flag is not supported either.
+
     Args:
         points: The front's objective vectors, shape ``(P, 3)``.
         reference: The individual maxima, shape ``(3,)``.
         ideal: The individual minima, shape ``(3,)``. Zero when not given.
+        workers: Processes to split the points over. Each point's program is
+            the same either way, so the mask is too.
 
     Returns:
         A boolean mask of shape ``(P,)``.
     """
-    from scipy.optimize import linprog
-
     reference = np.asarray(reference, dtype=float)
     ideal = np.zeros_like(reference) if ideal is None else np.asarray(ideal, dtype=float)
-    scaled = (np.asarray(points, dtype=float) - ideal) / (reference - ideal)
-    dims = scaled.shape[1]
+    span = reference - ideal
+    # An objective with a zero range is the same at every point, so any positive scale leaves it at 0.
+    scaled = (np.asarray(points, dtype=float) - ideal) / np.where(span > 0, span, 1.0)
+    against = scaled[_hull_vertices(scaled)]
+    rows = np.arange(len(scaled))
+    if workers == 1 or len(scaled) < 2:
+        supported, weights = _supported_rows(against, scaled[rows])
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        from multiprocessing import get_context
+
+        chunks = np.array_split(rows, 4 * workers)
+        with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+            parts = list(pool.map(_supported_rows, [against] * len(chunks), [scaled[c] for c in chunks]))
+        supported = np.concatenate([part[0] for part in parts])
+        weights = np.vstack([part[1] for part in parts])
+    for i in np.flatnonzero(supported):
+        if np.max((scaled[i] - scaled) @ weights[i]) > SUPPORT_LP_TOL:
+            supported[i] = _supported_rows(scaled, scaled[i : i + 1])[0][0]
+    return supported
+
+
+def _hull_vertices(scaled: np.ndarray) -> np.ndarray:
+    """Indices of the convex-hull vertices of ``scaled``, or of every point when the hull is flat."""
+    if len(scaled) <= scaled.shape[1] + 1:
+        return np.arange(len(scaled))
+    from scipy.spatial import ConvexHull, QhullError
+
+    try:
+        return np.sort(ConvexHull(scaled).vertices)
+    except QhullError:
+        # Fewer than three dimensions' worth of spread, such as one sensor count.
+        return np.arange(len(scaled))
+
+
+def _supported_rows(against: np.ndarray, targets: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``supported_mask`` of the scaled points ``targets``, each compared with every row of ``against``.
+
+    Returns the mask and, for each target, the weights its program found.
+    """
+    from scipy.optimize import linprog
+
+    dims = against.shape[1]
     cost = np.zeros(dims + 1)
     cost[-1] = -1.0
     floor = np.hstack([-np.eye(dims), np.ones((dims, 1))])
     total = np.append(np.ones(dims), 0.0)[None, :]
     bounds = [(0.0, 1.0)] * dims + [(None, 1.0)]
-    supported = np.zeros(len(scaled), dtype=bool)
-    for i, point in enumerate(scaled):
-        gaps = np.hstack([point - scaled, np.zeros((len(scaled), 1))])
+    supported = np.zeros(len(targets), dtype=bool)
+    weights = np.zeros((len(targets), dims))
+    for i, point in enumerate(targets):
+        gaps = np.hstack([point - against, np.zeros((len(against), 1))])
         result = linprog(
             cost,
             A_ub=np.vstack([gaps, floor]),
-            b_ub=np.zeros(len(scaled) + dims),
+            b_ub=np.zeros(len(against) + dims),
             A_eq=total,
             b_eq=[1.0],
             bounds=bounds,
             method="highs",
             # The default 1e-7 tolerances are as large as SUPPORT_TOL and can flag a
             # point that lies on the hull of its neighbours as supported.
-            options={"primal_feasibility_tolerance": 1e-10, "dual_feasibility_tolerance": 1e-10},
+            options={"primal_feasibility_tolerance": SUPPORT_LP_TOL, "dual_feasibility_tolerance": SUPPORT_LP_TOL},
         )
+        if result.status not in (0, 2):  # 2 is infeasible, an unsupported point; others are failures
+            raise RuntimeError(f"the supported-point program stopped with status {result.status}: {result.message}")
         supported[i] = result.status == 0 and -result.fun > SUPPORT_TOL
-    return supported
+        if result.status == 0:
+            weights[i] = result.x[:dims]
+    return supported, weights
+
+
+def count_fronts(
+    objectives: SensorObjectives,
+    counts: Iterable[int],
+    delta: float = DEFAULT_DELTA,
+    threads: int = 1,
+    bound: str = "f2",
+) -> Iterator[tuple[int, np.ndarray, np.ndarray, int, int]]:
+    """Yield the epsilon-constraint points of each sensor count in ``counts``.
+
+    This is the loop of ``exact_pareto_front`` for chosen counts, on one Gurobi
+    model. The points of one count are nondominated among themselves in ``f1``
+    and ``f2``, but a point with fewer sensors can still dominate them.
+
+    Args:
+        objectives: The network's objectives.
+        counts: The sensor counts to solve.
+        delta: How far below the last point the bounded objective must be.
+        threads: Gurobi threads.
+        bound: The objective held by ``eps``, ``"f2"`` or ``"f1"``.
+
+    Yields:
+        The count, its points, shape ``(P, 3)``, one placement for each, shape
+        ``(P, n)``, its MIP solves and how many of them were retries.
+
+    Raises:
+        RuntimeError: As ``exact_pareto_front``.
+    """
+    import gurobipy as gp
+    from gurobipy import GRB
+
+    n, edges = objectives.num_nodes, objectives.edges
+    with gp.Env(params={"OutputFlag": 0}) as env, gp.Model(env=env) as model:
+        model.Params.Threads = threads
+        model.Params.MIPGap = 0.0
+        model.Params.FeasibilityTol = 1e-9
+        model.Params.IntFeasTol = 1e-9
+        model.Params.OptimalityTol = 1e-9
+        # With FeasibilityTol at 1e-9 Gurobi can prove a wrong optimum on ZJ for a
+        # step of 1e-7. The careful numerics avoid it.
+        model.Params.NumericFocus = 3
+        x = model.addVars(n, vtype=GRB.BINARY)
+        y = model.addVars(len(edges), lb=0.0, ub=1.0)
+        for e, (i, j) in enumerate(edges):
+            model.addLConstr(y[e] + x[int(i)] + x[int(j)], GRB.GREATER_EQUAL, 1.0)
+        f1 = gp.LinExpr(objectives.costs.tolist(), [x[i] for i in range(n)])
+        f2 = gp.LinExpr(objectives.weights.tolist(), [y[e] for e in range(len(edges))])
+        first, second = (f1, f2) if bound == "f2" else (f2, f1)
+        first_index, second_index = (0, 1) if bound == "f2" else (1, 0)
+        count = model.addLConstr(gp.quicksum(x.values()), GRB.EQUAL, 0.0)
+        eps = model.addLConstr(second, GRB.LESS_EQUAL, GRB.INFINITY)
+        hold = model.addLConstr(first, GRB.LESS_EQUAL, GRB.INFINITY)
+
+        def solve(objective: gp.LinExpr, k: int) -> bool:
+            nonlocal solves, retries
+            model.setObjective(objective, GRB.MINIMIZE)
+            for attempt in range(SOLVE_RETRIES + 1):
+                if attempt:
+                    # Start again from scratch on a new path through the search.
+                    model.reset()
+                    model.Params.Seed = attempt
+                model.optimize()
+                solves += 1
+                status = model.Status
+                if attempt:
+                    model.Params.Seed = 0
+                # Every variable is bounded, so INF_OR_UNBD means infeasible.
+                if status in (GRB.INFEASIBLE, GRB.INF_OR_UNBD):
+                    return False
+                if status == GRB.OPTIMAL:
+                    return True
+                if attempt < SOLVE_RETRIES:
+                    retries += 1
+                    warnings.warn(
+                        f"Gurobi stopped with status {status} at {k} sensors, retrying",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+            raise RuntimeError(
+                f"Gurobi stopped with status {status} at {k} sensors after "
+                f"{SOLVE_RETRIES} retries"
+            )
+
+        def above(value: float, limit: float, tol: float) -> bool:
+            return value > limit + tol * (1.0 + abs(limit))
+
+        for k in counts:
+            count.RHS = k
+            eps.RHS = GRB.INFINITY
+            points, placements, solves, retries = [], [], 0, 0
+            while True:
+                hold.RHS = GRB.INFINITY
+                if not solve(first, k):
+                    break
+                hold.RHS = model.ObjVal + 1e-9 * max(1.0, abs(model.ObjVal))
+                if not solve(second, k):
+                    raise RuntimeError("The second lexicographic solve was infeasible")
+                placed = np.array([round(x[i].X) for i in range(n)], dtype=np.int8)
+                point = objectives.evaluate(placed)
+                if above(point[second_index], eps.RHS, 1e-12) or above(
+                    point[first_index], hold.RHS, 1e-9
+                ):
+                    raise RuntimeError(
+                        "Gurobi returned a placement outside its bounds, so delta is "
+                        "too small for its tolerances"
+                    )
+                points.append(point)
+                placements.append(placed)
+                bound_next = point[second_index] - delta
+                if not above(point[second_index], bound_next, 1e-12):
+                    # The check above would let this placement through again, forever.
+                    raise RuntimeError("delta is too small to move the bound past the last point")
+                eps.RHS = bound_next
+            yield (
+                k,
+                np.array(points, dtype=float).reshape(-1, 3),
+                np.array(placements, dtype=np.int8).reshape(-1, n),
+                solves,
+                retries,
+            )
 
 
 def front_record(
@@ -478,6 +759,7 @@ def front_record(
     points: np.ndarray,
     placements: np.ndarray,
     solver: dict[str, Any] | None = None,
+    workers: int = 1,
 ) -> dict[str, Any]:
     """Return a JSON-serializable record of a front with its hypervolume.
 
@@ -487,14 +769,18 @@ def front_record(
         points: The front's objective vectors.
         placements: One placement for each point.
         solver: Solver settings and counts to store with the front.
+        workers: Processes for ``supported_mask``.
 
     Returns:
-        The record written to ``qkp/results/pareto_fronts``.
+        The record written to ``qkp/results/pareto_fronts``. Its normalized
+        hypervolume is None when an objective has a zero range, since the box
+        between the individual minima and maxima then has no volume.
     """
     reference, ideal = objectives.reference_point(), objectives.ideal_point()
-    supported = supported_mask(points, reference, ideal)
+    supported = supported_mask(points, reference, ideal, workers)
     volume = hypervolume(points, reference)
     supported_volume = hypervolume(points[supported], reference)
+    box = float(np.prod(reference - ideal))
     return {
         "network": objectives.network,
         "instance_file": instance_file,
@@ -507,7 +793,7 @@ def front_record(
         "num_points": len(points),
         "num_supported": int(supported.sum()),
         "hypervolume": volume,
-        "normalized_hypervolume": volume / float(np.prod(reference - ideal)),
+        "normalized_hypervolume": volume / box if box > 0 else None,
         "supported_hypervolume_fraction": supported_volume / volume if volume else 1.0,
         **({"solver": solver} if solver else {}),
         "points": [
@@ -540,7 +826,8 @@ def write_points_json(path: Path, record: dict[str, Any]) -> None:
     """Write a record as indented JSON with each entry of ``record["points"]`` on one line, so a diff stays readable."""
     head = {key: value for key, value in record.items() if key != "points"}
     lines = [json.dumps(point, separators=(",", ":")) for point in record["points"]]
-    text = json.dumps(head, indent=1)[:-2] + ',\n "points": [\n' + ",\n".join(lines) + "\n ]\n}\n"
+    opening = json.dumps(head, indent=1)[:-2] + ",\n" if head else "{\n"
+    text = opening + ' "points": [\n' + ",\n".join(lines) + "\n ]\n}\n"
     path.write_text(text, encoding="utf-8")
 
 
@@ -553,7 +840,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--delta", type=float, default=DEFAULT_DELTA)
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--out", type=Path, default=RESULTS_DIR)
+    parser.add_argument(
+        "--checkpoints",
+        type=Path,
+        help="Save each sensor count to this folder and solve only the missing ones",
+    )
+    parser.add_argument("--workers", type=int, default=1, help="Processes, with --checkpoints")
     args = parser.parse_args(argv)
+    if args.workers != 1 and args.checkpoints is None:
+        parser.error("--workers needs --checkpoints")
 
     paths = network_instances(args.min_nodes, args.max_nodes)
     if args.networks:
@@ -566,19 +861,31 @@ def main(argv: list[str] | None = None) -> None:
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
     for path in paths:
         objectives = sensor_objectives(json.loads(path.read_text(encoding="utf-8")))
+        name = front_name(path)
         start = time.perf_counter()
-        points, placements, solves = exact_pareto_front(objectives, args.delta, args.threads)
-        seconds = time.perf_counter() - start
+        if args.checkpoints is None:
+            points, placements, solves = exact_pareto_front(objectives, args.delta, args.threads)
+            seconds = time.perf_counter() - start
+            counts = {"mip_solves": solves, "seconds": round(seconds, 2)}
+        else:
+            points, placements, counts = parallel_pareto_front(
+                objectives, args.checkpoints / name, args.workers, args.delta, args.threads
+            )
+            solves, seconds = counts["mip_solves"], counts["seconds"]
+            counts = {
+                **counts,
+                "seconds": round(seconds, 2),
+                "workers": args.workers,
+                "wall_seconds": round(time.perf_counter() - start, 2),
+            }
         solver = {
             "name": "gurobi",
             "version": version("gurobipy"),
             "threads": args.threads,
             "delta": args.delta,
-            "mip_solves": solves,
-            "seconds": round(seconds, 2),
+            **counts,
         }
-        record = front_record(objectives, path.name, points, placements, solver)
-        name = front_name(path)
+        record = front_record(objectives, path.name, points, placements, solver, args.workers)
         write_points_json(args.out / f"{name}.json", record)
         summary[name] = {key: value for key, value in record.items() if key != "points"}
         print(
