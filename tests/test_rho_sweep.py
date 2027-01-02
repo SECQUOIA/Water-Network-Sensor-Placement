@@ -12,7 +12,11 @@ from __future__ import annotations
 import csv
 import importlib.util
 import itertools
+import json
 import math
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -209,6 +213,38 @@ def test_make_figures__two_networks__writes_every_budget_type_and_count(tmp_path
     assert all(path.stat().st_size > 1000 for path in written)
 
 
+def test__log_axis_times__given_times_below_a_millisecond__moves_only_a_zero_time() -> None:
+    import rho_sweep_figures as fig
+
+    assert fig.log_axis_times([5.412e-5, 4.18e-4, 7.68e-4, 0.5, 300.0]) == [5.412e-5, 4.18e-4, 7.68e-4, 0.5, 300.0]
+    assert fig.log_axis_times([0.0, 2.0]) == [fig.LOG_FLOOR, 2.0]
+
+
+def test__figure__given_times_below_a_millisecond__draws_every_time_as_stored_inside_the_axis(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The times are read back from the drawn lines, so any rounding up between the record and the axis shows."""
+    # Arrange
+    import rho_sweep_figures as fig
+
+    times = {0.5: 5.412e-5, 1.0: 4.18e-4, 2.0: 7.68e-4}
+    records = [dict(_fake_record("Fossolo", 1, "inequality", rho, solver, True), critical_rho=0.0,
+                    tts99_optimal_par_seconds=time, tts99_within_par_seconds=time)
+               for rho, time in times.items() for solver in ("Gurobi", "SimulatedAnnealing")]
+    monkeypatch.setattr(fig.plt, "close", lambda *_: None)
+
+    # Act
+    fig.figure(records, "tts", "inequality", "unbudgeted", tmp_path / "tts")
+    axes = fig.plt.gcf().axes
+    monkeypatch.undo()
+
+    # Assert
+    for ax in axes:
+        drawn = {line.get_label(): list(line.get_ydata()) for line in ax.get_lines()}
+        assert drawn["Gurobi"] == drawn["SA"] == list(times.values())
+        assert ax.get_ylim()[0] < min(times.values())
+    fig.plt.close("all")
+
+
 @pytest.mark.parametrize(("counts", "which", "expected"),
                          [([3, 6], "binding", 3), ([3, 6], "unbudgeted", 6), ([1], "binding", None), ([1], "unbudgeted", 1)])
 def test__panel_count__given_a_network_without_a_binding_count__leaves_it_out_of_the_binding_panels(
@@ -294,3 +330,86 @@ def test__main__given_a_folder_with_run_files__refuses_without_force(tmp_path) -
         rs.main(["--networks", "Apulia", "--out", str(tmp_path)])
     assert run.exists()
 
+
+def _no_runs(task):
+    raise AssertionError(f"started {task} instead of refusing")
+
+
+@pytest.mark.parametrize("arguments", [
+    ["--num-reads", "0"], ["--rhos", "inf"], ["--rhos", "nan"], ["--rhos", "two"], ["--time-limit", "0"],
+    ["--workers", "0"], ["--networks", "Atlantis"]], ids=lambda arguments: " ".join(arguments))
+def test__main__given_force_and_a_bad_argument__keeps_every_old_file(tmp_path, monkeypatch, arguments) -> None:
+    # Arrange
+    monkeypatch.setattr(rs, "run_task", _no_runs)
+    out = tmp_path / "out"
+    out.mkdir()
+    for name in ("Apulia_s3_equality_rho0.2_SimulatedAnnealing.json", rs.CRITICAL_FILE):
+        (out / name).write_text("{}")
+
+    # Act / Assert
+    with pytest.raises(SystemExit):
+        rs.main(["--networks", "Apulia", "--out", str(out), "--force", *arguments])
+    assert len(list(out.iterdir())) == 2
+
+
+@pytest.mark.parametrize(("damage", "error"), [("no_budgets", KeyError), ("stale_optimum", SystemExit)])
+def test__main__given_force_and_optima_that_no_longer_fit__keeps_every_old_file(tmp_path, monkeypatch, damage, error) -> None:
+    # Arrange
+    monkeypatch.setattr(rs, "run_task", _no_runs)
+    optima = json.loads(Path("logs/reruns/gurobi.json").read_text())
+    if damage == "no_budgets":
+        del optima["networks"]["Apulia"]["budgets"]
+    else:
+        next(iter(optima["networks"]["Apulia"]["budgets"].values()))["f_star"] += 1.0
+    gurobi = tmp_path / "gurobi.json"
+    gurobi.write_text(json.dumps(optima))
+    out = tmp_path / "out"
+    out.mkdir()
+    run = out / "Apulia_s3_equality_rho0.2_SimulatedAnnealing.json"
+    run.write_text("{}")
+
+    # Act / Assert
+    with pytest.raises(error):
+        rs.main(["--networks", "Apulia", "--gurobi", str(gurobi), "--out", str(out), "--force"])
+    assert run.exists()
+
+
+def test__import__given_a_fresh_process__limits_numpy_to_one_thread_before_loading_it() -> None:
+    """NumPy reads the thread variables once, when it is first imported, so setting them later does nothing."""
+    # Arrange
+    script = """
+import os, sys
+class Spy:
+    def find_spec(self, name, path=None, target=None):
+        if name == "numpy":
+            print(*(os.environ.get(key) for key in KEYS))
+            sys.meta_path.remove(self)
+KEYS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+sys.meta_path.insert(0, Spy())
+import rho_sweep
+"""
+    environment = {**os.environ, **{key: "4" for key in rb.ONE_THREAD}}
+
+    # Act
+    result = subprocess.run([sys.executable, "-c", script], env=environment, capture_output=True, text=True, check=True,
+                            cwd=Path(rs.__file__).parent)
+
+    # Assert
+    assert result.stdout.split() == ["1", "1", "1"]
+
+
+@pytest.mark.parametrize(("incumbents", "expected"), [
+    ([], False), ([{"f": 1.0, "feasible": True}, {"f": 0.5, "feasible": False}], False),
+    ([{"f": 1.0, "feasible": False}, {"f": 2.0, "feasible": True}], True)])
+def test__final_feasible__given_incumbents__judges_only_the_last_one(incumbents, expected) -> None:
+    assert rs.final_feasible(incumbents) is expected
+
+
+@pytest.mark.parametrize("f_star", [0.0, -1.0])
+def test__gap_percent__given_an_optimum_that_is_not_positive__raises(f_star) -> None:
+    with pytest.raises(ValueError, match="positive optimum"):
+        rs.gap_percent(1.0, f_star)
+
+
+def test__distinct_rhos__given_two_spellings_of_one_value__keeps_the_first() -> None:
+    assert rs._distinct_rhos(["2", "2.0", "nb", "0.2", "0.20", "nb"]) == [0, 2, 3]

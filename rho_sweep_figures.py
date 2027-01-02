@@ -38,7 +38,7 @@ STYLE = {
     "SimulatedQuantumAnnealing": ("SQA", "#CC79A7", "^"),
     "Gurobi": ("Gurobi", "#000000", "D"),
 }
-LOG_FLOOR = 1e-3  # seconds; the least time drawn on a log axis
+LOG_FLOOR = 1e-5  # seconds; where a time of zero is drawn on a log axis, below every committed time
 TEXT = "#333333"
 GUIDE = "#8C8C8C"
 FIGURES = {
@@ -79,6 +79,12 @@ def series(records: list[dict], city: str, s: int, budget: str, solver: str, fie
     return [rho for rho, _ in rows], [float(value) for _, value in rows]
 
 
+def log_axis_times(times: list) -> list:
+    """Return the times to draw on a log axis. A zero time, which the axis would silently drop, moves to
+    LOG_FLOOR. Every positive time stays as measured."""
+    return [time if time > 0 else LOG_FLOOR for time in times]
+
+
 def _style_axes() -> None:
     plt.rcParams.update({
         "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8, "legend.fontsize": 8,
@@ -108,7 +114,7 @@ def figure(records: list[dict], kind: str, budget: str, which: str, path_stem: P
             for solver, (name, color, marker) in STYLE.items():
                 xs, ys = series(records, city, s, budget, solver, field)
                 if scale == "log":
-                    ys = [max(y, LOG_FLOOR) for y in ys]  # a log axis would silently drop a zero time
+                    ys = log_axis_times(ys)
                 if xs and solver == "Gurobi":
                     # Hollow and underneath, so the samplers it ties with (at 1, 0 or PAR10) stay visible.
                     ax.plot(xs, ys, color=color, marker=marker, markersize=4.6, linewidth=1.0, label=name,

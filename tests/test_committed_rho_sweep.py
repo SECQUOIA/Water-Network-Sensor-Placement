@@ -112,10 +112,13 @@ def test__committed_rho_sweep__given_each_run__recomputes_rho_threshold_tts_and_
         expected_par, reached = rs.par(run[f"tts99_{target}_seconds"], limit)
         assert run[f"{target}_reached"] is reached
         assert _same(run[f"tts99_{target}_par_seconds"], expected_par)
+        # The figures move only a zero time, so a positive one is drawn as it is stored here.
+        assert run[f"tts99_{target}_par_seconds"] > 0
     if run["solver"] == "Gurobi":
         assert run["settings"]["threads"] == 1 and run["num_reads"] == 1
         assert run["run_time_seconds"] <= limit * 1.02
-        assert _same(run["tts99_optimal_seconds"], rb.time_to_optimum(run["incumbents"], run["f_star"]) or math.inf)
+        found = rb.time_to_optimum(run["incumbents"], run["f_star"])
+        assert _same(run["tts99_optimal_seconds"], math.inf if found is None else found)
         early = [entry["f"] for entry in run["incumbents"] if entry["feasible"]]
         assert run["any_feasible_incumbent"] is bool(early)
         if early:

@@ -36,12 +36,14 @@ import json
 import math
 import os
 import zlib
-from multiprocessing import Pool
+from multiprocessing import get_context
 from pathlib import Path
+
+# First, because it limits NumPy to one thread, which only works before NumPy is imported.
+import rerun_baselines as rb
 
 import numpy as np
 
-import rerun_baselines as rb
 from src.analysis import tts_99
 from src.formulations import EQUALITY, build_Q_matrix, QUBO_dimod
 
@@ -340,6 +342,15 @@ def _distinct_rhos(labels):
     return keep
 
 
+def _is_penalty(label):
+    """Return whether label is a finite number of at least 0."""
+    try:
+        value = float(label)
+    except ValueError:
+        return False
+    return math.isfinite(value) and value >= 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--networks", nargs="+", default=list(rb.NETWORKS))
@@ -373,24 +384,36 @@ def main(argv=None):
     if existing and not args.force:
         parser.error(f"{args.out} already holds {len(existing)} run files. Pass --force to replace them all, "
                      "or choose another --out")
-    # Read the optima before deleting anything, so a missing or broken --gurobi file leaves the old runs intact.
+    # Check every argument and the optima, and build the tasks, before deleting anything, so a mistake leaves the
+    # old runs intact.
+    if args.num_reads is not None and args.num_reads < 1:
+        parser.error("--num-reads must be at least 1")
+    if not (math.isfinite(args.time_limit) and args.time_limit > 0):
+        parser.error("--time-limit must be a positive number of seconds")
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
+    for label in args.rhos:
+        if label != "nb" and not _is_penalty(label):
+            parser.error(f"--rhos takes finite numbers of at least 0 and nb, not {label}")
+    args.rhos = [args.rhos[k] for k in _distinct_rhos(args.rhos)]
     optima = json.loads(args.gurobi.read_text())["networks"]
     missing = sorted(set(args.networks) - set(optima))
     if missing:
         parser.error(f"{args.gurobi} has no optima for {', '.join(missing)}")
-    args.rhos = [args.rhos[k] for k in _distinct_rhos(args.rhos)]
+    for city in args.networks:
+        rb.check_stored_optima(city, optima[city])
+    tasks = tasks_for(optima, args.networks, args.rhos, args.solvers, args.num_reads, args.time_limit, args.out)
     for path in existing:
         path.unlink()
     # The critical penalties come from the same optima, so rebuild them rather than keep stale ones.
     (args.out / CRITICAL_FILE).unlink(missing_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
-    tasks = tasks_for(optima, args.networks, args.rhos, args.solvers, args.num_reads, args.time_limit, args.out)
     settings = {"versions": rb.versions(), "threads": 1, "time_limit_seconds": args.time_limit,
                 "num_reads": args.num_reads, "workers": args.workers, "grid": args.rhos, "par_factor": PAR_FACTOR,
                 "within": WITHIN, "opt_tol": rb.OPT_TOL, "load_average_at_start": list(os.getloadavg())}
     (args.out / "run_settings.json").write_text(json.dumps(settings, indent=1) + "\n")
     if args.workers > 1:
-        with Pool(args.workers) as pool:
+        with get_context("spawn").Pool(args.workers) as pool:
             records = pool.map(run_task, tasks, chunksize=1)
     else:
         records = [run_task(task) for task in tasks]
