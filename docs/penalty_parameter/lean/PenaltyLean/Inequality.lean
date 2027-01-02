@@ -182,7 +182,8 @@ theorem theorem8_strict_exact_le [Nonempty V] (hw : ∀ e ∈ G.edgeSet, 0 ≤ w
 /-! ### Theorem 9 -/
 
 /-- **Theorem 9 (boundary case `ρ = ρ̄_≤`), strengthened.**  `min G_{ρ̄_≤} = M_s`.
-The note assumes `ρ̄_≤ > 0`; the statement holds without that hypothesis. -/
+An earlier version of the note assumed `ρ̄_≤ > 0`. The statement holds without that
+hypothesis, and the note now states it that way. -/
 theorem theorem9_boundary_le [Nonempty V] (hw : ∀ e ∈ G.edgeSet, 0 ≤ w e) {s : ℕ}
     (enc : Slack s) :
     IsLeast (Set.range (fun p : Finset V × Finset (Fin enc.K) =>
@@ -197,7 +198,7 @@ theorem theorem9_boundary_le [Nonempty V] (hw : ∀ e ∈ G.edgeSet, 0 ≤ w e) 
   rintro _ ⟨⟨S, Y⟩, rfl⟩
   exact (hlow S Y).1
 
-/-- **Theorem 9 (boundary case `ρ = ρ̄_≤`), as stated in the note.**  If `ρ̄_≤ > 0`, then
+/-- **Theorem 9 (boundary case `ρ = ρ̄_≤`), as the note first stated it.**  If `ρ̄_≤ > 0`, then
 `min G_{ρ̄_≤} = M_s`.  (That infeasible optimal ties may occur is `prop11b_tie`.) -/
 theorem theorem9_boundary_le_as_stated [Nonempty V] (hw : ∀ e ∈ G.edgeSet, 0 ≤ w e) {s : ℕ}
     (enc : Slack s) (_h : 0 < rhoBarLe G c w) :

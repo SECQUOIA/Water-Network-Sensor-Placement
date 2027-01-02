@@ -217,8 +217,8 @@ stronger form.
    (`corollary13_rho_two_exact_all_graphs`), and the note now states the corollary that way.
    At `s = n` it is sufficient but still not needed. What breaks `s = n` is a vertex of largest
    demand adjacent to all others, which has cost `2` (`corollary13_rho_two_not_exact_n`). A star
-   whose center has smaller demand than its leaves has `Δ = n - 1` and is still strictly exact
-   at `s = n`.
+   on `n ≥ 3` vertices whose center has smaller demand than its leaves has `Δ = n - 1` and is
+   still strictly exact at `s = n`.
 
 Some statements of the note are not formalized, because they are not claims about the
 optimization problems. These are the statements about code (`build_Q_matrix`, `coverage`,

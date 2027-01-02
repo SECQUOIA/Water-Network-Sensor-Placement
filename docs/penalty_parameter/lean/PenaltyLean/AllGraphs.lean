@@ -14,9 +14,11 @@ repair costs strictly less than `2`.
 
 Result: `ρ = 2` is strictly exact on every graph, for every equality budget `s ≤ n - 1`
 and every inequality budget, for every weighting `λ₁ f₁ + λ₂ f₂` with `λ₁, λ₂ ∈ [0, 1]`
-other than `λ = (1, 0)`. Both exceptions are needed. At `s = n` a vertex of largest demand
-adjacent to all others has cost `2` and gives a tie, and with `λ = (1, 0)` the complete
-graph with equal demands gives a tie for every budget `1 ≤ s ≤ n`.
+other than `λ = (1, 0)`. For the inequality budget it also holds at `λ = (1, 0)`. Both
+exceptions, `s = n` and `λ = (1, 0)`, are needed for the equality budget. At `s = n` a
+vertex of largest demand adjacent to all others has cost `2` and gives a tie, and with
+`λ = (1, 0)` the complete graph with equal demands gives a tie for every budget
+`1 ≤ s ≤ n`.
 -/
 
 open Finset
@@ -339,9 +341,9 @@ theorem corollary13_rho_two_not_exact_n [Nonempty V] (hn : 2 ≤ Fintype.card V)
   rw [hqi, div_self hqmax.ne', hdeg, div_self hn1.ne']
   norm_num
 
-/-- **The weighting `λ = (1, 0)` is needed.** On the complete graph with equal demands every
-cost is `2`, and for the objective `1 · f₁ + 0 · f₂` the penalty `ρ = 2` is not strictly
-exact for any budget `1 ≤ s ≤ n`. -/
+/-- **The exception `λ = (1, 0)` is needed for the equality budget.** On the complete graph
+with equal demands every cost is `2`, and for the objective `1 · f₁ + 0 · f₂` the penalty
+`ρ = 2` is not strictly exact for any equality budget `1 ≤ s ≤ n`. -/
 theorem corollary13_weighted_rho_two_not_exact_cost_only [Nonempty V]
     (hn : 2 ≤ Fintype.card V) {s : ℕ} (hs1 : 1 ≤ s) (hs : s ≤ Fintype.card V) :
     ¬ StrictlyExactEq (⊤ : SimpleGraph V)
