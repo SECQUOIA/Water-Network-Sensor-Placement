@@ -1,0 +1,126 @@
+# Quadratic knapsack instances from sensor placement
+
+This folder turns the sensor-placement problem from the notebooks into quadratic knapsack (QKP) benchmark instances, for testing classical and quantum constraint-handling methods on a realistic constrained problem with known optima.
+
+The objective is the one in `WDN_Sensor_Placement.ipynb`, but the budget is an inequality, so a solution may use fewer than `s` sensors.
+
+```text
+min  sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)
+s.t. sum_i x_i <= s,   x in {0, 1}^n
+```
+
+`c_i` is the junction's demand divided by the largest demand (by 1 when every demand is 0), plus its degree divided by `n - 1` (networkx's degree centrality), and `w_ij` is the pipe's edge betweenness. Before #9 the degree term was divided by `n - 1` twice, as `WDN_Sensor_Placement_Latest.ipynb` still does, which left it at most `1 / (n - 1)`.
+
+## Instances
+
+The 89 `wdn_*` files in `instances/` cover 45 networks in `Data/WDN_Data` with 12 to 964 nodes. One budget is the sensor count of the unbudgeted optimum, so it does not bind, and the other is half of that, so it does. Fossolo's unbudgeted optimum places a single sensor, so it has only that budget. Each file stores the problem in a generic QKP form with linear `values`, pairwise `quadratic_values`, a `constant`, a `sense`, integer `weights` and a `capacity`, plus the junction names in `items` and its Gurobi 13.0.2 optimum in `optimal_objective` and `optimal_solution`.
+
+Every network except Test comes from the [Water Distribution System Research Database](https://uknowledge.uky.edu/wdsrd/), which releases its networks under CC BY-NC 4.0. Each of those instance files records the network's recommended citation in `network_source`, so reuse should credit it and stay non-commercial.
+
+## Regenerating
+
+Run this from the repository root. It needs `networkx`, and `--solve` also needs `gurobipy`.
+
+```bash
+python -m qkp.qkp_generation --solve
+```
+
+It rewrites `qkp/instances` from `Data/WDN_Data` in about 15 seconds and reproduces the committed files byte for byte. The generator also knows 13 larger networks, with 1,167 to 14,999 nodes, whose instances are not committed. Add `--max-nodes 20000 --out <folder>` to write them too. The three largest take 10 to 15 minutes each, almost all of it computing edge betweenness.
+
+`read_epanet_network` reads a network from its EPANET `.inp` file, keeping every junction, reservoir and tank as a node and every pipe, pump and valve as an edge. Apart from Test and the five networks converted by hand (Apulia, Fossolo, ZJ, Modena and Kentucky), the networks in `Data/WDN_Data` were converted from their EPANET files with this rule.
+
+## Synthetic networks
+
+`synthetic_wdn_generation.py` builds the same sensor-placement problem on random networks of any size. Junctions are placed at random in the unit square and joined by their Euclidean minimum spanning tree, and random Delaunay edges then close loops. The networks are planar with an average degree of about 2.6, close to the real ones, and demands are lognormal with a similar spread. `instances/` has 98 of them, from 50 networks with 10 to 100 junctions in steps of 10 and five seeds per size. Budgets and recorded optima follow the same rules as the real instances, except that a network whose unbudgeted optimum places one sensor gets only that budget, as two of the 10-junction networks do. A network whose unbudgeted optimum places no sensor is rejected with an error, as 10 junctions with seed 5 are. Each file keeps the generator arguments that rebuild it. The command below writes other sizes or seeds, and it needs `gurobipy` to find the unbudgeted optimum.
+
+```bash
+python -m qkp.synthetic_wdn_generation --sizes 120 150 --seeds 5 6
+```
+
+## Random instances with integer weights
+
+All of the sensor-placement instances have unit weights, so their constraint only counts items. `random_qkp_generation.py` draws instances with general integer weights from the generator of Gallo, Hammer and Simeone (1980), which most of the QKP literature uses. Each profit is nonzero with the given density and then a uniform integer in [1, 100], weights are uniform in [1, 50], and the capacity is uniform between 50 and the total weight. `instances/` has 60 of them, with 10 to 50 items, densities of 25%, 50%, 75% and 100%, and three seeds, each with its Gurobi-proven optimum. With 100 items and a density of 50% or more, Gurobi did not prove optimality within two minutes, so `--solve` is optional.
+
+```bash
+python -m qkp.random_qkp_generation --sizes 60 80 --densities 25 --seeds 0 1 --solve
+```
+
+Rerunning `python -m qkp.synthetic_wdn_generation` and `python -m qkp.random_qkp_generation --solve` with Gurobi 13.0.2 reproduces the committed files byte for byte.
+
+## Hard instances from the Jooken knapsack recipe
+
+Gurobi proves every optimum above within seconds. `multigroup_qkp_generation.py` builds harder instances from the 0-1 knapsack generator of Jooken, Leyman and De Causmaecker (2022) and adds a bonus for pairs of items.
+
+Most items come in size groups. An item in group 1 weighs a little over half the capacity, an item in group 2 a little over a quarter, and so on, halving each time. Every item is worth about what it weighs. The last fifth of the items are small, with a weight and a value from 1 to 300. Items left over after the groups are split evenly are small too, so 33 of the 150 items here are small. Since value tracks weight, almost every full knapsack scores close to the best one, so a solver has little it can rule out.
+
+Each pair of items gets a bonus with probability `density / 100`. The bonus is a random whole number up to `pair_strength` times the smaller of the two item values, so no bonus is worth more than `pair_strength` times either item alone and a small item never becomes worth much more than it weighs. With `pair_strength = 0` the instance is Jooken's knapsack instance unchanged.
+
+`instances/` has 12 of them. All have 150 items, a capacity of 1,000,000, 10 groups and a density of 100%, and six use a pair strength of 0.01 and six use 0.001, with seeds 0 to 5. Pairs whose bonus rounds down to zero are left out, which leaves 5,516 to 8,052 bonuses out of 11,175 pairs. These two settings were the hardest in a sweep over 50 to 150 items, capacities of 1 million and 10 billion, 10 or 14 groups, pair strengths from 0 to 1 and densities of 25% and 100%. Larger bonuses made the instances easier. That sweep was a preliminary search and is not part of this repository.
+
+Gurobi 13.0.2 on one thread did not prove any of the 12 optimal within 30 minutes. Each file records its best solution in `best_known_objective` and `best_known_solution`, with `proven_optimal` set to false. The `gurobi` entry holds the upper bound, the relative gap and every improved solution Gurobi found, with the time it found it, so another method's result can be scored by how long Gurobi took to match it.
+
+| Pair strength | Gap after 30 minutes | Gurobi finds its final answer |
+|---|---|---|
+| 0.01 | 0.84% to 1.14% | 2.4 s to 20 minutes |
+| 0.001 | 0.05% to 0.09% | 0.2 to 56 s |
+
+The gap is how far the upper bound sits above Gurobi's answer, so the optimum may be higher by up to that much. The times depend on the machine.
+
+The command below rebuilds the 12 files with fresh Gurobi results in about six hours. Without `--solve` it writes the instances without the `gurobi` entries, and `--out` writes them somewhere other than `qkp/instances`.
+
+```bash
+python -m qkp.multigroup_qkp_generation --solve 1800
+```
+
+## Do the hard instances fit on quantum hardware?
+
+`quantum_hardware_fit.py` checks this for the instance with pair strength 0.01 and seed 0, without using any quantum hardware time. The report in `reports/quantum_hardware_fit.pdf` explains the results, and `results/quantum_hardware_fit.json` holds the numbers.
+
+It writes the instance as a QUBO in two ways. The slack penalty needs 20 extra binary variables to hold the unused capacity, 170 in all. The unbalanced penalty of Montanez-Barrera et al. (2022) needs none, but it does not guarantee a feasible minimum. Both couple every pair of variables.
+
+For IBM it builds a one-layer QAOA circuit from the unbalanced QUBO and maps it onto the working couplers of the 156-qubit Heron r2 layout of `FakeMarrakesh`, leaving out the 13 couplers the snapshot marks as dead. Qiskit maps the 150-item circuit to 63,183 two-qubit gates, so with each gate failing at its own coupler's error a run almost never finishes without a gate error. Even with no routing, a CNOT and phase circuit needs at least one CNOT per coupled pair, 11,175 in all. The same recipe with 20 items maps to 693 gates, and Gurobi proves that instance optimal in a few hundredths of a second.
+
+For D-Wave it embeds fully connected problems on the Advantage and Advantage2 layouts. The `busclique` embedder of `minorminer` gives 180 and 184 variables with every qubit working, but those are the largest cliques of its own construction, not the largest problems that embed. Adding variables greedily in the unused qubits, 150 variables embed on both layouts with about 2% of the qubits removed at random, with chains of at most 17 qubits. With about 5.6% removed the search reaches 143 and 151, and with about 8% removed, close to the share missing on Advantage2, it stops at 125 and 137. The embeddings are in `results/clique_embeddings`, and the tests check each one from scratch. So size is borderline on Advantage2, and precision rules the instance out. Its item values run from 8 to 500,301, and 59 of the 150 items are worth less than 1% of the largest, which is finer than the roughly 1% precision an annealer sets its coefficients to.
+
+The command below rewrites the results and the embeddings in a few minutes. It needs `qiskit`, `qiskit-ibm-runtime`, `dwave-networkx` and `minorminer`, and `--gurobi` also needs `gurobipy`. Adding `--annealer-only` recomputes only the D-Wave rows and the embeddings, which needs only `dwave-networkx` and `minorminer`. Adding `--gate-only` recomputes only the IBM rows and keeps the stored Gurobi times.
+
+```bash
+python -m qkp.quantum_hardware_fit --gurobi 120
+```
+
+## How simple heuristics compare
+
+`classical_baselines.py` runs three classical methods and Gurobi on each of the 12 hard instances. Each gets the same 60 s on one thread, and three instances run at a time. A swap search works on the constrained problem. It adds the best item or swaps one packed item for one unpacked item until neither helps, then drops one to three random items, refills the knapsack and climbs again. Simulated annealing and tabu search from `dwave-samplers` sample the slack and unbalanced QUBOs that `quantum_hardware_fit.py` builds, with both unbalanced strengths set to 1 as in the hardware check. Each answer keeps only the items and counts only if it fits. Gurobi solves the constrained model. The best known answer is the one from Gurobi's 30-minute run on one thread, and `results/classical_baselines.json` keeps every answer with its items and the time that run took to match it. In that file, `seconds` is the total sampling time for the samplers, and the time to the best answer for the swap search and Gurobi. The script sets the BLAS and OpenMP thread variables to 1 itself, before it imports NumPy.
+
+The samplers make 10 pilot reads (2 for tabu search), then size each further call to half of the time left from the measured time per read. So they stop within a few reads of the limit, and the time per read is measured again as the CPU leaves its short boost. Simulated annealing used 59.6 s to 59.9 s. A tabu search read takes 3 s, and halving stops once less than two reads of time are left. So tabu search makes 18 full reads and one last read whose timeout is the time left, about 6 s. It used 59.99 s.
+
+| Method | Below the best known, pair strength 0.01 | Below the best known, pair strength 0.001 | Samples that fit |
+| --- | --- | --- | --- |
+| Gurobi, 60 s | 0% to 0.064% | 0% | |
+| Swap search | 0.19% to 0.32% | 0.06% to 0.15% | |
+| Simulated annealing, slack QUBO | 3.2% to 4.1% | 0.61% to 0.90% | all 336 to 438 |
+| Tabu search, slack QUBO | 5.5% to 6.2% | 3.5% to 14.2% | all 19 |
+| Simulated annealing, unbalanced QUBO | 2.4% to 3.1% | 0.49% to 0.55% | 171 to 232 of 400 to 531 |
+| Tabu search, unbalanced QUBO | 2.6% to 3.0% | 0.47% to 0.57% | 6 to 12 of 19 |
+
+Gurobi with 60 s on one thread matched the best known answer on 9 of the 12 instances and proved none optimal. It used the same seed and settings as the 30-minute run, so this mostly shows how soon that run found its last improvement. No other method reached the best known answer on any instance, and the 30-minute Gurobi run had matched every answer they found within 1.3 seconds. These instances are hard for simple heuristics too, not only for Gurobi's proof of optimality.
+
+The slack penalty has to outweigh the whole objective, so its strength is about 1e7. From a packing whose slack balances, every single flip adds at least that much penalty, more than any item and its bonuses are worth, so it raises the energy. That hinders samplers that flip one bit at a time, so every sample fits, but the answers stay 0.6% to 14% below the best known. The QUBO's constant term is about 1e19, where neighbouring float64 numbers are 2,048 apart, so the energies dimod reports for the slack samples carry large rounding errors. The `lowest_energy` values of the slack rows are these reported energies, and 11 of the 24 lie below minus the upper bound, which no packing can reach, by up to 2.2e7. The answers above use the exact objective of each packing, never a reported energy.
+
+The unbalanced penalty `-h + h**2` is small only when the load is within a few units of the capacity, on either side, so the samples land just under or just over it. 38% to 51% of the simulated annealing samples fit and 32% to 63% of the tabu search samples. The lowest-energy sample fits on 8 of the 12 instances for simulated annealing and 6 of 12 for tabu search. Other strengths would change this, which is not explored here.
+
+The command below rewrites the results in about 24 minutes with three worker processes. It needs `numpy`, `dwave-samplers` and `gurobipy`. Every method stops on the clock, so the answers can change from run to run.
+
+```bash
+python -m qkp.classical_baselines
+```
+
+## Tests
+
+```bash
+python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py \
+    tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py \
+    tests/test_quantum_hardware_fit.py tests/test_qkp_classical_baselines.py
+```
+
+The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, check `busclique` against its known clique sizes on small Pegasus and Zephyr layouts, check that the greedy extension keeps every embedding valid, and check every committed embedding from scratch. For the baselines they check that the swap search and simulated annealing reach the brute-force optimum of a 12-item instance, that sampled answers fit and are scored correctly, that simulated annealing reaches the brute-force lowest energy of a small unbalanced QUBO from the hardware check, that each sampler stops within a few reads of its time limit and never past it, that Gurobi on one thread reaches the brute-force optimum of a small instance within its limit, and that every stored answer fits, recomputes to its stored objective and Gurobi time, and used no more than its time limit. The tests that need `qiskit`, `dwave-networkx`, `dwave-samplers` or `gurobipy` are skipped when it is missing.

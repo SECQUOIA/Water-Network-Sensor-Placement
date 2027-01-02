@@ -140,9 +140,10 @@ table from `logs/reruns` instead of typing it by hand. The TTS values of the ear
    - ρ > maxᵢ max(cᵢ, Σ_{j∈N(i)} w_ij − cᵢ) is strictly exact for the equality budget (Theorem 4).
    - ρ > max(0, maxᵢ(Σ_j w_ij − cᵢ)) is exact for the inequality budget with slack bits (Theorem 8).
    - Both thresholds are sharp for every instance.
-   - For every network built by `centrality` with n ≥ 3 and no node joined to all others (Δ ≤ n − 2, true
-     of every network in `Data/WDN_Data`), **ρ = 2 is exact for every budget** (Corollary 13). The
-     notebook's `Σ|cᵢ| + 1` is exact too, but grows from 5.8 (Test) to 112 (Kentucky).
+   - For every network built by `centrality` with n ≥ 2 and nonnegative demands that are not all zero,
+     **ρ = 2 is strictly exact for every equality budget s ≤ n − 1 and every inequality budget**, on every
+     graph (Corollary 13, checked in Lean). The notebook's `Σ|cᵢ| + 1` is exact too, but grows from 5.8
+     (Test) to 112 (Kentucky).
    - At the budget the notebook selects (the first minimum of the coverage curve), any ρ > 0 is exact
      (Proposition 16).
 
