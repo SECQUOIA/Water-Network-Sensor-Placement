@@ -148,12 +148,14 @@ def centrality(G, water_consumption):
         tuple: A tuple containing two elements:
             - vertex_cost (dict): Dictionary where keys are node names and values are the computed costs
               for each vertex, c_i = q_i / max_j q_j + deg(i) / (n - 1). The first term is the demand
-              divided by the largest demand and the second is networkx's degree centrality, so with
-              nonnegative demands each lies in [0, 1].
+              divided by the largest demand and the second is networkx's degree centrality. For a
+              simple graph (no self-loops or repeated pipes, as in the network files) with n >= 2
+              nodes and nonnegative demands whose largest is positive, each term lies in [0, 1].
             - edge_betweenness (dict): Dictionary of edge betweenness centrality values, where keys are
               tuples representing edges and values are the betweenness centrality scores for those edges.
     Raises:
         KeyError: If a node from the graph is not found in the water consumption data.
+        ValueError: If the graph has fewer than two nodes, where deg(i) / (n - 1) is undefined.
     Examples:
         >>> vertex_cost, edge_betweenness = centrality(G, water_consumption)
         >>> print(vertex_cost)
@@ -162,6 +164,8 @@ def centrality(G, water_consumption):
         {(J1, J2): 0.1, (J2, J3): 0.2}
     """
 
+    if G.number_of_nodes() < 2:
+        raise ValueError("the degree term deg(i) / (n - 1) needs at least two nodes")
     # Calculating edge betweenness centrality
     edge_betweenness = nx.edge_betweenness_centrality(G)
     # Calculate degree centrality
