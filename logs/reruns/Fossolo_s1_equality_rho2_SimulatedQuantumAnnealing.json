@@ -1,0 +1,37 @@
+{
+ "run": "Fossolo_s1_equality_rho2_SimulatedQuantumAnnealing",
+ "city": "Fossolo",
+ "s": 1,
+ "budget": "equality",
+ "penalty": "2",
+ "rho": 2.0,
+ "solver": "SimulatedQuantumAnnealing",
+ "seed": 1234162300,
+ "settings": {
+  "num_reads": 1000,
+  "num_sweeps": 1000,
+  "trotter": 8,
+  "schedule": "geometric_sqa_schedule",
+  "num_threads": 1
+ },
+ "num_variables": 37,
+ "slack_coefficients": [],
+ "f_star": 3.643393393393392,
+ "run_time_seconds": 17.402724742889404,
+ "best_energy": 3.6433933933936515,
+ "best_feasible_sensors": [
+  "T-1"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.13,
+ "best_feasible_objective": 3.6433933933933935,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.017402724742889404,
+ "tts99_optimal_seconds": 0.5754798178385836,
+ "tts99_feasible_seconds": 0.017402724742889404,
+ "sensor_count_distribution": {
+  "1": 1000
+ },
+ "timestamp": "2026-12-23T05:57:19+00:00"
+}

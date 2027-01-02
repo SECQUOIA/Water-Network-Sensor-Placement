@@ -1,0 +1,57 @@
+{
+ "run": "ZJ_s15_inequality_rho2_TabuSearch",
+ "city": "ZJ",
+ "s": 15,
+ "budget": "inequality",
+ "penalty": "2",
+ "rho": 2.0,
+ "solver": "TabuSearch",
+ "seed": 688644006,
+ "settings": {
+  "num_reads": 1000,
+  "timeout_ms": 20,
+  "tenure": "default"
+ },
+ "num_variables": 118,
+ "slack_coefficients": [
+  1,
+  2,
+  4,
+  8
+ ],
+ "f_star": 5.5606982181778735,
+ "run_time_seconds": 21.041651725769043,
+ "best_energy": 5.5606982181778815,
+ "best_feasible_sensors": [
+  "J-19",
+  "J-30",
+  "J-32",
+  "J-35",
+  "J-37",
+  "J-43",
+  "J-45",
+  "J-46",
+  "J-57",
+  "J-64",
+  "J-69",
+  "J-74",
+  "J-79",
+  "J-81",
+  "J-110"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.41,
+ "best_feasible_objective": 5.560698218177873,
+ "gap_percent": 0.0,
+ "time_per_read_seconds": 0.021041651725769044,
+ "tts99_optimal_seconds": 0.1836512017981037,
+ "tts99_feasible_seconds": 0.021041651725769044,
+ "sensor_count_distribution": {
+  "11": 491,
+  "13": 11,
+  "14": 66,
+  "15": 432
+ },
+ "timestamp": "2026-12-23T05:57:52+00:00"
+}

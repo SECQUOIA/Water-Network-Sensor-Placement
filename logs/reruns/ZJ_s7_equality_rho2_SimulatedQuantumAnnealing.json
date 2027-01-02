@@ -1,0 +1,43 @@
+{
+ "run": "ZJ_s7_equality_rho2_SimulatedQuantumAnnealing",
+ "city": "ZJ",
+ "s": 7,
+ "budget": "equality",
+ "penalty": "2",
+ "rho": 2.0,
+ "solver": "SimulatedQuantumAnnealing",
+ "seed": 1254267224,
+ "settings": {
+  "num_reads": 1000,
+  "num_sweeps": 1000,
+  "trotter": 8,
+  "schedule": "geometric_sqa_schedule",
+  "num_threads": 1
+ },
+ "num_variables": 114,
+ "slack_coefficients": [],
+ "f_star": 6.011699016519248,
+ "run_time_seconds": 74.93935251235962,
+ "best_energy": 6.030501356343365,
+ "best_feasible_sensors": [
+  "J-32",
+  "J-43",
+  "J-45",
+  "J-46",
+  "J-69",
+  "J-74",
+  "J-110"
+ ],
+ "num_reads": 1000,
+ "feasible_fraction": 1.0,
+ "optimal_fraction": 0.0,
+ "best_feasible_objective": 6.0305013563452015,
+ "gap_percent": 0.3127624948336091,
+ "time_per_read_seconds": 0.07493935251235961,
+ "tts99_optimal_seconds": Infinity,
+ "tts99_feasible_seconds": 0.07493935251235961,
+ "sensor_count_distribution": {
+  "7": 1000
+ },
+ "timestamp": "2026-12-23T05:56:52+00:00"
+}
