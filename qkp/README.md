@@ -72,11 +72,28 @@ The command below rebuilds the 12 files with fresh Gurobi results in about six h
 python -m qkp.multigroup_qkp_generation --solve 1800
 ```
 
+## Do the hard instances fit on quantum hardware?
+
+`quantum_hardware_fit.py` checks this for the instance with pair strength 0.01 and seed 0, without using any quantum hardware time. The report in `reports/quantum_hardware_fit.pdf` explains the results, and `results/quantum_hardware_fit.json` holds the numbers.
+
+It writes the instance as a QUBO in two ways. The slack penalty needs 20 extra binary variables to hold the unused capacity, 170 in all. The unbalanced penalty of Montanez-Barrera et al. (2022) needs none, but it does not guarantee a feasible minimum. Both couple every pair of variables.
+
+For IBM it builds a one-layer QAOA circuit from the unbalanced QUBO and maps it onto the working couplers of the 156-qubit Heron r2 layout of `FakeMarrakesh`, leaving out the 13 couplers the snapshot marks as dead. Qiskit maps the 150-item circuit to 63,183 two-qubit gates, so with each gate failing at its own coupler's error a run almost never finishes without a gate error. Even with no routing, a CNOT and phase circuit needs at least one CNOT per coupled pair, 11,175 in all. The same recipe with 20 items maps to 693 gates, and Gurobi proves that instance optimal in a few hundredths of a second.
+
+For D-Wave it embeds fully connected problems on the Advantage and Advantage2 layouts. The `busclique` embedder of `minorminer` gives 180 and 184 variables with every qubit working, but those are the largest cliques of its own construction, not the largest problems that embed. Adding variables greedily in the unused qubits, 150 variables embed on both layouts with about 2% of the qubits removed at random, with chains of at most 17 qubits. With about 5.6% removed the search reaches 143 and 151, and with about 8% removed, close to the share missing on Advantage2, it stops at 125 and 137. The embeddings are in `results/clique_embeddings`, and the tests check each one from scratch. So size is borderline on Advantage2, and precision rules the instance out. Its item values run from 8 to 500,301, and 59 of the 150 items are worth less than 1% of the largest, which is finer than the roughly 1% precision an annealer sets its coefficients to.
+
+The command below rewrites the results and the embeddings in a few minutes. It needs `qiskit`, `qiskit-ibm-runtime`, `dwave-networkx` and `minorminer`, and `--gurobi` also needs `gurobipy`. Adding `--annealer-only` recomputes only the D-Wave rows and the embeddings, which needs only `dwave-networkx` and `minorminer`. Adding `--gate-only` recomputes only the IBM rows and keeps the stored Gurobi times.
+
+```bash
+python -m qkp.quantum_hardware_fit --gurobi 120
+```
+
 ## Tests
 
 ```bash
 python -m pytest tests/test_qkp_generation.py tests/test_synthetic_wdn_generation.py \
-    tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py
+    tests/test_random_qkp_generation.py tests/test_multigroup_qkp_generation.py \
+    tests/test_quantum_hardware_fit.py
 ```
 
-The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance.
+The tests check the cost terms on a hand-worked graph, the EPANET reader, every committed optimum against its stored solution, and that every committed instance rebuilds from `Data/WDN_Data` or from its generator arguments. The 10-item and 10-junction optima are also checked by brute force. For the Jooken-style instances they check the size groups on a hand-worked example, that every recorded best solution fits and matches its objective and Gurobi log, and that the Gurobi logging finds the brute-force optimum of a 12-item instance. For the hardware check they compare the slack QUBO minimum with the brute-force optimum, check the unbalanced QUBO and its spin form against their formulas on every assignment, check `busclique` against its known clique sizes on small Pegasus and Zephyr layouts, check that the greedy extension keeps every embedding valid, and check every committed embedding from scratch. The tests that need `qiskit`, `dwave-networkx` or `gurobipy` are skipped when it is missing.
