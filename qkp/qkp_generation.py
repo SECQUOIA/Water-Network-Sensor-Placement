@@ -8,11 +8,10 @@ problem is
     min  sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j)
     s.t. sum_i x_i <= s,   x in {0, 1}^n.
 
-``c_i`` is the junction's demand divided by the largest demand, plus its degree
-centrality divided by ``n - 1`` (so the degree term is ``deg_i / (n - 1)^2``).
-``w_ij`` is the pipe's edge betweenness centrality. Both follow the
-sensor-placement code in this repository, so the objective values match that
-code.
+``c_i`` is the junction's demand divided by the largest demand (by 1 when every
+demand is 0), plus its degree centrality ``deg_i / (n - 1)``. ``w_ij`` is the
+pipe's edge betweenness centrality. Since issue #9 the degree term is divided
+by ``n - 1`` once, which networkx's ``degree_centrality`` already does.
 
 Expanding the product gives the generic QKP form that every instance file
 stores. The linear values are ``c_i - sum_j w_ij``, each pipe adds one
@@ -45,72 +44,73 @@ WDN_SOURCE = "Sensor-placement QKP instances by Anurag Ramesh, built with qkp/qk
 COMMITTED_MAX_NODES = 1000
 
 # Network name -> (data folder, file prefix, sensors in the unbudgeted optimum).
-# Gurobi 13.0.2 gives these counts when each network is solved with no budget.
+# Gurobi 13.0.2 gives these counts when each network is solved with no budget,
+# with the costs of ``sensor_placement_costs``.
 # Every network except Test is from the Water Distribution System Research
 # Database (https://uknowledge.uky.edu/wdsrd/). Apulia, Fossolo, ZJ, Modena and
 # Kentucky (KY 1) were converted by hand. The others were converted from their
 # EPANET files with every junction, reservoir and tank as a node and every
 # pipe, pump and valve as an edge, as ``read_epanet_network`` does.
 WDN_NETWORKS: dict[str, tuple[str, str, int]] = {
-    "Test": ("Test_WDN", "Test", 6),
-    "Apulia": ("Apulia_WDN", "Apulia_WDN", 11),
-    "Fossolo": ("Fossolo_WDN", "Fossolo_WDN", 15),
+    "Test": ("Test_WDN", "Test", 5),
+    "Apulia": ("Apulia_WDN", "Apulia_WDN", 6),
+    "Fossolo": ("Fossolo_WDN", "Fossolo_WDN", 1),
     "ZJ": ("ZJ_WDN", "ZJ_WDN", 15),
-    "Modena": ("Modena_WDN", "Modena_WDN", 87),
-    "Kentucky": ("Kentucky_WDN", "Kentucky_WDN", 153),
+    "Modena": ("Modena_WDN", "Modena_WDN", 82),
+    "Kentucky": ("Kentucky_WDN", "Kentucky_WDN", 151),
     "Fourteen_Pipe": ("Fourteen_Pipe_WDN", "Fourteen_Pipe_WDN", 2),
-    "Modified_Nineteen_Pipe": ("Modified_Nineteen_Pipe_WDN", "Modified_Nineteen_Pipe_WDN", 7),
-    "Nineteen_Pipe": ("Nineteen_Pipe_WDN", "Nineteen_Pipe_WDN", 7),
-    "New_York_Tunnel": ("New_York_Tunnel_WDN", "New_York_Tunnel_WDN", 4),
-    "Anytown": ("Anytown_WDN", "Anytown_WDN", 7),
-    "Jilin": ("Jilin_WDN", "Jilin_WDN", 4),
-    "VA1": ("VA1_WDN", "VA1_WDN", 10),
-    "Hanoi": ("Hanoi_WDN", "Hanoi_WDN", 9),
-    "EPANET_Net_2": ("EPANET_Net_2_WDN", "EPANET_Net_2_WDN", 13),
-    "FOWM": ("FOWM_WDN", "FOWM_WDN", 22),
-    "Pescara": ("Pescara_WDN", "Pescara_WDN", 25),
-    "EPANET_Net_3": ("EPANET_Net_3_WDN", "EPANET_Net_3_WDN", 45),
-    "CA1": ("CA1_WDN", "CA1_WDN", 48),
-    "WA1": ("WA1_WDN", "WA1_WDN", 43),
-    "Water_Sensor_Network_1": ("Water_Sensor_Network_1_WDN", "Water_Sensor_Network_1_WDN", 68),
-    "PA2": ("PA2_WDN", "PA2_WDN", 84),
-    "KY3": ("KY3_WDN", "KY3_WDN", 83),
+    "Modified_Nineteen_Pipe": ("Modified_Nineteen_Pipe_WDN", "Modified_Nineteen_Pipe_WDN", 6),
+    "Nineteen_Pipe": ("Nineteen_Pipe_WDN", "Nineteen_Pipe_WDN", 5),
+    "New_York_Tunnel": ("New_York_Tunnel_WDN", "New_York_Tunnel_WDN", 3),
+    "Anytown": ("Anytown_WDN", "Anytown_WDN", 5),
+    "Jilin": ("Jilin_WDN", "Jilin_WDN", 3),
+    "VA1": ("VA1_WDN", "VA1_WDN", 7),
+    "Hanoi": ("Hanoi_WDN", "Hanoi_WDN", 7),
+    "EPANET_Net_2": ("EPANET_Net_2_WDN", "EPANET_Net_2_WDN", 12),
+    "FOWM": ("FOWM_WDN", "FOWM_WDN", 23),
+    "Pescara": ("Pescara_WDN", "Pescara_WDN", 19),
+    "EPANET_Net_3": ("EPANET_Net_3_WDN", "EPANET_Net_3_WDN", 43),
+    "CA1": ("CA1_WDN", "CA1_WDN", 46),
+    "WA1": ("WA1_WDN", "WA1_WDN", 34),
+    "Water_Sensor_Network_1": ("Water_Sensor_Network_1_WDN", "Water_Sensor_Network_1_WDN", 57),
+    "PA2": ("PA2_WDN", "PA2_WDN", 73),
+    "KY3": ("KY3_WDN", "KY3_WDN", 75),
     "KYV24": ("KYV24_WDN", "KYV24_WDN", 113),
-    "KYV20": ("KYV20_WDN", "KYV20_WDN", 146),
-    "PA1": ("PA1_WDN", "PA1_WDN", 159),
-    "Marchi_Rural": ("Marchi_Rural_WDN", "Marchi_Rural_WDN", 178),
-    "KY14": ("KY14_WDN", "KY14_WDN", 125),
-    "Calibration_Networks": ("Calibration_Networks_WDN", "Calibration_Networks_WDN", 197),
-    "Long_Term_Improvement": ("Long_Term_Improvement_WDN", "Long_Term_Improvement_WDN", 80),
-    "KY5": ("KY5_WDN", "KY5_WDN", 72),
+    "KYV20": ("KYV20_WDN", "KYV20_WDN", 141),
+    "PA1": ("PA1_WDN", "PA1_WDN", 143),
+    "Marchi_Rural": ("Marchi_Rural_WDN", "Marchi_Rural_WDN", 166),
+    "KY14": ("KY14_WDN", "KY14_WDN", 101),
+    "Calibration_Networks": ("Calibration_Networks_WDN", "Calibration_Networks_WDN", 190),
+    "Long_Term_Improvement": ("Long_Term_Improvement_WDN", "Long_Term_Improvement_WDN", 75),
+    "KY5": ("KY5_WDN", "KY5_WDN", 63),
     "Balerma": ("Balerma_WDN", "Balerma_WDN", 5),
-    "KY7": ("KY7_WDN", "KY7_WDN", 69),
-    "KY6": ("KY6_WDN", "KY6_WDN", 98),
-    "KYV22": ("KYV22_WDN", "KYV22_WDN", 274),
-    "KY15": ("KY15_WDN", "KY15_WDN", 168),
-    "KY18": ("KY18_WDN", "KY18_WDN", 398),
-    "KY13": ("KY13_WDN", "KY13_WDN", 110),
-    "KY16": ("KY16_WDN", "KY16_WDN", 88),
-    "KYV21": ("KYV21_WDN", "KYV21_WDN", 431),
-    "KY2": ("KY2_WDN", "KY2_WDN", 85),
-    "KY11": ("KY11_WDN", "KY11_WDN", 188),
-    "KY10": ("KY10_WDN", "KY10_WDN", 258),
-    "KL": ("KL_WDN", "KL_WDN", 273),
-    "KY4": ("KY4_WDN", "KY4_WDN", 97),
+    "KY7": ("KY7_WDN", "KY7_WDN", 63),
+    "KY6": ("KY6_WDN", "KY6_WDN", 90),
+    "KYV22": ("KYV22_WDN", "KYV22_WDN", 256),
+    "KY15": ("KY15_WDN", "KY15_WDN", 146),
+    "KY18": ("KY18_WDN", "KY18_WDN", 353),
+    "KY13": ("KY13_WDN", "KY13_WDN", 96),
+    "KY16": ("KY16_WDN", "KY16_WDN", 81),
+    "KYV21": ("KYV21_WDN", "KYV21_WDN", 400),
+    "KY2": ("KY2_WDN", "KY2_WDN", 79),
+    "KY11": ("KY11_WDN", "KY11_WDN", 185),
+    "KY10": ("KY10_WDN", "KY10_WDN", 236),
+    "KL": ("KL_WDN", "KL_WDN", 241),
+    "KY4": ("KY4_WDN", "KY4_WDN", 91),
     # More than COMMITTED_MAX_NODES nodes, written on demand.
-    "KYV19": ("KYV19_WDN", "KYV19_WDN", 528),
-    "KY9": ("KY9_WDN", "KY9_WDN", 355),
-    "KY8": ("KY8_WDN", "KY8_WDN", 148),
-    "Micropolis": ("Micropolis_WDN", "Micropolis_WDN", 614),
-    "KYV6": ("KYV6_WDN", "KYV6_WDN", 1044),
-    "KYV23": ("KYV23_WDN", "KYV23_WDN", 1287),
-    "KY12": ("KY12_WDN", "KY12_WDN", 463),
-    "KYV8": ("KYV8_WDN", "KYV8_WDN", 1095),
-    "KYV18": ("KYV18_WDN", "KYV18_WDN", 1426),
-    "KY17": ("KY17_WDN", "KY17_WDN", 3057),
-    "Demand_Management_Areas": ("Demand_Management_Areas_WDN", "Demand_Management_Areas_WDN", 2757),
-    "Water_Sensor_Network_2": ("Water_Sensor_Network_2_WDN", "Water_Sensor_Network_2_WDN", 2885),
-    "NJ1": ("NJ1_WDN", "NJ1_WDN", 2145),
+    "KYV19": ("KYV19_WDN", "KYV19_WDN", 504),
+    "KY9": ("KY9_WDN", "KY9_WDN", 337),
+    "KY8": ("KY8_WDN", "KY8_WDN", 145),
+    "Micropolis": ("Micropolis_WDN", "Micropolis_WDN", 509),
+    "KYV6": ("KYV6_WDN", "KYV6_WDN", 1000),
+    "KYV23": ("KYV23_WDN", "KYV23_WDN", 1256),
+    "KY12": ("KY12_WDN", "KY12_WDN", 450),
+    "KYV8": ("KYV8_WDN", "KYV8_WDN", 1019),
+    "KYV18": ("KYV18_WDN", "KYV18_WDN", 1360),
+    "KY17": ("KY17_WDN", "KY17_WDN", 2822),
+    "Demand_Management_Areas": ("Demand_Management_Areas_WDN", "Demand_Management_Areas_WDN", 2589),
+    "Water_Sensor_Network_2": ("Water_Sensor_Network_2_WDN", "Water_Sensor_Network_2_WDN", 2748),
+    "NJ1": ("NJ1_WDN", "NJ1_WDN", 2118),
 }
 
 
@@ -203,6 +203,10 @@ def sensor_placement_costs(
 ) -> tuple[dict[str, float], dict[tuple[str, str], float]]:
     """Return the junction costs ``c_i`` and pipe weights ``w_ij`` of sensor placement.
 
+    ``c_i = q_i / max_j q_j + deg(i) / (n - 1)``, the demand divided by the largest
+    demand plus networkx's degree centrality, and ``w_ij`` is the edge betweenness.
+    When every demand is 0 the demand term is 0.
+
     Args:
         graph: The network graph.
         demand: Demand of each junction.
@@ -220,9 +224,8 @@ def sensor_placement_costs(
     # A network with no demand anywhere (such as the calibration network) keeps
     # only the degree term.
     max_demand = max(demand.values()) or 1.0
-    degree = nx.degree_centrality(graph)
-    scale = graph.number_of_nodes() - 1
-    costs = {node: demand[node] / max_demand + degree[node] / scale for node in graph}
+    degree = nx.degree_centrality(graph)  # deg(i) / (n - 1)
+    costs = {node: demand[node] / max_demand + degree[node] for node in graph}
     return costs, nx.edge_betweenness_centrality(graph)
 
 
@@ -268,8 +271,8 @@ def wdn_qkp_instance(
             f"Sensor placement on the {network} water distribution network "
             f"({len(items)} junctions, {len(quadratic)} pipes) as a quadratic knapsack "
             f"problem. Minimize sum_i c_i x_i + sum_(i,j) w_ij (1 - x_i)(1 - x_j) with "
-            f"at most {capacity} sensors, where c_i is normalized demand plus a degree "
-            "term and w_ij is the pipe's edge betweenness."
+            f"at most {capacity} sensors, where c_i is normalized demand plus degree "
+            "centrality and w_ij is the pipe's edge betweenness."
         ),
         "source": WDN_SOURCE,
         **({"network_source": network_source} if network_source else {}),
@@ -356,7 +359,8 @@ def write_wdn_instances(
     """Write two QKP instances per network in ``WDN_NETWORKS``.
 
     One budget is the sensor count of the unbudgeted optimum, so it does not
-    bind. The other is half of that, so it binds. A network whose folder has a
+    bind. The other is half of that, so it binds. A network whose unbudgeted
+    optimum places one sensor gets only that budget. A network whose folder has a
     ``Source.txt`` gets that file's first line, its data citation, as
     ``network_source``.
 
@@ -376,10 +380,10 @@ def write_wdn_instances(
             continue
         citation = _network_citation(data_root / folder)
         weights = sensor_placement_costs(graph, demand)
-        for capacity in (unbudgeted // 2, unbudgeted):
+        for capacity in sorted({max(1, unbudgeted // 2), unbudgeted}):
             instance = wdn_qkp_instance(graph, demand, capacity, network, citation, weights)
             instance["Description"] += (
-                f" The unbudgeted optimum places {unbudgeted} sensors, so "
+                f" The unbudgeted optimum places {unbudgeted} sensor{'s' if unbudgeted > 1 else ''}, so "
                 + ("this budget binds." if capacity < unbudgeted else "this budget does not bind.")
             )
             if solve:

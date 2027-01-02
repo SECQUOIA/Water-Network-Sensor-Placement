@@ -167,6 +167,8 @@ def test_committed_synthetic_instances_rebuild_from_their_generator_entry(path: 
 
     for key in REBUILT_KEYS:
         assert rebuilt[key] == raw[key], key
+    # write_synthetic_instances appends the budget sentence to the instance's own description.
+    assert raw["Description"].startswith(rebuilt["Description"])
 
 
 @pytest.mark.parametrize("path", SYNTHETIC_FILES[:2], ids=lambda p: p.stem)
