@@ -433,6 +433,53 @@ RECORD_KEYS = {
 }
 
 
+def _depth_above_hull(points: np.ndarray) -> np.ndarray:
+    """Return how far each point lies above the lower convex hull, along (1, 1, 1).
+
+    The far points add the upward directions, so every facet with a nonpositive normal is one that some
+    nonnegative weighting minimizes. A point with depth 0 is the optimum of such a weighting.
+    """
+    spatial = pytest.importorskip("scipy.spatial")
+    far = np.vstack([points + 50.0 * axis for axis in np.eye(3)])
+    facets = spatial.ConvexHull(np.vstack([points, far])).equations
+    facets = facets[(facets[:, :3] <= 1e-12).all(axis=1)]
+    depth = np.full(len(points), np.inf)
+    for start in range(0, len(facets), 2000):
+        normals, offsets = facets[start:start + 2000, :3], facets[start:start + 2000, 3]
+        depth = np.minimum(depth, (-(points @ normals.T + offsets) / -normals.sum(axis=1)).min(axis=1))
+    return depth
+
+
+def test__depth_above_hull__given_one_point_above_a_triangle__returns_its_hand_worked_depth() -> None:
+    """The unit points span the plane x + y + z = 1, and (0.4, 0.4, 0.4) lies 1/15 above it."""
+    # Arrange
+    points = np.vstack([np.eye(3), np.full(3, 0.4)])
+
+    # Act
+    depth = _depth_above_hull(points)
+
+    # Assert
+    assert depth == pytest.approx([0.0, 0.0, 0.0, 1 / 15], abs=1e-12)
+
+
+GUROBI_RESULTS = [path for path in RESULTS if path.stem.endswith("_gurobi")]
+
+
+@pytest.mark.parametrize("path", GUROBI_RESULTS, ids=[path.stem for path in GUROBI_RESULTS])
+def test__committed_results__given_each_gurobi_run__every_point_is_supported_in_its_archive(path: Path) -> None:
+    """Each answer is the optimum of a weighted sum, so no mix of other points may beat it."""
+    # Arrange
+    record = json.loads(path.read_text(encoding="utf-8"))
+    ideal, reference = np.array(record["ideal_point"]), np.array(record["reference_point"])
+    points = (np.array([point["objectives"] for point in record["points"]]) - ideal) / (reference - ideal)
+
+    # Act
+    depth = _depth_above_hull(points)
+
+    # Assert
+    assert depth.max() <= 1e-9
+
+
 @pytest.mark.parametrize("path", RESULTS, ids=[path.stem for path in RESULTS])
 def test__committed_results__given_each_run__recompute_from_their_placements_and_the_instance(path: Path) -> None:
     """Every stored point is the objective vector of its placement, the points are nondominated, the final

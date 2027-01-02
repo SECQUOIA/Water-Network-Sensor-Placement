@@ -6,13 +6,13 @@
   "threads": 1,
   "mip_gap": 0.0,
   "optimality_tol": 1e-09,
-  "objective_scale": 1.0,
+  "objective_scale": 1000.0,
   "num_reads": 1,
   "time_limit_seconds": 600.0,
   "max_weightings": 1000000
  },
- "num_weightings": 268556,
- "time_limited_solves": 0,
+ "num_weightings": 255789,
+ "time_limited_solves": 1,
  "weighting_seed": 0,
  "num_nodes": 37,
  "reference_point": [
@@ -27,9 +27,9 @@
  ],
  "trace": [
   {
-   "weightings": 213,
-   "reads": 213,
-   "seconds": 0.6007487069873605,
+   "weightings": 206,
+   "reads": 206,
+   "seconds": 0.6040759244933724,
    "points": 41,
    "hypervolume": 1822.006736888743,
    "normalized_hypervolume": 0.6706381896443356,
@@ -38,9 +38,9 @@
    "supported_points_found": 41
   },
   {
-   "weightings": 443,
-   "reads": 443,
-   "seconds": 1.2000984241021797,
+   "weightings": 395,
+   "reads": 395,
+   "seconds": 1.2058425195282325,
    "points": 50,
    "hypervolume": 1829.1482150949078,
    "normalized_hypervolume": 0.6732668012288049,
@@ -49,9 +49,9 @@
    "supported_points_found": 50
   },
   {
-   "weightings": 1132,
-   "reads": 1132,
-   "seconds": 3.000687128806021,
+   "weightings": 965,
+   "reads": 965,
+   "seconds": 3.0014796828618273,
    "points": 58,
    "hypervolume": 1834.7543418379087,
    "normalized_hypervolume": 0.6753302857449285,
@@ -60,20 +60,20 @@
    "supported_points_found": 58
   },
   {
-   "weightings": 2286,
-   "reads": 2286,
-   "seconds": 6.0022646258585155,
-   "points": 67,
-   "hypervolume": 1838.7355964217,
-   "normalized_hypervolume": 0.6767956927121641,
-   "hypervolume_ratio": 0.9953206327464335,
-   "exact_points_found": 67,
-   "supported_points_found": 67
+   "weightings": 2010,
+   "reads": 2010,
+   "seconds": 6.007493933546357,
+   "points": 65,
+   "hypervolume": 1838.295434925928,
+   "normalized_hypervolume": 0.6766336795303799,
+   "hypervolume_ratio": 0.9950823702037738,
+   "exact_points_found": 65,
+   "supported_points_found": 65
   },
   {
-   "weightings": 4671,
-   "reads": 4671,
-   "seconds": 12.006377188285114,
+   "weightings": 4297,
+   "reads": 4297,
+   "seconds": 12.003719807020389,
    "points": 72,
    "hypervolume": 1839.5861791404,
    "normalized_hypervolume": 0.6771087723748583,
@@ -82,9 +82,9 @@
    "supported_points_found": 72
   },
   {
-   "weightings": 11345,
-   "reads": 11345,
-   "seconds": 30.0011072063935,
+   "weightings": 10445,
+   "reads": 10445,
+   "seconds": 30.00046163611114,
    "points": 75,
    "hypervolume": 1840.716362716637,
    "normalized_hypervolume": 0.6775247665927654,
@@ -93,9 +93,9 @@
    "supported_points_found": 75
   },
   {
-   "weightings": 22563,
-   "reads": 22563,
-   "seconds": 60.01106642012019,
+   "weightings": 20682,
+   "reads": 20682,
+   "seconds": 60.00542663352098,
    "points": 75,
    "hypervolume": 1840.716362716637,
    "normalized_hypervolume": 0.6775247665927654,
@@ -104,9 +104,9 @@
    "supported_points_found": 75
   },
   {
-   "weightings": 48185,
-   "reads": 48185,
-   "seconds": 120.00003788963659,
+   "weightings": 45931,
+   "reads": 45931,
+   "seconds": 120.00589933281299,
    "points": 75,
    "hypervolume": 1840.716362716637,
    "normalized_hypervolume": 0.6775247665927654,
@@ -115,9 +115,9 @@
    "supported_points_found": 75
   },
   {
-   "weightings": 130689,
-   "reads": 130689,
-   "seconds": 300.0002066515153,
+   "weightings": 125677,
+   "reads": 125677,
+   "seconds": 300.00919496419374,
    "points": 75,
    "hypervolume": 1840.716362716637,
    "normalized_hypervolume": 0.6775247665927654,
@@ -126,9 +126,9 @@
    "supported_points_found": 75
   },
   {
-   "weightings": 268556,
-   "reads": 268556,
-   "seconds": 599.9985654467018,
+   "weightings": 255789,
+   "reads": 255788,
+   "seconds": 600.0000702447724,
    "points": 75,
    "hypervolume": 1840.716362716637,
    "normalized_hypervolume": 0.6775247665927654,
@@ -152,9 +152,9 @@
   },
   "workers": 3,
   "load_average_at_start": [
-   3.24853515625,
-   3.2099609375,
-   2.822265625
+   3.07861328125,
+   3.00927734375,
+   2.265625
   ]
  },
  "points": [
