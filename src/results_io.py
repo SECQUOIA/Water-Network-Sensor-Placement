@@ -1,5 +1,9 @@
 """Saving solver runs to disk and reading them back: stdout log files and JSON result files
 (``<log_dir>/<city>_<solver>.json``) that hold the samples and QUBO parameters of each run.
+
+``results_file_name`` defines that name once. ``save_results_json`` writes to it,
+``plotting.load_and_plot_feasibility_from_json`` reads from it, and ``migrate_logs.py`` keeps it when it
+moves flat logs into ``logs/<city>/``.
 """
 
 import json
@@ -9,6 +13,34 @@ from contextlib import contextmanager
 from datetime import datetime
 
 import numpy as np
+
+
+def results_file_name(city, solver_name, extension=".json"):
+    """
+    Return the file name of one solver run: ``<city>_<solver_name><extension>``.
+
+    This is the one naming convention for solver runs, inside the run's folder (``logs/<city>/`` in the
+    notebook). Before issue #10 the migration script stripped the ``<city>_`` prefix while saving and
+    loading kept it, so migrated runs could not be loaded.
+
+    Example
+    -------
+    >>> results_file_name('Fossolo', 'TabuSearch')
+    'Fossolo_TabuSearch.json'
+    """
+    return f"{city}_{solver_name}{extension}"
+
+
+def results_json_path(log_dir, city, solver_name):
+    """
+    Return the path of the JSON file of one solver run: ``<log_dir>/<city>_<solver_name>.json``.
+
+    Example
+    -------
+    >>> results_json_path('logs/Fossolo', 'Fossolo', 'TabuSearch')
+    'logs/Fossolo/Fossolo_TabuSearch.json'
+    """
+    return os.path.join(log_dir, results_file_name(city, solver_name))
 
 
 @contextmanager
@@ -60,7 +92,7 @@ def save_results_json(results_dict, city, solver_name, log_dir, sample_data=None
     solver_name : str
         Name of the solver.
     log_dir : str
-        Directory to save the JSON file.
+        Directory to save the JSON file, named by results_json_path.
     sample_data : list of dict, optional
         List of sample dictionaries from extract_sample_data() containing:
         - 'solution': dict with variable assignments
@@ -77,7 +109,7 @@ def save_results_json(results_dict, city, solver_name, log_dir, sample_data=None
     str
         Path to the saved JSON file.
     """
-    json_path = os.path.join(log_dir, f"{city}_{solver_name}.json")
+    json_path = results_json_path(log_dir, city, solver_name)
     
     # Ensure results_dict has required structure
     if 'timestamp' not in results_dict:
@@ -175,7 +207,7 @@ def load_samples_from_json(json_path):
     
     Example
     -------
-    >>> data = load_samples_from_json('logs/Fossolo_SimulatedAnnealing.json')
+    >>> data = load_samples_from_json('logs/Fossolo/Fossolo_SimulatedAnnealing.json')
     >>> print(f"Loaded {len(data['samples'])} unique samples")
     >>> print(f"QUBO params: rho={data['qubo_parameters']['rho']}, s={data['qubo_parameters']['s']}")
     """

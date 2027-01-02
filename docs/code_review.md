@@ -26,7 +26,7 @@ classical and quantum solvers on that problem.
 | Network | Nodes | SA | Tabu | QA (feasible reads) | Leap | Feasibility plot | Notes |
 |---|---:|:-:|:-:|:-:|:-:|:-:|---|
 | Apulia | 24 | ✓ | ✓ | ✓ (3.8%) | ✓ | ✓ | 4 stale duplicate JSONs in the old format, without samples. Run with the reservoir's old demand (see below) |
-| Fossolo | 37 | ✓ | ✓ | ✓ (32.5%) | ✓ | ✓* | *Plot predates the migration. The files can no longer be loaded (BUG-02). Run with Apulia's demands (see below) |
+| Fossolo | 37 | ✓ | ✓ | ✓ (32.5%) | ✓ | ✓* | *Plot predates the migration. The migration stripped the `Fossolo_` prefix from the JSON files; #10 restored it, so they load again (BUG-02). Run with Apulia's demands (see below) |
 | ZJ | 114 | ✓ | ✓ | ✓ (**0.0%**) | ✓ | ✓ | QA best energy is 10,444, against 4.87 for Tabu. Run with the old edge list (see below) |
 | Modena | 272 | ✓ | ✓ | ✗ | ✗ | ✗ | QA embedding was interrupted. `s = 87` is hard-coded (cell 23) |
 | Kentucky | 859 | ✗ | ✗ | ✗ | ✗ | ✗ | Data and loader entry exist, but nothing has been run |
@@ -75,13 +75,34 @@ breaks reproducibility. **L** is an edge case.
 | BUG-05 | M | `src/plotting.py:115` | Tests `== 1` on solver values. Gurobi can return `0.9999999`, and that sensor is then drawn as "no sensor". | `test_plotting.py` |
 | BUG-06 | M | `src/analysis.py:165-168` `calculate_tts` | When a sample is not dict-like (a NumPy array or list), `total_size` keeps its previous value, so every read counts as feasible: `p_fea = 1.0` instead of 0.5. | `test_analysis.py` |
 | BUG-07 | M | Notebook cells 48–51 | TTS mixes units. SA and Tabu use wall-clock seconds, while Leap `run_time` and QA `qpu_access_time` are in µs. The cells also hard-code `s = 15/11` and thresholds 1.877/1.313 from other networks while `city = "Modena"` (s = 87). Check whether the published TTS values were converted. | none (notebook) |
-| BUG-08 | L/M | `src/analysis.py:130` `bin_energy_levels` (also `src/plotting.py:276,286`) | Float floor division misplaces values on bin edges: `0.3 // 0.1 == 2.0`, so 0.3 lands in the 0.2 bin and 0.7 in the 0.6 bin. Bars, the Gurobi line and the boundary line can be off by one bin. | `test_analysis.py` |
+| BUG-08 | L/M | `src/analysis.py` `bin_energy_levels` (also the energy binning in `src/plotting.py`) | Float floor division misplaces values on bin edges: `0.3 // 0.1 == 2.0`, so 0.3 lands in the 0.2 bin and 0.7 in the 0.6 bin. Bars, the Gurobi line and the boundary line can be off by one bin. | `test_analysis.py` |
 | BUG-09 | L | `src/network.py:182-184` `centrality` | A node missing from the consumption file is silently dropped (the docstring promises `KeyError`). `build_Q_matrix` then fails later with an unrelated-looking `KeyError`. | `test_network.py` |
-| BUG-10 | L | `src/results_io.py:103-112` `save_results_json` | `np.bool_` is not converted, so `json.dump` raises `TypeError`. The function also mutates the caller's dict. | `test_results_io.py` |
+| BUG-10 | L | `src/results_io.py` `save_results_json` | `np.bool_` is not converted, so `json.dump` raises `TypeError`. The function also mutates the caller's dict. | `test_results_io.py` |
 | BUG-11 | L | `src/analysis.py:106-111` `sum_infeas_soln` | An energy exactly equal to the threshold produces a duplicate index entry, and the index name is dropped. | `test_analysis.py` |
-| BUG-12 | L | `src/formulations.py:45-50` `build_Q_matrix` | For a self-loop `(i, i)` the linear term is subtracted twice (−2w instead of −w). | `test_formulations.py` |
+| BUG-12 | L | `src/formulations.py` `build_Q_matrix` | For a self-loop `(i, i)` the linear term is subtracted twice (−2w instead of −w). | `test_formulations.py` |
 | BUG-13 | L | Notebook cell 24 | `G = nx.from_numpy_array(Q)` overwrites the network graph. Later uses of `G` for plotting or sensor results would be wrong. | none (notebook) |
 | BUG-14 | L | Docstrings | Several docstrings contradict the code. `calculate_approximation_ratio` claims (150, 100) → 1.5 but returns −0.5. The `QUBO_dimod` example output is wrong. `build_Q_matrix` omits `rho`. `coverage` documents a `rho` argument it does not take. `WDN_network_data` says it raises, but it returns `(None, None, None)`. The `Construct_Graph` example uses the wrong signature. | characterization tests |
+
+**Fixed in #10: BUG-01, BUG-02, BUG-03, BUG-06 and BUG-07.** Their tests are now regression tests, and
+BUG-07 has new ones in `test_analysis.py`.
+
+- **BUG-01.** `iterate_over_rho(G, VC, EB, s, rho_values, reference_objective)` takes the network and the
+  reference optimum as arguments (cell 14 passes them).
+- **BUG-02.** `results_file_name` in `src/results_io.py` defines `<city>_<solver>.json` once; saving,
+  loading and `migrate_logs.py` use it. The four `logs/Fossolo` JSON files were renamed back to that name.
+  The stale Apulia duplicates without samples remain.
+- **BUG-03.** `MIQP`, `QUBO` and `build_Q_matrix` take `budget="equality"` or `budget="inequality"`. The
+  inequality QUBO uses the slack bits of the penalty note, so its Theorems 8 and 9 and Corollary 10 apply
+  to the code; tests check them by brute force. `MIQP` has no default, so an old call raises `TypeError`.
+  `QUBO` and `build_Q_matrix` default to the equality budget, and `coverage` to the `≤` curve. Cell 17
+  passes `budget="equality"`.
+- **BUG-06.** `calculate_tts` counts the sensors of dict, array, list and tuple samples. Its `budget` and
+  `num_nodes` arguments handle the inequality QUBO's slack bits.
+- **BUG-07.** `run_time_seconds` converts each solver's logged run time to seconds in one place, and
+  `calculate_tts_seconds` returns TTS in seconds. Cells 50 and 51 call `run_time_seconds` and pass its
+  result to `calculate_tts`. Their hard-coded `s` and
+  thresholds from other networks are unchanged.
+- The `build_Q_matrix` docstring now documents `rho` (part of BUG-14).
 
 ### Suspected issues (confirm intent)
 
@@ -102,9 +123,10 @@ breaks reproducibility. **L** is an edge case.
    `WDN_network_data(city)` without `base_dir`, which defaults to the repository root where `Data/` is
    committed, instead of the absolute path in cell 3. Pass `seed=` to `neal` and `TabuSampler`, and record
    seeds and package versions in every JSON log. Use *Restart & Run All* before saving the notebook.
-2. **Fix BUG-01 to BUG-03.** Pass the graph and the reference optimum into `iterate_over_rho`. Choose one
-   log-naming scheme, then fix or delete `migrate_logs.py` and the stale Apulia duplicates. Decide whether
-   the MIQP uses `=` or `≤` and make the code, the notebook text and the QUBO agree.
+2. **Fix BUG-01 to BUG-03.** *Done in #10, with BUG-06 and BUG-07* (see the note under the bug table).
+   `iterate_over_rho` takes the graph and the reference optimum, saving, loading and the migration agree
+   on `<city>_<solver>.json`, and the MIQP and the QUBO take the budget type (`=` or `≤`) explicitly.
+   The stale Apulia duplicates are still to be deleted.
 3. **Use a smaller, provable penalty.** Proven in
    [`docs/penalty_parameter/penalty_thresholds.pdf`](penalty_parameter/penalty_thresholds.pdf):
    - ρ > maxᵢ max(cᵢ, Σ_{j∈N(i)} w_ij − cᵢ) is strictly exact for the equality budget (Theorem 4).
@@ -126,7 +148,8 @@ breaks reproducibility. **L** is an edge case.
    imports, and the test suite gives the same 85 passes and 13 known-bug failures before and after.
 5. **Move the experiment out of the notebook.** A script `run_city.py --city ZJ --solvers sa,tabu,qa` would
    write one JSON per solver, including Gurobi baselines and QA chain-break statistics. The notebook would
-   then only read logs and plot, and the TTS table would be computed from logs with consistent units.
+   then only read logs and plot, and the TTS table would be computed from logs with consistent units
+   (`calculate_tts_seconds` reads the logged timing records, since #10).
 6. **Keep plotting free of side effects.** Plot functions should return `fig, ax` and never call
    `plt.show()`, and `save_current_figure` should take the figure explicitly. Also reduce
    `figsize=(80, 60)` at 300 dpi (24,000 × 18,000 px) in `plot_comparison`.
@@ -173,7 +196,7 @@ tests/                                one test file per src module (SEFOP mirror
 
 ```bash
 pip install -r requirements.txt
-pytest                                   # 96 passed, 13 xfailed
+pytest                                   # 204 passed, 9 xfailed
 pytest -m "not integration"              # fast unit tests only
 pytest -m integration                    # pipeline runs, and every JSON log in logs/ against its inputs
 WDN_BASE_DIR=/other/folder pytest        # read Data/ from another folder
@@ -195,3 +218,8 @@ and all eight were caught. They were:
 - unnormalized probabilities;
 - an unsquared Pyomo penalty;
 - 2ρ in the boundary.
+
+The fixes of #10 were checked with 25 reversible mutations of the fixed code, such as the old `≤` in the
+equality MIQP, a wrong last slack coefficient, Leap times read as seconds, the old log name in the
+migration, a NumPy budget left unconverted in the Pyomo QUBO, or a migration that overwrites an existing
+log. The new tests caught each of them.

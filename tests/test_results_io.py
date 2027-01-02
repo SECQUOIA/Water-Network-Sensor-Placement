@@ -18,6 +18,28 @@ from src import results_io
 
 
 # =============================================================================
+# results_file_name and results_json_path (BUG-02, #10)
+# =============================================================================
+
+
+def test__results_file_name__given_a_city_and_solver__prefixes_the_solver_with_the_city() -> None:
+    # Act
+    names = [results_io.results_file_name("Fossolo", "TabuSearch"), results_io.results_file_name("ZJ", "Leap", ".log")]
+
+    # Assert
+    assert names == ["Fossolo_TabuSearch.json", "ZJ_Leap.log"]
+
+
+def test__save_results_json__given_a_run__writes_it_at_results_json_path(tmp_path) -> None:
+    # Act
+    written = results_io.save_results_json({"results": {}}, "Fossolo", "TabuSearch", str(tmp_path))
+
+    # Assert
+    assert written == results_io.results_json_path(str(tmp_path), "Fossolo", "TabuSearch")
+    assert (tmp_path / "Fossolo_TabuSearch.json").is_file()
+
+
+# =============================================================================
 # create_log_context
 # =============================================================================
 

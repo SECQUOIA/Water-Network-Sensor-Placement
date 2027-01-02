@@ -3,7 +3,7 @@
 The notebook's sensor placement problem is
 
     min_x  sum_i c_i x_i  +  sum_(i,j) w_ij (1 - x_i)(1 - x_j)
-    s.t.   sum_i x_i = s                (the documented model; MIQP() in src/formulations.py uses <= s)
+    s.t.   sum_i x_i = s   or   sum_i x_i <= s   (the budget argument of MIQP() in src/formulations.py)
            x_i in {0, 1}
 
 EnumerationSolver tries every one of the 2^n placements and keeps the cheapest feasible one. It works
@@ -11,8 +11,9 @@ straight from the problem definition (vertex costs and edge weights), not from t
 no code with build_Q_matrix, QUBO_dimod or the Pyomo models it is used to check. It is slow, so it only
 makes sense on graphs with a dozen nodes or fewer, but each step can be checked by reading it.
 
-enumerate_binary_pyomo_model does the same for a Pyomo model: it sets every binary variable, checks every
-constraint, and evaluates the objective. It lets the tests check MIQP() and QUBO() without Gurobi.
+enumerate_binary_pyomo_model does the same for a Pyomo model: it sets every binary variable (the sensors
+model.x and, for the inequality QUBO, the slack bits model.y), checks every constraint, and evaluates the
+objective. It lets the tests check MIQP() and QUBO() without Gurobi.
 
 Both live with the tests because nothing in the program uses them.
 """
@@ -80,23 +81,26 @@ class EnumerationSolver:
 
 
 def enumerate_binary_pyomo_model(model: pyo.ConcreteModel) -> Placement | None:
-    """Minimizes a Pyomo model over its binary variables model.x by trying every assignment.
+    """Minimizes a Pyomo model over its binary variables model.x (and model.y, if any) by trying every assignment.
 
     A placement is feasible when every active constraint holds within FEASIBILITY_TOLERANCE. Returns the
-    cheapest feasible placement, or None when no placement is feasible. The model's variables are left set
-    to the last assignment tried, so do not reuse their values afterwards.
+    cheapest feasible placement, whose sensors hold model.x only, or None when no placement is feasible.
+    The model's variables are left set to the last assignment tried, so do not reuse their values afterwards.
     """
     nodes = list(model.nodes)
+    slack_bits = list(model.y) if hasattr(model, "y") else []
     constraints = list(model.component_data_objects(pyo.Constraint, active=True))
     best: Placement | None = None
-    for bits in itertools.product((0, 1), repeat=len(nodes)):
+    for bits in itertools.product((0, 1), repeat=len(nodes) + len(slack_bits)):
         for node, bit in zip(nodes, bits):
             model.x[node].value = bit
+        for index, bit in zip(slack_bits, bits[len(nodes):]):
+            model.y[index].value = bit
         if not all(_holds(constraint) for constraint in constraints):
             continue
         value = pyo.value(model.obj)
         if best is None or value < best.objective_value:
-            best = Placement(sensors=dict(zip(nodes, bits)), objective_value=value)
+            best = Placement(sensors=dict(zip(nodes, bits[: len(nodes)])), objective_value=value)
     return best
 
 

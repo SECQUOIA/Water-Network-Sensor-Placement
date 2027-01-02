@@ -160,6 +160,32 @@ def logged_runs() -> list:
 
 
 @pytest.mark.parametrize("city,log_path", logged_runs())
+def test__results_file_name__given_a_logged_run__is_the_name_of_its_json_file(city: str, log_path: Path) -> None:
+    """Every logged run with samples follows the one naming convention, logs/<city>/<city>_<solver>.json (BUG-02, #10)."""
+    # Arrange
+    run = json.loads(log_path.read_text())
+
+    # Act
+    expected = results_io.results_file_name(city, run["solver"])
+
+    # Assert
+    assert log_path.name == expected
+    assert run["city"] == city
+
+
+def test__load_and_plot_feasibility_from_json__given_the_logged_fossolo_runs__loads_all_four_solvers(tmp_path) -> None:
+    """The call that raised "No valid JSON files found" on logs/Fossolo before #10 (BUG-02)."""
+    # Act
+    with redirect_stdout(io.StringIO()):
+        result = plotting.load_and_plot_feasibility_from_json(
+            str(REPO_ROOT / "logs" / "Fossolo"), "Fossolo", save_path=str(tmp_path / "boundary.png"), show=False
+        )
+
+    # Assert
+    assert result["solver_names"] == ["Leap Hybrid", "Quantum Annealing", "Simulated Annealing", "Tabu Search"]
+
+
+@pytest.mark.parametrize("city,log_path", logged_runs())
 def test__build_Q_matrix__given_a_logged_run__reproduces_the_logged_energies(city: str, log_path: Path) -> None:
     """Regression oracle: every logged energy must follow from the current code and the run's inputs.
 
