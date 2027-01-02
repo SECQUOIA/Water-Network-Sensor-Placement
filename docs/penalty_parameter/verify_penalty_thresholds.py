@@ -7,7 +7,8 @@ reported in its tables:
   1. Lemma 2 (one-flip changes) and Lemma 3 (W_i <= 2(n-1)/n for normalized edge betweenness).
   2. Theorems 4-5 and Corollary 6 (equality budget), Theorems 8-9 and Corollary 10 (inequality
      budget with slack bits): above the threshold every minimizer of the penalized QUBO is feasible
-     and optimal; at the threshold the optimal value is still exact.
+     and optimal; at the threshold the optimal value is still exact. Two graphs whose Corollary 6
+     threshold is 0 show that rho must exceed it: rho = 0 ties with an infeasible placement.
   3. Propositions 7 and 11 (sharpness): every instance attains its threshold at s in {0, n}, and
      below the threshold the families of 7(b), 7(c) and 11(b) have only infeasible minimizers.
   4. Proposition 15 (critical penalty from the coverage curve), against a direct check of the
@@ -282,9 +283,8 @@ def check_theorems_on_random_instances(rng: random.Random, trials=300) -> dict:
             best, pairs = penalized_inequality(c, edges, w, n, s, rho_bar * (1 + 1e-6) + 1e-6)
             check(all(d == 0 and k <= s for k, d in pairs) and abs(best - M[s]) < 1e-7,
                   f"inequality theorem fails ({kind}, n={n}, s={s})")
-        if rb > 0:
-            best, _ = penalized_inequality(c, edges, w, n, s, rb)
-            check(abs(best - M[s]) < 1e-7, f"inequality boundary value wrong ({kind}, n={n}, s={s})")
+        best, _ = penalized_inequality(c, edges, w, n, s, rb)
+        check(abs(best - M[s]) < 1e-7, f"inequality boundary value wrong ({kind}, n={n}, s={s})")
         stats["inequality_checks"] += 1
 
         # Proposition 15: the critical penalties computed from the coverage curve
@@ -352,6 +352,30 @@ def check_sharpness() -> None:
         check(counts == {s - 1}, f"isolated (=): minimizers not all infeasible at rho < c, s={s}")
 
 
+def check_zero_thresholds() -> None:
+    """Corollary 6 when rho_bar_eq(s) = 0: rho = 0 is not exact, and any small rho > 0 is.
+
+    A path on 3 nodes with two negative demands at s = 2, and one pipe with demands 1 and 0 at s = 0.
+    Scaling the threshold by 1 + eps leaves it at 0, so the note's rule also adds eps.
+    """
+    for demands, s, ties in (((-0.5, -2.0, 1.0), 2, {1, 2}), ((1.0, 0.0), 0, {0, 1})):
+        n = len(demands)
+        G = nx.relabel_nodes(nx.path_graph(n), {i: f"J-{i}" for i in range(n)})
+        nodes = list(G.nodes())
+        pos = {v: i for i, v in enumerate(nodes)}
+        VC, EB = centrality(G, dict(zip(nodes, demands)))
+        c = np.array([VC[v] for v in nodes])
+        edges = np.array([(pos[u], pos[v]) for u, v in EB], dtype=np.int64)
+        w = np.array(list(EB.values()))
+        rho_bar = rho_bar_eq_budget(c, incident_weight(edges, w, n), s)
+        check(rho_bar == 0.0, f"zero threshold: rho_bar_eq({s}) = {rho_bar}, n={n}")
+        _, counts = penalized_equality(c, edges, w, n, s, 0.0)
+        check(counts == ties, f"zero threshold: rho = 0 gives sensor counts {counts}, n={n}, s={s}")
+        for eps in (1e-4, 1e-2, 1.0):
+            _, counts = penalized_equality(c, edges, w, n, s, rho_bar * (1 + eps) + eps)
+            check(counts == {s}, f"zero threshold: rho = {eps} not exact, n={n}, s={s}")
+
+
 def check_corollary13_all_graphs() -> dict:
     """Corollary 13 on every graph, with the repository's `centrality`.
 
@@ -359,9 +383,8 @@ def check_corollary13_all_graphs() -> dict:
     condition Delta <= n - 2 fails, with the largest demand at that vertex and with equal demands.
     rho = 2 must be strictly exact for every equality budget s <= n - 1 and every inequality
     budget, for the weightings (1, 1), (1, 0.5) and (0.9, 0), and for every inequality budget with the
-    cost-only weighting (1, 0). At s = n the weighting (1, 1) must
-    tie, and the cost-only weighting (1, 0) must tie at every 1 <= s <= n on the complete graph
-    with equal demands.
+    cost-only weighting (1, 0). At s = n the weighting (1, 1) must tie, and the cost-only weighting
+    (1, 0) must tie at every equality budget 1 <= s <= n on the complete graph with equal demands.
     """
     checked = 0
     for G0 in nx.graph_atlas_g():
@@ -468,6 +491,7 @@ def main() -> int:
     worst_ratio = check_lemma_edge_betweenness(rng)
     stats = check_theorems_on_random_instances(rng)
     check_sharpness()
+    check_zero_thresholds()
     all_graphs = check_corollary13_all_graphs()
     rows = network_tables()
 

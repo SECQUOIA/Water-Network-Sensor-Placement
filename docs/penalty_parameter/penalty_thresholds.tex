@@ -497,8 +497,9 @@ every $c_i\ge0$.
 Before issue \#9 (SUSPECT-1 in \texttt{docs/code\_review.md}),
 \texttt{centrality} divided the degree centrality by $n-1$ a second time, so the
 degree term was at most $\frac1{n-1}$ and $\rho=2$ was exact for every $n\ge3$
-without a condition on $\Delta$. The runs stored in \texttt{logs/} use those
-costs. With the corrected costs a vertex of largest demand adjacent to every other one
+without a condition on $\Delta$. The notebook's runs, stored in \texttt{logs/} in one
+folder per network, use those costs, and the runs in \texttt{logs/reruns} use the
+corrected ones. With the corrected costs a vertex of largest demand adjacent to every other one
 has $c_i=2$, which matters only for the budget $s=n$ and for the cost-only weighting
 below. The largest degree in the repository's networks is $5$.
 \texttt{Construct\_Graph} would keep a self-loop listed in an edge file, and a
@@ -548,8 +549,8 @@ Kentucky & 859 & 985 & 4 & 1.0023 & 0.5498 & 1.9977 & 112.280 & 1.0023 & 0.4912\
 \end{tabular}
 \caption{Penalty thresholds for the networks in \texttt{Data/WDN\_Data}, with costs
 and weights from \texttt{centrality}, and $\Delta$ the largest degree.
-$\rho_{\rm nb}=\sum_i|c_i|+1$ is the notebook's rule; the runs in \texttt{logs/}
-used it with the costs from before issue \#9 and, for Apulia, Fossolo and ZJ, with the
+$\rho_{\rm nb}=\sum_i|c_i|+1$ is the notebook's rule; the notebook's runs, in
+\texttt{logs/}, used it with the costs from before issue \#9 and, for Apulia, Fossolo and ZJ, with the
 network files kept in \texttt{logs/run\_inputs}, which were corrected since. Values are rounded to four
 decimals; $\max_ic_i$ exceeds $1$ only through the degree term, which is at most
 $\Delta/(n-1)$.}
@@ -642,11 +643,10 @@ $\rsle(s)=0$ for every $s\ge s^\ast$.}
 \label{rem:compute}
 Proposition~\ref{prop:rhostar} reduces $\rho^\star$ to $n+1$ constrained optima.
 For $n\lesssim25$ they follow from exhaustive enumeration, as above. For larger
-networks they are $n+1$ MIQP solves with $\sum_ix_i=k$; for the inequality budget
-the curve $(M_k)$ returned by \texttt{coverage} already suffices. Since
-\texttt{coverage} uses $\sum_ix_i\le s$ (BUG-03 in
-\texttt{docs/code\_review.md}), it returns $M$, not $m$, so \eqref{eq:rhostar-eq}
-requires the equality version.
+networks they are $n+1$ MIQP solves, and \texttt{coverage} runs them for either
+budget. With \texttt{budget="equality"} it returns the curve $(m_k)$ that
+\eqref{eq:rhostar-eq} needs. With its default, \texttt{budget="inequality"}, it returns
+$(M_k)$, which suffices for \eqref{eq:rhostar-le}.
 \end{remark}
 
 \section{Synthesis and open problems}
@@ -674,15 +674,23 @@ exceeds $\rbeq$, and $\rbeq$ is the worst case of $\rho^\star(s)$ over budgets.
 $n\ge2$ nodes with nonnegative demands that are not all zero, as in every network of
 Table~\ref{tab:networks}, use $\rho=2$ for every equality budget $s\le n-1$ and every
 inequality budget (Corollary~\ref{cor:wdn}). For other costs, such as networks with
-negative demands, or when a smaller value is wanted for a fixed budget, use
-$\rbeq(s)(1+\varepsilon)$ from Corollary~\ref{cor:eq-budget}. At $s^\ast$, any small $\rho>0$ is exact. The penalty
-sets the scale of $Q$: the diagonal entries are
+negative demands, or when a smaller value is wanted for a fixed budget, use any
+$\rho>\rbeq(s)$ for the equality budget (Corollary~\ref{cor:eq-budget}) and any
+$\rho>\rble(s)$ for the inequality budget (Corollary~\ref{cor:le-budget}). Both
+thresholds can be $0$, and then the scaled value $\rbeq(s)(1+\varepsilon)$ is $0$ too
+and need not be exact. With $n=2$, one pipe, demands $1$ and $0$ and $s=0$, for example,
+$\rbeq(0)=0$, and $\rho=0$ ties the empty placement with a sensor at the node without
+demand. The value $\rbeq(s)(1+\varepsilon)+\varepsilon$ with $\varepsilon>0$ always
+exceeds the threshold, and so does the same expression with $\rble(s)$. At $s^\ast$,
+any small $\rho>0$ is exact. The penalty sets the scale of $Q$: the diagonal entries are
 $c_i-W_i+\rho(1-2s)$, which for Modena ($s=87$) is about $-8012$ at
 $\rho_{\rm nb}=46.31$ against about $-346$ at $\rho=2$, a dynamic range $23$ times
-smaller. Whether this improves the samplers is
-an empirical question that the logs cannot answer, since every run used
-$\rho_{\rm nb}$; it is most pressing for quantum annealing, which found no feasible
-sample on ZJ.
+smaller. Exactness does not say whether this helps the samplers. In the runs stored in
+\texttt{logs/reruns}, simulated annealing and simulated quantum annealing do better at
+$\rho=2$ than at $\rho_{\rm nb}$ for every network and budget, with either a shorter
+time to solution or a better placement, while tabu search changes little. Those runs
+do not include a quantum annealer, which found no feasible sample on ZJ at
+$\rho_{\rm nb}$.
 
 \paragraph{Open problems.} First, the effect of $\rho$ on heuristic and quantum
 samplers, as opposed to exactness, which is settled here: a smaller penalty
@@ -709,12 +717,18 @@ Corollaries~\ref{cor:eq-budget} and~\ref{cor:le-budget},
 Propositions~\ref{prop:eq-sharp}(a), \ref{prop:le-sharp}(a), \ref{prop:rhostar}
 and~\ref{prop:sstar}, by exhaustive enumeration of the penalized QUBOs, including
 the slack bits, on $300$ random connected graphs with $n\le9$ (seed
-$20261007$), half scored with \texttt{centrality} and half with generic
+$20261007$), each scored with equal probability by \texttt{centrality} or with generic
 $c_i\sim U[-1,2]$, $w_{ij}\sim U[0,2]$;
+\item that $\rho=0$ fails and a small $\rho>0$ is exact on two graphs with
+$\rbeq(s)=0$, one of them with negative demands;
 \item the sharpness families of Propositions~\ref{prop:eq-sharp}(b)--(c)
 and~\ref{prop:le-sharp}(b), the latter at $\rho=0.99$ and at $\rho=-1$;
 \item Corollary~\ref{cor:wdn} at $\rho=2$ on every graph with $2\le n\le6$ that has a
-vertex adjacent to all others, for every budget and three weightings.
+vertex adjacent to all others, for the weightings $(1,1)$, $(1,\frac12)$ and
+$(\frac9{10},0)$ with every equality budget $s\le n-1$ and every inequality budget, and
+for the cost-only weighting $(1,0)$ with every inequality budget;
+\item the ties of Corollary~\ref{cor:wdn} at $s=n$, and those of the cost-only
+weighting on the complete graph with equal demands for $1\le s\le n$.
 \end{itemize}
 It also computes Tables~\ref{tab:networks} and~\ref{tab:rhostar}, which it writes
 to \texttt{penalty\_thresholds\_results.json}.
